@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mandate</title>
+<meta name="description" content="Mandate: a strategy board game of dilemmas, voters and territories.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f3b47">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mandate">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a boxed tabletop strategy game, bold and tactile, playful but clear
+   IDEA: a printed game board on a table, with pawns, tokens, a dilemma card and a market of voter cards
+   PICTURE: the hex island of Veridia filling the left of a landscape screen
+   COLOUR and TYPE: slate tabletop, teal board rim, seven printed territory tints; Alfa Slab One + Archivo
+   LAYOUT: full-screen landscape: board left, hand (card, market, player mats) right, no page scroll */
+:root{color-scheme:light dark;--table:light-dark(#d9dde2,#161c24);--ink:light-dark(#17202b,#e9edf2);--mute:light-dark(#4f5a67,#9aa6b4);--mat:light-dark(#ffffff,#212935);--line:light-dark(#c3c9d1,#344050);--rim:#0f3b47}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;background:var(--table) radial-gradient(ellipse at 30% 0%,light-dark(#eef1f4,#1f2732),transparent 70%) no-repeat}
+h1{font:400 clamp(34px,6vw,50px)/1.05 "Alfa Slab One",Georgia,serif;margin:0}
+h2{font:400 20px/1.1 "Alfa Slab One",Georgia,serif;margin:0 0 8px}
+.slab{font-family:"Alfa Slab One",Georgia,serif;font-weight:400}
+/* setup */
+.intro{padding:max(clamp(18px,3vw,36px),env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) 24px max(4vw,14px,env(safe-area-inset-left));max-width:640px}
+.sub{color:var(--mute);margin:6px 0 0}
+.panel{background:var(--mat);border:2px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+.panel label{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px}
+.panel input,.panel select{width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--mat);color:var(--ink);font:inherit;font-size:16px}
+/* play stage: one screen, landscape */
+body.play{height:100dvh;overflow:hidden}
+.stage{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;height:100dvh;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.tb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.who{font:400 17px/1.1 "Alfa Slab One",Georgia,serif;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.who small{font:600 12px Archivo,sans-serif;color:var(--mute)}
+.purse{display:flex;gap:6px;align-items:center;margin-right:auto;padding:4px 10px;border-radius:99px;background:var(--mat);border:1px solid var(--line);font-size:14px}
+.main{position:relative;min-height:0;display:flex}
+.main>.boardbox{flex:1}
+.overlay{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:14px;overflow:auto;background:rgba(8,18,28,.5);backdrop-filter:blur(2px);border-radius:18px}
+.overlay .card{width:min(560px,100%)}
+.card .who2{font:400 22px/1.1 "Alfa Slab One",Georgia,serif;display:flex;align-items:center;gap:8px;margin:2px 0 4px}
+.mscreen{flex:1;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:4px 2px}
+.mscreen .reveal{background:var(--mat);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,22px);flex:1;min-height:150px;max-height:380px;width:min(100%,1000px);margin:auto}
+.big .vcard{justify-content:center;gap:8px;padding:12px 6px;border-radius:16px;border-width:3px;box-shadow:0 8px 18px rgba(0,0,0,.18);background:#fffdf8}
+.big .vcard .pw{height:auto;gap:2px}.big .vcard .pw svg{width:clamp(34px,5vw,58px);height:auto}
+.big .vcard .n{font-size:clamp(17px,2vw,24px)}.big .vcard .cost svg{width:clamp(24px,3vw,36px);height:clamp(24px,3vw,36px)}
+.big .vcard:disabled{opacity:.7;filter:grayscale(.5)}
+.big .vcard .buy{font:800 13px Archivo,sans-serif;color:#0f3b47}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.foot .note{margin-right:auto}
+.gmline{font-size:13px;color:var(--mute);max-width:46ch}
+.drawer{position:fixed;inset:0;z-index:8;display:flex;justify-content:flex-end;background:rgba(8,18,28,.45)}
+.drawer>div{width:min(440px,92vw);height:100%;overflow:auto;background:var(--table);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:-10px 0 30px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:#c62f3b;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+@media(max-width:620px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.boardbox{position:relative;flex:1;min-height:0;border:6px solid var(--rim);border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.35);background:#7fb3c9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath d='M0 12q9-6 18 0t18 0' fill='none' stroke='%23a9d0df' stroke-width='2'/%3E%3C/svg%3E")}
+.boardbox::after{content:"";position:absolute;inset:6px;border:2px solid rgba(255,255,255,.7);border-radius:9px;pointer-events:none}
+.boardbox svg{display:block;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.lg{display:flex;align-items:center;gap:6px;background:var(--mat);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;white-space:nowrap}
+.lg .sw{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)}
+.lg .st{color:var(--mute)}
+@media(max-height:520px){.legend{display:none}}
+.slot{cursor:default}.slot.legal{cursor:pointer}
+.slot.legal .ring{stroke:#fff;stroke-width:3;stroke-dasharray:5 4;fill:rgba(255,255,255,.3)}
+.slot.sel .ring{stroke:#ffd84a!important;stroke-dasharray:none!important;stroke-width:5!important;fill:rgba(255,216,74,.35)!important}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoom button{width:44px;height:44px;border-radius:10px;border:2px solid var(--rim);background:#fff;color:#17202b;font-weight:800;font-size:20px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.boardbox svg{touch-action:none;cursor:grab}
+.give{display:inline-flex;gap:4px;min-height:26px;align-items:center;vertical-align:middle}.give svg{width:24px;height:24px;flex:none}
+.slot.legal:hover .ring,.slot.legal:focus-visible .ring{stroke:#17202b;stroke-dasharray:none;stroke-width:4;fill:rgba(255,255,255,.6)}
+.slot:focus{outline:none}
+/* cards */
+.card{background:#fffdf8;color:#17202b;border-radius:14px;padding:14px;box-shadow:0 8px 20px rgba(0,0,0,.25);border:5px solid #fff;outline:2px solid var(--rim);outline-offset:-9px}
+.card .kind{font:400 12px/1 "Alfa Slab One",Georgia,serif;color:var(--rim)}
+.card .q{font-size:17px;font-weight:600;margin:6px 0 8px;text-wrap:balance}
+.card p{margin:6px 0}
+.opt{display:block;width:100%;text-align:left;margin-top:8px;background:#fff!important;color:#17202b!important;border:2px solid #cfd6dd!important}
+.opt:hover{border-color:#17202b!important}
+button{font:inherit;font-size:15px}
+.btn{min-height:44px;padding:8px 12px;border-radius:11px;border:2px solid var(--line);background:var(--mat);color:var(--ink);cursor:pointer;font-weight:600}
+.card .btn{background:#fff;color:#17202b;border-color:#cfd6dd}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.main{background:var(--rim)!important;color:#fff!important;border-color:var(--rim)!important}
+:focus-visible{outline:3px solid #2a7de1;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tok{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-weight:800}
+.tok svg{width:22px;height:22px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+/* market */
+.mkt h3{margin:0 0 6px;font:400 15px/1.1 "Alfa Slab One",Georgia,serif}
+.vc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:10px;background:#f4f1ea;color:#17202b;border:2px solid #cfd6dd;cursor:pointer;min-height:44px}
+.vcard:hover:not(:disabled){border-color:#17202b}
+.vcard:disabled{opacity:.45;cursor:not-allowed}
+.vcard .pw{display:flex;justify-content:center;gap:0;height:28px}
+.vcard .n{font:400 12px "Alfa Slab One",Georgia,serif}
+.vcard .cost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.vcard .cost svg{width:17px;height:17px}
+/* player mats */
+.mat{background:var(--mat);border-radius:12px;padding:8px 10px;border:2px solid var(--line)}
+.mat.cur{border-color:var(--p);box-shadow:0 0 0 2px var(--p)}
+.mat .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mat .nm{display:flex;align-items:center;gap:6px;font-weight:800}
+.mat .sc{font:400 18px/1 "Alfa Slab One",Georgia,serif;white-space:nowrap}
+.mat .sc small{font:600 12px Archivo,sans-serif;color:var(--mute)}
+.mat .row{margin-top:6px;font-size:13px}
+.id{font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;color:#fff;white-space:nowrap}
+.log{font-size:12px;color:var(--mute);margin:6px 0 0;padding-left:16px}
+details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;align-items:center}
+.note{font-size:13px;color:var(--mute)}
+.err{color:#c62f3b;font-weight:800;margin:0}
+/* portrait phones: ask to rotate */
+.rotate{display:none}
+@media(orientation:portrait) and (max-width:900px){
+ body.play:not(.anyway) .rotate{display:flex;position:fixed;inset:0;z-index:9;background:var(--rim);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+}
+.rotate svg{width:90px;height:90px}
+@media(prefers-reduced-motion:no-preference){.pawn.new{animation:drop .3s cubic-bezier(.3,1.6,.6,1)}@keyframes drop{from{transform:translateY(-14px);opacity:0}}.slot.legal .ring{animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-18}}.rotate svg{animation:tilt 2s ease-in-out infinite}@keyframes tilt{50%{transform:rotate(-90deg)}}}
+</style></head><body>
+<div id="app"></div>
+<div class="rotate" role="dialog" aria-label="Rotate your phone"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="51" r="2.5" fill="#fff"/></svg><p class="slab" style="font-size:22px;margin:0">Turn your phone sideways</p><p style="margin:0;opacity:.85">Mandate is laid out for landscape.</p><button class="btn" id="anyway">Play upright anyway</button></div>
+<script>
+{
+const RES={T:["Treasury","#c99a2e","M8 9h8M8 12h8M8 15h8"],A:["Airtime","#e0603e","M12 15v-3M8.5 9.5a5 5 0 0 1 7 0M6.5 7.5a8 8 0 0 1 11 0"],L:["Allies","#2f8f8a","M9 13a2 2 0 1 0 0-.1M15 13a2 2 0 1 0 0-.1M6 17h6M12 17h6"],G:["Goodwill","#b8487a","M12 17l-4.5-4.5a2.6 2.6 0 0 1 4.5-3 2.6 2.6 0 0 1 4.5 3z"]};
+const IDEO={ref:["Reformer","#2a7de1"],ste:["Steward","#6d5a3f"],pop:["Populist","#d2452f"],tec:["Technocrat","#5b4fc4"]};
+const COLORS=[["#c62f3b","Crimson"],["#1d4fa3","Cobalt"],["#f2f2ec","Ivory"],["#2b2e35","Charcoal"]];
+/* hex island, odd rows shifted right; letters are territories, dots are sea */
+const MAP=["......ABB........","...AAAABBBBBCC...",".DAAAAAEEBBBCCC..",".DAAAAEEEEEBCCCCC",".DDDAAAEEEEECCCCC","DDDDDDEEEEEGGGG..","..DDDDDEEEEGGGGG.",".DDDDDFFFFFGGGG..","...DDDDFFFFFGG...","......FFFFF......"];
+const ZONES={A:["Northreach",5,"#8fb8de"],B:["Old Harbor",3,"#b9a3d6"],C:["Saltmarsh",4,"#93cdb6"],D:["Ironvale",7,"#d9a87d"],E:["The Capital",6,"#ea969c"],F:["Southplains",4,"#e9d07c"],G:["Highmoor",4,"#b4c0cc"]};
+const HAND=10,HX=34,MARKET=4;
+const CELLS=[];MAP.forEach((row,r)=>[...row].forEach((z,c)=>{if(z!==".")CELLS.push({r,c,z,x:HX*Math.sqrt(3)*(c+.5*(r&1)),y:HX*1.5*r})}));
+const CELLZ=CELLS.map(c=>c.z);
+const ZI={};CELLZ.forEach((z,i)=>(ZI[z]=ZI[z]||[]).push(i));
+const at=(r,c)=>CELLS.findIndex(o=>o.r===r&&o.c===c);
+const NB=CELLS.map(({r,c})=>{const d=r&1?[[1,0],[-1,0],[1,-1],[0,-1],[1,1],[0,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]];return d.map(([dc,dr])=>at(r+dr,c+dc)).filter(i=>i>=0)});
+const CARDS=[
+["Floods have wrecked the river bridges in Ironvale.",["Let a private consortium rebuild them for a toll","T2L1","ste"],["Start a public works corps of local volunteers","G2A1","pop"]],
+["A tech firm offers free city sensors in exchange for the data.",["Accept, with an independent audit board","T1A1L1","tec"],["Refuse, and publish why","G2A1","ref"]],
+["Teachers threaten to strike over pay.",["Meet their demands in full","G2L1","pop"],["Tie raises to measured results","T2A1","tec"]],
+["A beloved old stadium is due for demolition.",["Protect it as a heritage site","G1L2","ste"],["Replace it with affordable housing","T1G2","ref"]],
+["A rival is caught in a minor scandal.",["Stay silent and above it","G3","ref"],["Run ads about it all week","A3","pop"]],
+["Fuel prices spike before winter.",["Cap prices by decree","G2A1","pop"],["Release reserves and let the market settle","T2L1","ste"]],
+["Universities ask for more research money.",["Fund energy and computing labs first","T1L2","tec"],["Spend it on trade schools instead","G2L1","pop"]],
+["A ship carrying refugees asks to dock.",["Welcome them and fund resettlement","G2L1","ref"],["Turn it away and tighten the coast","T1A2","ste"]],
+["A TV network offers you a weekly show.",["Take it and go loud","A3","pop"],["Decline, and hold town halls instead","G2L1","ref"]],
+["An old-growth forest sits on a lithium deposit.",["Mine it under strict limits","T2A1","tec"],["Protect the forest by law","G2L1","ste"]],
+["Unions want seats on company boards.",["Back them","L2G1","ref"],["Oppose it and keep boards lean","T2L1","ste"]],
+["A video shows an officer losing his temper.",["Order an independent review","G2A1","ref"],["Back the officers publicly","L2A1","ste"]],
+["The capital is growing faster than the provinces.",["Move ministries out to the provinces","L2G1","pop"],["Build a fast rail link","T1A1L1","tec"]],
+["Your campaign is running short of money.",["Take a large gift from a mining magnate","T3","ste"],["Crowdfund from small donors","G1A1L1","pop"]],
+["A drought threatens the harvest.",["Ration water by an engineers' formula","T2A1","tec"],["Let villages decide their own shares","G1L2","ste"]],
+["Hackers leak a ministry's emails.",["Release everything yourself","A2G1","ref"],["Create a new cyber agency","T2L1","tec"]],
+["A national festival falls on election day.",["Move the election","A2G1","pop"],["Keep the date the law sets","L2T1","ste"]],
+["Automation threatens port jobs in Old Harbor.",["Retrain workers, paid by a robot tax","G1T1L1","ref"],["Automate fully and pay a dividend","T1A2","tec"]],
+["A neighbour proposes a free trade pact.",["Sign it","T2A1","tec"],["Protect local industry","L2G1","pop"]],
+["A famous singer wants to endorse you.",["Put them on stage","A2G1","pop"],["Keep the campaign about policy","L1G1T1","tec"]]
+];
+const parseRes=s=>{const o={};s.replace(/([TALG])(\d)/g,(_,k,n)=>{o[k]=+n});return o};
+const costOf=s=>{const o={};for(const k of s)o[k]=(o[k]||0)+1;return o};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const total=r=>r.T+r.A+r.L+r.G;
+const affordable=(res,cost)=>Object.entries(costOf(cost)).every(([k,n])=>res[k]>=n);
+
+/* ---- seeded RNG, so a stored game replays identically (needed for async later) ---- */
+function rand(st){let s=st.seed=(st.seed+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+function shuffle(st,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(st)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---- game rules: pure functions over one plain state object ---- */
+/* voter cards: 1 voter for 2 tokens, 2 for 3, 3 for 4; each card names its exact tokens */
+function voterDeck(st){const out=[],mk=(n,c)=>{let s="";for(let i=0;i<c;i++)s+="TALG"[Math.floor(rand(st)*4)];out.push({n,cost:[...s].sort().join("")})};
+  for(let i=0;i<12;i++)mk(1,2);for(let i=0;i<10;i++)mk(2,3);for(let i=0;i<8;i++)mk(3,4);return shuffle(st,out)}
+function drawV(st){if(!st.vdeck.length&&st.vdisc.length){st.vdeck=shuffle(st,st.vdisc);st.vdisc=[]}return st.vdeck.pop()||null}
+function newGame(names,seed){
+  const st={v:4,seed,gerried:false,players:names.map((n,i)=>({name:n,color:COLORS[i][0],res:{T:1,A:1,L:1,G:1},reserve:0,ideo:{ref:0,ste:0,pop:0,tec:0}})),
+    cells:CELLZ.map(()=>null),won:{},deck:[],discard:[],vdeck:[],vdisc:[],market:[],turn:0,round:1,phase:"answer",card:null,reveal:null,need:0,over:false,log:["The campaign begins."]};
+  st.deck=shuffle(st,CARDS.map((_,i)=>i));st.vdeck=voterDeck(st);
+  for(let i=0;i<MARKET;i++)st.market.push(drawV(st));draw(st);return st;
+}
+function draw(st){if(!st.deck.length){st.deck=shuffle(st,st.discard);st.discard=[];st.log.unshift("The dilemma deck is reshuffled.")}st.card=st.deck.pop()}
+function legalCells(st,p){
+  const empty=st.cells.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
+  if(!st.cells.includes(p))return empty;
+  const near=empty.filter(i=>NB[i].some(j=>st.cells[j]===p));
+  return near.length?near:empty;
+}
+/* gerrymander: once per turn, if you hold more than half of a territory's slots, move one voter
+   across that territory's border (out of it or into it) to an empty slot beside it; neither territory may be decided */
+const majorityZones=(st,p)=>Object.keys(ZI).filter(z=>ZI[z].filter(i=>st.cells[i]===p).length*2>ZI[z].length);
+const gerryTargets=(st,from,p)=>{if(st.cells[from]===null||CELLZ[from] in st.won)return[];const mz=majorityZones(st,p);
+  return NB[from].filter(j=>st.cells[j]===null&&CELLZ[j]!==CELLZ[from]&&!(CELLZ[j] in st.won)&&(mz.includes(CELLZ[from])||mz.includes(CELLZ[j])))};
+const canGerry=(st,p)=>st.phase==="act"&&!st.gerried&&st.cells.some((_,i)=>gerryTargets(st,i,p).length>0);
+function settle(st,z){
+  if(!ZI[z].every(i=>st.cells[i]!==null))return;
+  const cnt=st.players.map((_,q)=>ZI[z].filter(i=>st.cells[i]===q).length),top=Math.max(...cnt);
+  const lead=cnt.map((c,q)=>c===top?q:-1).filter(q=>q>=0);
+  st.won[z]=lead.length===1?lead[0]:-1;
+  st.log.unshift(lead.length===1?`${st.players[lead[0]].name} wins ${ZONES[z][0]} (+${ZONES[z][1]}).`:`${ZONES[z][0]} is deadlocked. Nobody wins it.`);
+  if(st.cells.every(v=>v!==null)){st.over=true;st.phase="over";st.log.unshift("Every territory is decided.")}
+}
+function scores(st){return st.players.map((_,p)=>Object.entries(st.won).reduce((s,[z,w])=>s+(w===p?ZONES[z][1]:0),0))}
+function apply(prev,a){
+  const st=structuredClone(prev),p=st.turn,me=st.players[p];
+  if(st.over)throw Error("The game is over.");
+  if(a.type==="answer"){
+    if(st.phase!=="answer")throw Error("Already answered.");
+    const o=CARDS[st.card][a.opt+1];const g=parseRes(o[1]);
+    for(const k in g)me.res[k]+=g[k];me.ideo[o[2]]++;
+    const don="TALG"[Math.floor(rand(st)*4)];me.res[don]++;
+    st.log.unshift(`${me.name} chose “${o[0]}” (${IDEO[o[2]][0]}).`);
+    st.reveal={ideo:o[2],res:o[1],don};st.discard.push(st.card);st.card=null;st.phase="act";
+  }else if(a.type==="buy"){
+    if(st.phase!=="act")throw Error("Answer the dilemma first.");
+    const vc=st.market[a.idx];if(!vc)throw Error("No card there.");
+    if(!affordable(me.res,vc.cost))throw Error("You can't afford that card.");
+    for(const k of vc.cost)me.res[k]--;me.reserve+=vc.n;st.vdisc.push(vc);st.market[a.idx]=drawV(st);
+    st.log.unshift(`${me.name} bought ${vc.n} voter${vc.n>1?"s":""}.`);
+  }else if(a.type==="place"){
+    if(st.phase!=="act")throw Error("Answer the dilemma first.");
+    if(me.reserve<1)throw Error("Buy voters before placing them.");
+    if(!legalCells(st,p).includes(a.cell))throw Error("You can't place a voter there.");
+    me.reserve--;st.cells[a.cell]=p;settle(st,CELLZ[a.cell]);
+  }else if(a.type==="gerry"){
+    if(st.phase!=="act")throw Error("Answer the dilemma first.");
+    if(st.gerried)throw Error("You've already gerrymandered this turn.");
+    if(!majorityZones(st,p).length)throw Error("You need more than half of a territory to gerrymander.");
+    if(!gerryTargets(st,a.from,p).includes(a.to))throw Error("That voter can't move there.");
+    const who=st.cells[a.from];st.cells[a.to]=who;st.cells[a.from]=null;st.gerried=true;
+    st.log.unshift(`${me.name} gerrymandered ${st.players[who].name}'s voter from ${ZONES[CELLZ[a.from]][0]} into ${ZONES[CELLZ[a.to]][0]}.`);
+    settle(st,CELLZ[a.to]);
+  }else if(a.type==="end"){
+    if(st.phase!=="act")throw Error("Answer the dilemma first.");
+    const over=total(me.res)-HAND;
+    if(over>0){st.phase="discard";st.need=over;return st}
+    next(st);
+  }else if(a.type==="trade"){
+    if(st.phase!=="discard")throw Error("You can only trade with the bank when you're over the limit.");
+    if(!Array.isArray(a.give)||a.give.length!==3||!RES[a.get])throw Error("Trade 3 tokens for 1.");
+    const g=costOf(a.give.join(""));if(Object.keys(g).some(k=>!RES[k])||!affordable(me.res,a.give.join("")))throw Error("You don't have those tokens.");
+    for(const k of a.give)me.res[k]--;me.res[a.get]++;
+    st.log.unshift(`${me.name} traded 3 tokens to the bank for 1 ${RES[a.get][0]}.`);
+    st.need-=2;if(st.need<=0){st.need=0;next(st)}
+  }else if(a.type==="discard"){
+    if(st.phase!=="discard"||me.res[a.res]<1)throw Error("Can't discard that.");
+    me.res[a.res]--;if(--st.need===0){st.log.unshift(`${me.name} discarded down to ${HAND}.`);next(st)}
+  }else throw Error("Unknown move.");
+  return st;
+}
+function next(st){st.reveal=null;st.gerried=false;st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";draw(st)}
+
+/* ---- board geometry (drawn once) ---- */
+const corner=(c,k,s=HX)=>{const a=Math.PI/180*(60*k-30);return[c.x+s*Math.cos(a),c.y+s*Math.sin(a)]};
+const hexPts=(c,s)=>Array.from({length:6},(_,k)=>corner(c,k,s).map(v=>v.toFixed(1)).join(",")).join(" ");
+const edges={};CELLS.forEach((c,i)=>{for(let k=0;k<6;k++){const a=corner(c,k),b=corner(c,(k+1)%6);const key=[a,b].map(p=>p.map(v=>Math.round(v)).join(":")).sort().join("|");(edges[key]=edges[key]||{a,b,cells:[]}).cells.push(i)}});
+const coast=[],borders=[];Object.values(edges).forEach(e=>{if(e.cells.length===1)coast.push(e);else if(CELLZ[e.cells[0]]!==CELLZ[e.cells[1]])borders.push(e)});
+const seg=e=>`M${e.a[0].toFixed(1)} ${e.a[1].toFixed(1)}L${e.b[0].toFixed(1)} ${e.b[1].toFixed(1)}`;
+const PAD=26,minX=Math.min(...CELLS.map(c=>c.x))-HX-PAD,minY=Math.min(...CELLS.map(c=>c.y))-HX-PAD,maxX=Math.max(...CELLS.map(c=>c.x))+HX+PAD,maxY=Math.max(...CELLS.map(c=>c.y))+HX+PAD;
+const BADGE={};Object.keys(ZONES).forEach(z=>{const ix=CELLZ.map((v,i)=>v===z?i:-1).filter(i=>i>=0);const mx=ix.reduce((s,i)=>s+CELLS[i].x,0)/ix.length,my=ix.reduce((s,i)=>s+CELLS[i].y,0)/ix.length;BADGE[z]=ix.reduce((b,i)=>Math.hypot(CELLS[i].x-mx,CELLS[i].y-my)<Math.hypot(CELLS[b].x-mx,CELLS[b].y-my)?i:b,ix[0])});
+const pawn=(x,y,col,fresh)=>{const s=HX,dark=col==="#f2f2ec"?"#5a5f68":"rgba(0,0,0,.55)";return `<g class="pawn${fresh?" new":""}"><ellipse cx="${x}" cy="${y+s*.42}" rx="${s*.36}" ry="${s*.11}" fill="rgba(0,0,0,.3)"/><path d="M${x-s*.32} ${y+s*.4}Q${x-s*.3} ${y-s*.02} ${x} ${y-s*.06}Q${x+s*.3} ${y-s*.02} ${x+s*.32} ${y+s*.4}Z" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x}" cy="${y-s*.26}" r="${s*.21}" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x-s*.07}" cy="${y-s*.33}" r="${s*.06}" fill="#fff" opacity=".55"/></g>`};
+const pawnIcon=(col,w=20)=>`<svg width="${w}" height="${w*1.15}" viewBox="${-HX*.5} ${-HX*.55} ${HX} ${HX*1.1}" aria-hidden="true">${pawn(0,0,col)}</svg>`;
+function tokenSVG(k){const [,col,d]=RES[k];return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${col}"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/><path d="${d}" fill="${k==="G"?"#fff":"none"}" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`}
+const tok=(k,n,label=true)=>`<span class="tok" title="${RES[k][0]}">${tokenSVG(k)}${n!==undefined?n:""}${label?` <span style="font-weight:600">${RES[k][0]}</span>`:""}</span>`;
+const tokens=o=>Object.entries(o).map(([k,n])=>tok(k,n)).join(" ");
+
+/* ---- local draft shell: state + undo + saved in this browser ---- */
+const KEY="mandate-draft-v4";let prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
+const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function act(a){try{const n=apply(S,a);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;give=[];get=null;render()}
+const app=document.getElementById("app");
+document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
+
+function setupView(){
+  document.body.classList.remove("play");
+  app.innerHTML=`<div class="intro"><h1>Mandate</h1>
+  <p class="sub">Win the territories of Veridia. Answer dilemmas to earn tokens, buy voter cards with them, and place your voters to take each territory by majority. Draft build: one device.</p>
+  <div class="panel"><h2>New game</h2>
+  <label for="n">Players</label><select id="n">${[2,3,4].map(n=>`<option ${n===3?"selected":""}>${n}</option>`).join("")}</select>
+  <div id="names"></div><div class="row" style="margin-top:14px"><button class="btn main" id="go">Start campaign</button></div>
+  <p class="note">Best played with your phone sideways. Everyone plays on this device for now.</p></div></div>`;
+  const nm=document.getElementById("names"),n=document.getElementById("n");
+  const fill=()=>{nm.innerHTML=Array.from({length:+n.value},(_,i)=>`<label for="p${i}">${pawnIcon(COLORS[i][0])} ${COLORS[i][1]}</label><input id="p${i}" maxlength="16" value="${["Asha","Ben","Chen","Dara"][i]}">`).join("")};
+  n.onchange=fill;fill();
+  document.getElementById("go").onclick=()=>{const names=Array.from({length:+n.value},(_,i)=>document.getElementById("p"+i).value.trim()||"Player "+(i+1));S=newGame(names,(Math.random()*2**31)|0);hist=[];save();goFull();render()};
+}
+function goFull(){try{const r=document.documentElement.requestFullscreen?.();r?.then(()=>screen.orientation?.lock?.("landscape").catch(()=>{})).catch(()=>{})}catch(e){}}
+
+function boardSVG(legal){
+  const W=maxX-minX,H=maxY-minY;
+  const hatch=S.players.map((p,i)=>`<pattern id="h${i}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${p.color}" opacity=".18"/><rect width="4" height="10" fill="${p.color}" opacity=".5"/></pattern>`).join("");
+  const tiles=CELLS.map(c=>{const z=c.z,w=S.won[z];return `<polygon points="${hexPts(c,HX)}" fill="${ZONES[z][2]}" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>${z in S.won&&w>=0?`<polygon points="${hexPts(c,HX)}" fill="url(#h${w})"/>`:""}<polygon points="${hexPts(c,HX*.86)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>`}).join("");
+  const slots=CELLS.map((c,i)=>{const o=S.cells[i],L=legal.has(i);
+    const label=`${ZONES[c.z][0]} slot${o!==null?", "+S.players[o].name+"'s voter":L?", open, tap to place":", empty"}`;
+    return `<g class="slot ${L?"legal":""} ${gm===i?"sel":""}" data-i="${i}" ${L?`tabindex="0" role="button"`:""} aria-label="${esc(label)}"><polygon points="${hexPts(c,HX)}" fill="transparent"/><circle cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="rgba(23,32,43,.16)"/><circle class="ring" cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${o!==null?pawn(c.x,c.y+2,S.players[o].color,prevCells&&prevCells[i]!==o):""}</g>`}).join("");
+  const badges=Object.entries(BADGE).map(([z,i])=>{const c=CELLS[i],y=c.y-HX*.73;return `<g pointer-events="none"><circle cx="${c.x}" cy="${y}" r="${HX*.25}" fill="#17202b" stroke="#fff" stroke-width="2"/><text x="${c.x}" y="${y+5}" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="13" fill="#fff">${ZONES[z][1]}</text></g>`}).join("");
+  const v=vb||FULL;
+  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
+  <defs><pattern id="sea" width="36" height="18" patternUnits="userSpaceOnUse"><rect width="36" height="18" fill="#7fb3c9"/><path d="M0 12q9-6 18 0t18 0" fill="none" stroke="#a9d0df" stroke-width="2"/></pattern>${hatch}
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
+  
+  
+  <text x="${maxX-30}" y="${maxY-40}" text-anchor="end" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
+  <text x="${maxX-32}" y="${maxY-22}" text-anchor="end" font-family="Archivo,sans-serif" font-size="13" font-weight="600" fill="#0f3b47" opacity=".8">Round ${S.round}</text>
+  <g filter="url(#sh)"><path d="${coast.map(seg).join("")}" stroke="#f4efe2" stroke-width="16" stroke-linecap="round"/>${tiles}</g>
+  <path d="${coast.map(seg).join("")}" stroke="#0f3b47" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="${borders.map(seg).join("")}" stroke="#17202b" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="${borders.map(seg).join("")}" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+  ${slots}${badges}
+  <g transform="translate(${minX+52} ${maxY-50})" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
+  </svg>`;
+}
+
+const RULES=`On your turn, answer the dilemma. You won't know what an answer pays until you choose: each gives three tokens and a point toward one ideology, plus a donation of one random token. Next, buy voter cards from the market by paying exactly the tokens shown (1 voter for 2 tokens, 2 for 3, 3 for 4); bought voters wait in your reserve. Then place them on the map. Your first voter can go anywhere; after that, new voters must touch one of yours unless you're boxed in. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) across that territory's border, out of it or into it, onto an empty slot right beside it. Neither territory may already be decided. When a territory fills, whoever has the most voters there wins the points on its badge; a tie means nobody does. Keep at most ${HAND} tokens at the end of your turn: for each token over, discard it or trade 3 to the bank for 1 of your choice. There is no trading between players. When the map is full, the most points wins.`;
+const purse=me=>`<span class="purse" aria-label="Your tokens">${Object.keys(RES).map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)}/${HAND}</span></span>`;
+
+function overlayHTML(me){
+  if(S.phase==="over"){
+    const sc=scores(S),best=Math.max(...sc),w=S.players.filter((_,i)=>sc[i]===best).map(p=>esc(p.name));
+    return `<div class="card"><span class="kind">Election result</span><p class="q">${w.length>1?"A tie between "+w.join(" and "):w[0]+" takes the mandate"} with ${best} points.</p>
+    <p>${S.players.map((p,i)=>`${esc(p.name)} ${sc[i]}`).join(" · ")}</p><div class="row"><button class="btn main" id="new">New game</button><button class="btn" id="hide">See the map</button></div></div>`;
+  }
+  if(S.phase==="answer"){
+    const c=CARDS[S.card];
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}${esc(me.name)}'s turn</div><span class="kind">Dilemma</span><p class="q">${esc(c[0])}</p>
+    ${[1,2].map(k=>`<button class="btn opt" data-opt="${k-1}"><b>${esc(c[k][0])}</b></button>`).join("")}</div>`;
+  }
+  if(S.phase==="discard"){
+    const left={...me.res};give.forEach(k=>left[k]--);
+    return `<div class="card"><span class="kind">Over the limit · ${esc(me.name)}</span><p class="q">You can keep ${HAND}. You're ${S.need} over.</p>
+    <p><b>Discard one</b></p><div class="row">${Object.keys(RES).map(k=>`<button class="btn" data-dis="${k}" ${me.res[k]?"":"disabled"} aria-label="Discard one ${RES[k][0]}">${tok(k,me.res[k],false)}</button>`).join("")}</div>
+    ${total(me.res)>=3?`<p style="margin-top:12px"><b>Or trade 3 to the bank for 1 of your choice</b></p>
+    <p style="margin:0">Give: <span class="give">${give.map(k=>tokenSVG(k)).join("")||'<span class="note" style="color:#4f5a67">tap 3 tokens below</span>'}</span></p>
+    <div class="row">${Object.keys(RES).map(k=>`<button class="btn" data-give="${k}" ${left[k]>0&&give.length<3?"":"disabled"} aria-label="Give ${RES[k][0]}">${tok(k)}</button>`).join("")}</div>
+    <p style="margin:8px 0 0">Get:</p><div class="row">${Object.keys(RES).map(k=>`<button class="btn" data-get="${k}" style="${get===k?"border-color:#17202b;box-shadow:0 0 0 2px #17202b":""}" aria-pressed="${get===k}">${tok(k)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><button class="btn main" id="trade" ${give.length===3&&get?"":"disabled"}>Trade</button><button class="btn" id="clear" ${give.length||get?"":"disabled"}>Clear</button></div>`:""}</div>`;
+  }
+  return "";
+}
+
+function marketScreen(me){
+  const rv=S.reveal?`<p class="reveal">That was a <span class="pill" style="background:${IDEO[S.reveal.ideo][1]}">${IDEO[S.reveal.ideo][0]}</span> answer. You gained ${tokens(parseRes(S.reveal.res))}, plus a donation of ${tok(S.reveal.don,1)}.</p>`:"";
+  return `<div class="mscreen">${rv}
+   <div class="big">${S.market.map((vc,i)=>vc?`<button class="vcard" data-buy="${i}" ${affordable(me.res,vc.cost)?"":"disabled"} aria-label="Buy ${vc.n} voter${vc.n>1?"s":""} for ${esc(Object.entries(costOf(vc.cost)).map(([k,n])=>n+" "+RES[k][0]).join(", "))}">
+     <span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,36)).join("")}</span><span class="n">${vc.n} voter${vc.n>1?"s":""}</span><span class="cost">${[...vc.cost].map(tokenSVG).join("")}</span><span class="buy">${affordable(me.res,vc.cost)?"Buy":"Can't afford"}</span></button>`:`<div></div>`).join("")}</div>
+   <div class="foot"><span class="note">${me.reserve?`<b>${me.reserve}</b> voter${me.reserve>1?"s":""} in reserve.`:"Buy as many cards as you can afford."} Pay exactly the tokens shown.</span>
+     <button class="btn main" id="tomap">${me.reserve?`Place ${me.reserve} voter${me.reserve>1?"s":""} →`:"Go to the map →"}</button><button class="btn" id="end">End turn</button></div></div>`;
+}
+
+function gmLine(){
+  const mz=majorityZones(S,S.turn);
+  if(gm==="from")return "Gerrymander: tap the voter to move across the border of a territory you hold the majority in.";
+  if(typeof gm==="number")return "Gerrymander: now tap the empty slot it moves to.";
+  if(S.gerried)return "Gerrymander used this turn.";
+  if(!mz.length)return "Gerrymandering unlocks once you hold more than half of a territory.";
+  return canGerry(S,S.turn)?`Majority in ${mz.filter(z=>!(z in S.won)).map(z=>ZONES[z][0]).join(" and ")}: you can gerrymander once.`:"No voter can cross your majority borders right now.";
+}
+
+function drawerHTML(){
+  const sc=scores(S),fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;
+  return `<div class="drawer" id="dr"><div role="dialog" aria-label="Players and menu">
+   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Players</h2><button class="btn" id="drx">Close</button></div>
+   ${S.players.map((p,i)=>`<div class="mat ${i===S.turn&&!S.over?"cur":""}" style="--p:${p.color==="#f2f2ec"?"#9aa0a8":p.color}">
+    <div class="top"><span class="nm">${pawnIcon(p.color)}${esc(p.name)}</span><span class="sc">${sc[i]} <small>pts · ${S.cells.filter(v=>v===i).length} placed · ${p.reserve} in reserve</small></span></div>
+    <div class="row">${Object.keys(RES).map(k=>tok(k,p.res[k],false)).join("")}<span class="note" style="margin-left:auto">${total(p.res)}/${HAND}</span></div>
+    <div class="row">${Object.entries(IDEO).map(([k,[n,col]])=>`<span class="id" style="background:${col}">${n} ${p.ideo[k]}</span>`).join("")}</div></div>`).join("")}
+   <h2 style="margin:6px 0 0">Territories</h2>
+   <div class="legend">${Object.entries(ZONES).map(([z,v])=>`<span class="lg"><span class="sw" style="background:${v[2]}"></span><b>${v[0]}</b> ${v[1]} pts <span class="st">${z in S.won?(S.won[z]>=0?esc(S.players[S.won[z]].name):"deadlocked"):ZI[z].filter(i=>S.cells[i]===null).length+" open"}</span></span>`).join("")}</div>
+   <h2 style="margin:6px 0 0">Log</h2><ol class="log" style="margin:0">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol>
+   <details><summary>Rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>
+   <div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>
+  </div></div>`;
+}
+
+function render(){
+  if(!S||S.v!==4)return S=null,setupView();
+  document.body.classList.add("play");
+  const me=S.players[S.turn];
+  if(S.phase!=="act"){gm=null}
+  const onMap=S.phase==="act"&&view==="map";
+  const legal=new Set(!onMap?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):me.reserve>0?legalCells(S,S.turn):[]);
+  const board=`<div class="boardbox" id="bb"><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legal)}</div>`;
+  let bar="",main="";
+  if(S.phase==="act"&&view==="market"){
+    bar=`<span class="who">${pawnIcon(me.color,22)}Voter market <small>${esc(me.name)} · round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Players</button>`;
+    main=marketScreen(me);
+  }else if(onMap){
+    bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)} <small>${me.reserve} to place</small></span>${purse(me)}
+      ${gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><button class="btn" id="gmx">Cancel</button>`:`<button class="btn" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}" aria-describedby="gmw">Gerrymander</button><span id="gmw" hidden>${esc(gmLine())}</span>`}
+      <button class="btn main" id="end">End turn</button><button class="btn" id="menu">Players</button>`;
+    main=board;
+  }else{
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+" to play"} <small>round ${S.round}</small></span><span style="margin-right:auto"></span><button class="btn" id="menu">Players</button>`;
+    main=board+(hideOv?"":`<div class="overlay">${overlayHTML(me)}</div>`);
+  }
+  app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main">${main}</div></div>${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}`;
+  app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
+  app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
+  app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>act({type:"buy",idx:+b.dataset.buy}));
+  app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+  const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+  on("end",()=>{view="market";act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
+  on("tomap",()=>{view="map";render()});on("tomkt",()=>{view="market";gm=null;render()});
+  on("menu",()=>{drawer=true;render()});on("drx",()=>{drawer=false;render()});
+  const dr=document.getElementById("dr");if(dr)dr.onclick=e=>{if(e.target===dr){drawer=false;render()}};
+  on("hide",()=>{hideOv=true;render()});
+  app.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{give=[...give,b.dataset.give].slice(0,3);render()});
+  app.querySelectorAll("[data-get]").forEach(b=>b.onclick=()=>{get=b.dataset.get;render()});
+  on("trade",()=>act({type:"trade",give,get}));on("clear",()=>{give=[];get=null;render()});
+  on("zin",()=>zoom(.7));on("zout",()=>zoom(1/.7));
+  panInit();prevCells=S.cells.slice();on("new",()=>{S=null;hideOv=false;save();render()});
+  on("reset",()=>{S=null;hist=[];drawer=false;hideOv=false;save();render()});
+  on("undo",()=>{S=hist.pop();err="";gm=null;give=[];get=null;drawer=false;save();render()});
+  on("fs",()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else goFull();setTimeout(render,300)});
+  if(err)setTimeout(()=>{err="";const t=document.querySelector(".toast");if(t)t.remove()},2600);
+}
+function clampVB(v){const w=Math.min(FULL.w,Math.max(FULL.w*.25,v.w)),h=w*FULL.h/FULL.w;return{w,h,x:Math.min(FULL.x+FULL.w-w,Math.max(FULL.x,v.x)),y:Math.min(FULL.y+FULL.h-h,Math.max(FULL.y,v.y))}}
+function zoom(f){const v=vb||FULL,cx=v.x+v.w/2,cy=v.y+v.h/2,w=v.w*f,h=v.h*f;vb=clampVB({x:cx-w/2,y:cy-h/2,w,h});if(vb.w>=FULL.w-.5)vb=null;setVB()}
+function setVB(){const svg=document.querySelector("#bb svg");if(svg){const v=vb||FULL;svg.setAttribute("viewBox",`${v.x} ${v.y} ${v.w} ${v.h}`)}}
+function panInit(){const svg=document.querySelector("#bb svg");if(!svg)return;let st=null;
+  svg.addEventListener("pointerdown",e=>{st={x:e.clientX,y:e.clientY,v:{...(vb||FULL)}};dragged=false});
+  svg.addEventListener("pointermove",e=>{if(!st||!vb)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(!dragged&&Math.hypot(dx,dy)<8)return;dragged=true;
+    const sc=Math.max(st.v.w/svg.clientWidth,st.v.h/svg.clientHeight);vb=clampVB({...st.v,x:st.v.x-dx*sc,y:st.v.y-dy*sc});setVB()});
+  const end=()=>{st=null;setTimeout(()=>dragged=false,0)};svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
+  svg.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY>0?1/.85:.85)},{passive:false});}
+document.addEventListener("fullscreenchange",()=>S&&render());
+render();
+}
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script></body></html>

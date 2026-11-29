@@ -233,9 +233,13 @@ const BLOCS={
   lib:["Liberals","#3a8fd6",["f","o"],["E","B"]],
   bus:["Business","#2f8f8a",["f","c"],["E","A"]],
   wrk:["Workers","#c99a2e",["t","s"],["D","C"]],
-  con:["Conservatives","#b5542e",["t","b"],["F","G"]]
+  con:["Conservatives","#b5542e",["t","b"],["F","G"]],
+  /* Independents: swing voters. Bought with any policy at 3 points each, no home, no income.
+     They stay marked as Independents on the board so a later power can convert them. */
+  ind:["Independents","#7d8590",[],[]]
 };
 const BK=Object.keys(BLOCS);
+const IND_PRICE=3,IND_CARDS=4;
 const COLORS=[["#c62f3b","Crimson"],["#1d4fa3","Cobalt"],["#f2f2ec","Ivory"],["#2b2e35","Charcoal"]];
 /* hex island, odd rows shifted right; letters are territories, dots are sea */
 const MAP=["......ABB........","...AAAABBBBBCC...",".DAAAAAEEBBBCCC..",".DAAAAEEEEEBCCCCC",".DDDAAAEEEEECCCCC","DDDDDDEEEEEGGGG..","..DDDDDEEEEGGGGG.",".DDDDDFFFFFGGGG..","...DDDDFFFFFGG...","......FFFFF......"];
@@ -290,11 +294,14 @@ function shuffle(st,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(st)
    paid in any mix of that bloc's two policies. The oldest card leaves at the end of every turn. ---- */
 const PRICE={1:2,2:3,3:4};
 function voterDeck(st){const out=[];
-  for(const k of BK){for(let i=0;i<3;i++)out.push({bloc:k,n:1,price:PRICE[1]});for(let i=0;i<3;i++)out.push({bloc:k,n:2,price:PRICE[2]});for(let i=0;i<2;i++)out.push({bloc:k,n:3,price:PRICE[3]})}
+  for(const k of BK){if(k==="ind")continue;for(let i=0;i<3;i++)out.push({bloc:k,n:1,price:PRICE[1]});for(let i=0;i<3;i++)out.push({bloc:k,n:2,price:PRICE[2]});for(let i=0;i<2;i++)out.push({bloc:k,n:3,price:PRICE[3]})}
+  for(let i=0;i<IND_CARDS;i++)out.push(i<3?{bloc:"ind",n:1,price:IND_PRICE}:{bloc:"ind",n:2,price:IND_PRICE*2});
   return shuffle(st,out)}
-const canBuy=(res,vc)=>!!vc&&BLOCS[vc.bloc][2].reduce((s,k)=>s+res[k],0)>=vc.price;
-/* pay from the bloc policy you hold more of first */
-function payFor(res,vc){const pol=BLOCS[vc.bloc][2],out={};for(let i=0;i<vc.price;i++){const k=res[pol[0]]>=res[pol[1]]?pol[0]:pol[1];res[k]--;out[k]=(out[k]||0)+1}return out}
+/* the policies a card can be paid with: the bloc's two, or any policy for Independents */
+const payWith=vc=>BLOCS[vc.bloc][2].length?BLOCS[vc.bloc][2]:PK;
+const canBuy=(res,vc)=>!!vc&&payWith(vc).reduce((s,k)=>s+res[k],0)>=vc.price;
+/* pay from the policy you hold most of first */
+function payFor(res,vc){const pol=payWith(vc),out={};for(let i=0;i<vc.price;i++){const k=pol.reduce((a,b)=>res[b]>res[a]?b:a);res[k]--;out[k]=(out[k]||0)+1}return out}
 function drawV(st){if(!st.vdeck.length&&st.vdisc.length){st.vdeck=shuffle(st,st.vdisc);st.vdisc=[]}return st.vdeck.pop()||null}
 
 function newGame(names,seed){
@@ -314,7 +321,7 @@ const legalCells=st=>st.cells.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
 /* income: every 3 voters of one bloc in a territory that bloc prefers earn 1 point a turn, up to INCOME_CAP;
    each point goes to whichever of that bloc's two policies the player holds fewer of */
 function incomeSources(st,p){const out=[];
-  for(const z of Object.keys(ZI))for(const k of BK){if(!likes(k,z))continue;
+  for(const z of Object.keys(ZI))for(const k of BK){if(!likes(k,z))continue; /* Independents like nowhere, so never pay */
     const n=ZI[z].filter(i=>st.cells[i]===p&&st.blocs[i]===k).length;if(n>=3)out.push({z,k,n,pts:Math.floor(n/3)})}
   return out}
 const incomeOf=(st,p)=>Math.min(INCOME_CAP,incomeSources(st,p).reduce((s,o)=>s+o.pts,0));
@@ -422,6 +429,8 @@ const plus=o=>Object.entries(o).map(([k,n])=>`<span class="tok" title="${POL[k][
 const bdg=(k,sz=20)=>`<span class="bdg" style="--b:${BLOCS[k][1]};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.55)}px" title="${BLOCS[k][0]}">${BLOCS[k][0][0]}</span>`;
 const blocLine=k=>`${bdg(k)}<b>${BLOCS[k][0]}</b>`;
 const likedBy=pk=>BK.filter(k=>BLOCS[k][2].includes(pk));
+const homeText=k=>BLOCS[k][3].length?`Home: ${BLOCS[k][3].map(z=>ZONES[z][0].replace(/^The /,"")).join(", ")}`:"Swing voters: no home, no income";
+const priceStrip=vc=>BLOCS[vc.bloc][2].length?`<b>${vc.price}</b>${tokenSVG(BLOCS[vc.bloc][2][0])}<i>or</i>${tokenSVG(BLOCS[vc.bloc][2][1])}`:`<b>${vc.price}</b><i>any policy</i>`;
 const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
@@ -447,7 +456,7 @@ function islandSVG(){
 function setupView(){
   document.body.classList.remove("play");
   app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
-  <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberals, Business, Workers and Conservatives, and place them where they feel at home. Like the electoral college, a majority takes the whole territory.</p>
+  <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberals, Business, Workers, Conservatives and swing voters, and place them where they feel at home. Like the electoral college, a majority takes the whole territory.</p>
   <div class="panel"><h2>New game</h2>
   <label for="n">Players</label><select id="n">${[2,3,4].map(n=>`<option ${n===3?"selected":""}>${n}</option>`).join("")}</select>
   <div id="names"></div><div class="row" style="margin-top:14px"><button class="btn main" id="go">Start campaign</button></div>
@@ -485,7 +494,7 @@ function boardSVG(legal,pref){
   </svg>`;
 }
 
-const RULES=`On your turn, choose one of two policies and gain ${PICK} points of it (later seats get a head start on their first pick). Then win over voters from the market: each card is one bloc and costs points in any mix of that bloc's two policies (1 voter for 2 points, 2 for 3, 3 for 4). The oldest card leaves the market at the end of every turn. Place your voters anywhere. Every 3 voters of one bloc in a territory that bloc prefers earn you 1 policy point at the start of each of your turns, up to ${INCOME_CAP}. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, or into it from a neighbouring territory. Neither territory may already be decided. When a territory fills, whoever has the most voters there wins its majority number as points, like an electoral college, and takes its perk; a tie means nobody does. Keep at most ${HAND} policy points at the end of your turn (13 with Salt stores): for each point over, discard it or trade 3 to the bank for 1 of your choice (2 for 1 with Trade port). When the map is full, the most points wins.`;
+const RULES=`On your turn, choose one of two policies and gain ${PICK} points of it (later seats get a head start on their first pick). Then win over voters from the market: each card is one bloc and costs points in any mix of that bloc's two policies (1 voter for 2 points, 2 for 3, 3 for 4). The oldest card leaves the market at the end of every turn. Independents are swing voters: they cost ${IND_PRICE} points each in any policy, have no home and earn no income. Place your voters anywhere. Every 3 voters of one bloc in a territory that bloc prefers earn you 1 policy point at the start of each of your turns, up to ${INCOME_CAP}. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, or into it from a neighbouring territory. Neither territory may already be decided. When a territory fills, whoever has the most voters there wins its majority number as points, like an electoral college, and takes its perk; a tie means nobody does. Keep at most ${HAND} policy points at the end of your turn (13 with Salt stores): for each point over, discard it or trade 3 to the bank for 1 of your choice (2 for 1 with Trade port). When the map is full, the most points wins.`;
 const purse=me=>`<span class="purse" aria-label="Your policy points">${PK.map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
 const incomeLine=me=>S.income&&S.income.who===S.turn&&Object.keys(S.income.got).length?`<div class="rv"><span>Loyal voters paid</span>${plus(S.income.got)}</div>`:"";
 const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus?`<span>(including a head start of ${S.reveal.bonus})</span>`:""}</div>`:"";
@@ -520,16 +529,16 @@ function overlayHTML(me){
   return "";
 }
 
-const vcardHTML=(vc,i,ok,me,pw,big)=>vc?`<button class="vcard" data-buy="${i}" ${ok?"":"disabled"} style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Win over ${vc.n} ${BLOCS[vc.bloc][0]} voter${vc.n>1?"s":""} for ${vc.price} points of ${BLOCS[vc.bloc][2].map(k=>POL[k][0]).join(" or ")}" title="${BLOCS[vc.bloc][0]} prefer ${BLOCS[vc.bloc][3].map(z=>ZONES[z][0]).join(" and ")}"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">Home: ${BLOCS[vc.bloc][3].map(z=>ZONES[z][0].replace(/^The /,"")).join(", ")}</span>`:""}<span class="price"><b>${vc.price}</b>${tokenSVG(BLOCS[vc.bloc][2][0])}<i>or</i>${tokenSVG(BLOCS[vc.bloc][2][1])}</span></button>`:`<div></div>`;
+const vcardHTML=(vc,i,ok,me,pw,big)=>vc?`<button class="vcard" data-buy="${i}" ${ok?"":"disabled"} style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Win over ${vc.n} ${BLOCS[vc.bloc][0]} voter${vc.n>1?"s":""} for ${vc.price} points of ${payWith(vc).length===PK.length?"any policy":payWith(vc).map(k=>POL[k][0]).join(" or ")}" title="${esc(homeText(vc.bloc))}"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">${homeText(vc.bloc)}</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`:`<div></div>`;
 function marketScreen(me){
   const r=reserveTotal(me);
   return `<div class="mscreen">${S.reveal||incomeLine(me)?`<div class="reveal">${revealHTML()}${incomeLine(me)}</div>`:""}
    <div class="big">${S.market.map((vc,i)=>vcardHTML(vc,i,canBuy(me.res,vc),me,40,true)).join("")}</div>
-   <div class="foot"><span class="note">Pay in any mix of the two policies shown.${r?` ${r} in reserve.`:""}</span>${refreshBtn()}${has(S,S.turn,"B")&&total(me.res)>=2?`<button class="btn" id="tradeopen">Trade 2 for 1</button>`:""}
+   <div class="foot"><span class="note">Pay with the policies shown, in any mix.${r?` ${r} in reserve.`:""}</span>${refreshBtn()}${has(S,S.turn,"B")&&total(me.res)>=2?`<button class="btn" id="tradeopen">Trade 2 for 1</button>`:""}
      <button class="btn ${r?"main":""}" id="tomap">${r?`Place ${r} voter${r>1?"s":""} →`:"Go to the map →"}</button><button class="btn ${!r&&!S.market.some(vc=>canBuy(me.res,vc))?"main":""}" id="end">End turn</button></div></div>`;
 }
 /* reserve picker: which bloc to place next */
-const pickerHTML=me=>{const k0=curBloc(me);return BK.filter(k=>me.reserve[k]>0).map(k=>`<button class="bchip ${k===k0?"on":""}" data-pb="${k}" aria-pressed="${k===k0}" title="${BLOCS[k][0]} prefer ${BLOCS[k][3].map(z=>ZONES[z][0]).join(" and ")}">${bdg(k,20)}<span class="nm">${BLOCS[k][0]}</span><b>${me.reserve[k]}</b></button>`).join("")};
+const pickerHTML=me=>{const k0=curBloc(me);return BK.filter(k=>me.reserve[k]>0).map(k=>`<button class="bchip ${k===k0?"on":""}" data-pb="${k}" aria-pressed="${k===k0}" title="${esc(homeText(k))}">${bdg(k,20)}<span class="nm">${BLOCS[k][0]}</span><b>${me.reserve[k]}</b></button>`).join("")};
 
 function gmLine(){
   const mz=majorityZones(S,S.turn);
@@ -555,7 +564,7 @@ function matsHTML(){
 const zoneStatus=z=>{const w=S.won[z];return z in S.won?(w>=0?`won by ${esc(S.players[w].name)}`:"deadlocked"):`${ZI[z].filter(i=>S.cells[i]===null).length} of ${ZI[z].length} open`};
 const zoneTip=z=>`<b>${ZONES[z][0]}</b> <span class="m">· ${ZONES[z][1]} points</span><br><span class="m">${ZI[z].length} slots, so ${ZONES[z][1]} voters is a majority · ${zoneStatus(z)}</span><br>Preferred by ${prefBy(z).map(k=>BLOCS[k][0]).join(" and ")}<br><b style="font-size:13px">${PERKS[z][0]}:</b> ${PERKS[z][1]}`;
 const SCORING=`Like an electoral college, each territory is worth its majority: the number of voters that is more than half its slots. Ironvale has 25 slots, so it is worth 13 points. When a territory fills up, whoever has the most voters there scores its points and takes its perk; a tie means nobody does. When the whole map is full, the most points wins. Voters placed where their bloc feels at home also pay you income: every 3 of one bloc in a territory it prefers earn 1 policy point a turn, up to ${INCOME_CAP}.`;
-const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies they like</th><th>Territories they prefer</th></tr></thead><tbody>${BK.map(k=>`<tr><td style="white-space:nowrap">${bdg(k,16)} ${BLOCS[k][0]}</td><td>${BLOCS[k][2].map(p=>POL[p][0]).join(", ")}</td><td>${BLOCS[k][3].map(z=>ZONES[z][0]).join(", ")}</td></tr>`).join("")}</tbody></table>`;
+const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies they like</th><th>Territories they prefer</th></tr></thead><tbody>${BK.map(k=>`<tr><td style="white-space:nowrap">${bdg(k,16)} ${BLOCS[k][0]}</td><td>${BLOCS[k][2].length?BLOCS[k][2].map(p=>POL[p][0]).join(", "):`Any policy, ${IND_PRICE} points each`}</td><td>${BLOCS[k][3].length?BLOCS[k][3].map(z=>ZONES[z][0]).join(", "):"None, and no income"}</td></tr>`).join("")}</tbody></table>`;
 const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;
 const helpHTML=()=>`<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Voter blocs</h2>${blocTable()}<h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
 const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return `<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
@@ -570,14 +579,14 @@ function drawerHTML(){
 }
 /* which slots glow: all empty slots while placing (preferred territories of the chosen bloc glow gold); gerrymander targets otherwise */
 const legalFor=(me,active)=>new Set(!active?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);
-const prefFor=me=>{const k=curBloc(me);return gm===null&&k?new Set(BLOCS[k][3]):null};
+const prefFor=me=>{const k=curBloc(me);return gm===null&&k&&BLOCS[k][3].length?new Set(BLOCS[k][3]):null};
 
 function deskHTML(me){
   const r=reserveTotal(me);
   const actCard=()=>{
     const nothingLeft=r===0&&!S.market.some(vc=>canBuy(me.res,vc))&&!canGerry(S,S.turn);
     const k=curBloc(me);
-    const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?`Choose who to place, then click a slot. <b>Gold</b> slots are where ${BLOCS[k][0]} feel at home.`:nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
+    const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?(k==="ind"?"Choose who to place, then click a slot. Independents have no home, so place them wherever a majority needs them.":`Choose who to place, then click a slot. <b>Gold</b> slots are where ${BLOCS[k][0]} feel at home.`):nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
     return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}<p>${hint}</p>${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}${pollingLine()}
     <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
   const live=S.phase==="act";
@@ -585,7 +594,7 @@ function deskHTML(me){
   const canRefresh=live&&gm===null&&has(S,S.turn,"G")&&!S.refreshed;
   const boardLive=S.over||(live&&(gm!==null||r>0));
   const market=S.over?"":`<div class="${buyable||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&canBuy(me.res,vc),me,22,false)).join("")}</div>
-    <p class="note" style="margin:6px 0 0">${live?"Pay in any mix of the two policies shown. Hover a card to see where that bloc feels at home.":"Choose a policy first."}</p></div>`;
+    <p class="note" style="margin:6px 0 0">${live?"Pay with the policies shown, in any mix. Hover a card to see where that bloc feels at home.":"Choose a policy first."}</p></div>`;
   return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
    <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
    <div class="quiet"><details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div></div>`;

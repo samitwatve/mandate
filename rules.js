@@ -31,7 +31,7 @@ const MAP=["......ABB........","...AAAABBBBBCC...",".DAAAAABBBBBCCC..",".DAAAAAE
 const ZONES={A:["Northreach",0,"#8fb8de"],B:["Old Harbor",0,"#b9a3d6"],C:["Saltmarsh",0,"#93cdb6"],D:["Ironvale",0,"#d9a87d"],E:["The Capital",0,"#ea969c"],F:["Southplains",0,"#e9d07c"],G:["Highmoor",0,"#b4c0cc"]};
 const HAND=10,HX=34,MARKET=4,PICK=3,INCOME_CAP=3,START_EACH=1;
 /* territory perks: whoever wins a territory keeps its perk for the rest of the game */
-const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Trade port","Bank trades cost 2 for 1, any time in your turn"],C:["Salt stores","Keep up to 13 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Harvest","+1 point of your scarcest policy each turn"],G:["Signal towers","Once per turn, deal a fresh voter market"]};
+const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Trade port","Bank trades cost 2 for 1, any time in your turn"],C:["Salt stores","Keep up to 13 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Harvest","+1 point of your scarcest policy each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
 const has=(st,p,z)=>st.won[z]===p;
 const limitOf=(st,p)=>has(st,p,"C")?13:HAND;
 const tradeCost=(st,p)=>has(st,p,"B")?2:3;
@@ -87,7 +87,7 @@ const POWERS={
   defect:["Defection","Up to 3 opponent voters in one undecided territory become yours, if their owner doesn't hold the majority there."],
   discount:["Cut-price campaign","Voter cards cost 2 less this turn (minimum 1)."],
   payday:["Double payday","Collect your income again right now."]};
-const POWER_COPIES=2,POWER_MAX=3;
+const POWER_COPIES=2,POWER_MAX=3,THROW_COST=3;
 const isPower=vc=>!!(vc&&vc.pw);
 /* a sealed power's price is random (3 of one policy + 2 of another), so the price never gives the power away */
 function powerCard(st,k){const a=PK[Math.floor(rand(st)*6)];let b=a;while(b===a)b=PK[Math.floor(rand(st)*6)];return{pw:k,cost:a+a+a+b+b}}
@@ -117,7 +117,7 @@ function drawV(st){
   return null}
 
 function newGame(names,seed){
-  const st={v:7,seed,gerried:0,refreshed:false,
+  const st={v:7,seed,gerried:0,
     /* later seats get a head start: +1, +2, +3 points on their first policy pick */
     players:names.map((n,i)=>({name:n,color:COLORS[i][0],res:Object.fromEntries(PK.map(k=>[k,START_EACH])),reserve:Object.fromEntries(BK.map(k=>[k,0])),bonus:i,powers:[]})),fx:{},
     cells:CELLZ.map(()=>null),blocs:CELLZ.map(()=>null),won:{},deck:[],discard:[],vdeck:[],vdisc:[],market:[],
@@ -207,12 +207,6 @@ function apply(prev,a){
     for(const k of a.give)me.res[k]--;me.res[a.get]++;
     st.log.unshift(`${me.name} traded ${cost} points to the bank for 1 ${POL[a.get][0].toLowerCase()}.`);
     if(st.phase==="discard"){st.need-=cost-1;if(st.need<=0){st.need=0;next(st)}}
-  }else if(a.type==="refresh"){
-    if(st.phase!=="act")throw Error("Choose a policy first.");
-    if(!has(st,p,"G"))throw Error("You need Highmoor's Signal towers to refresh the market.");
-    if(st.refreshed)throw Error("You've already refreshed the market this turn.");
-    const old=st.market;st.market=[];old.forEach(c=>{if(c)st.vdisc.push(c)});for(let i=0;i<MARKET;i++)st.market.push(drawV(st));st.refreshed=true;
-    st.log.unshift(`${me.name} dealt a fresh voter market.`);
   }else if(a.type==="power"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
     const k=a.pw,i=me.powers.indexOf(k);if(i<0)throw Error("You don't hold that power.");
@@ -245,13 +239,15 @@ function apply(prev,a){
     me.powers.splice(i,1);st.fx[k]=true;st.vdisc.push(powerCard(st,k));
     if(st.cells.every(v=>v!==null)&&!st.over){st.over=true;st.phase="over"}
   }else if(a.type==="clear"){
-    /* once per turn, pay 1 point of any policy to throw out one market card */
+    /* once per turn, pay THROW_COST points (any mix, taken from what you hold most of) to throw out one market card */
     if(st.phase!=="act")throw Error("Choose a policy first.");
-    if(st.cleared)throw Error("You've already thrown out a card this turn.");
+    const free=has(st,p,"G"),most=free?2:1;
+    if((st.cleared||0)>=most)throw Error(free?"You've already thrown out 2 cards this turn.":"You've already thrown out a card this turn.");
     const vc=st.market[a.idx];if(!vc)throw Error("No card there.");
-    if(!POL[a.pay]||me.res[a.pay]<1)throw Error("Pay 1 policy point you hold.");
-    me.res[a.pay]--;st.vdisc.push(vc);st.market[a.idx]=null;st.market[a.idx]=drawV(st);st.cleared=true;
-    st.log.unshift(`${me.name} threw out a market card.`);
+    if(!free){if(total(me.res)<THROW_COST)throw Error(`Throwing out a card costs ${THROW_COST} policy points.`);
+      for(let i=0;i<THROW_COST;i++){const k=PK.reduce((x,y)=>me.res[y]>me.res[x]?y:x);me.res[k]--}}
+    st.vdisc.push(vc);st.market[a.idx]=null;st.market[a.idx]=drawV(st);st.cleared=(st.cleared||0)+1;
+    st.log.unshift(`${me.name} threw out a market card${free?" with Signal towers":""}.`);
   }else if(a.type==="discard"){
     if(st.phase!=="discard"||!POL[a.res]||me.res[a.res]<1)throw Error("Can't discard that.");
     me.res[a.res]--;if(--st.need===0){st.log.unshift(`${me.name} discarded down to ${limitOf(st,p)}.`);next(st)}
@@ -262,7 +258,7 @@ function apply(prev,a){
 function payIncome(st,q){const pl=st.players[q],got={};let left=INCOME_CAP;
   for(const src of incomeSources(st,q)){for(let i=0;i<src.pts&&left>0;i++,left--){const k=scarcest(pl.res,BLOCS[src.k][2]);pl.res[k]++;got[k]=(got[k]||0)+1}}
   return got}
-function next(st){st.reveal=null;st.gerried=0;st.refreshed=false;st.cleared=false;st.fx={};
+function next(st){st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};
   /* the market persists: unbought cards wait for the next player */
   st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";
   const q=st.turn,pl=st.players[q];
@@ -275,4 +271,4 @@ function next(st){st.reveal=null;st.gerried=0;st.refreshed=false;st.cleared=fals
   st.income={who:q,got};
   draw(st)}
 
-export {POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {THROW_COST,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

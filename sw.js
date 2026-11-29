@@ -1,6 +1,6 @@
 // Mandate service worker: lets the game install and run offline.
 // Bump VERSION whenever files change so phones pick up the new build.
-const VERSION = "mandate-v12";
+const VERSION = "mandate-v14";
 const SHELL = ["./", "index.html", "rules.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

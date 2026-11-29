@@ -1,0 +1,144 @@
+/* Mandate game server.
+   One GameRoom (a Durable Object) per game: it stores the lobby and the game state, checks every
+   move with the same rules the app uses (../../rules.js), hides the deck order and shuffle seed,
+   and pushes fresh views to connected devices over WebSockets. Games wait indefinitely between
+   moves, so play can be asynchronous. */
+import { DurableObject } from "cloudflare:workers";
+import { newGame, apply, has, peekChoice } from "../../rules.js";
+
+const ORIGINS = ["https://samitwatve.github.io", "http://localhost:8766"];
+const MAX_SEATS = 4, NAME_MAX = 16;
+
+const corsHeaders = req => {
+  const o = req.headers.get("Origin");
+  return o && ORIGINS.includes(o)
+    ? { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin" }
+    : {};
+};
+const json = (req, body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...corsHeaders(req) } });
+const newId = () => [...crypto.getRandomValues(new Uint8Array(10))].map(b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+const cleanName = n => String(n || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, NAME_MAX);
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
+    if (url.pathname === "/api/health") return json(req, { ok: true });
+    if (url.pathname === "/api/games" && req.method === "POST") {
+      const id = newId();
+      return env.GAMES.get(env.GAMES.idFromName(id)).fetch(new Request(`https://room/create?id=${id}`, req));
+    }
+    const m = url.pathname.match(/^\/api\/games\/([a-z0-9]{6,16})\/(view|join|start|move|remove|ws)$/);
+    if (!m) return json(req, { error: "Not found." }, 404);
+    return env.GAMES.get(env.GAMES.idFromName(m[1])).fetch(new Request(`https://room/${m[2]}${url.search}`, req));
+  }
+};
+
+export class GameRoom extends DurableObject {
+  async load() { return (this.room ??= await this.ctx.storage.get("room")) || null; }
+  async save() { await this.ctx.storage.put("room", this.room); }
+
+  seatOf(token) { return token ? this.room.seats.findIndex(s => s.token === token) : -1; }
+
+  /* what one seat is allowed to see: no seed, no deck order */
+  view(seat) {
+    const r = this.room, st = r.state ? structuredClone(r.state) : null;
+    if (st) {
+      if (seat >= 0 && has(st, seat, "A")) st.peek = peekChoice(st);
+      st.deckCount = st.deck.length; st.vdeckCount = st.vdeck.length;
+      delete st.seed; delete st.deck; delete st.vdeck; delete st.discard; delete st.vdisc;
+    }
+    return { id: r.id, version: r.version, started: r.started, host: r.host, you: seat >= 0 ? seat : null,
+      seats: r.seats.map(s => ({ name: s.name })), state: st };
+  }
+
+  broadcast() {
+    for (const ws of this.ctx.getWebSockets()) {
+      const { seat } = ws.deserializeAttachment() || { seat: -1 };
+      try { ws.send(JSON.stringify({ type: "view", view: this.view(seat) })); } catch (e) {}
+    }
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url), action = url.pathname.slice(1);
+    const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+    const token = body.token || url.searchParams.get("token");
+
+    if (action === "create") {
+      if (await this.load()) return json(req, { error: "Game already exists." }, 409);
+      const name = cleanName(body.name);
+      if (!name) return json(req, { error: "Enter your name." }, 400);
+      const t = crypto.randomUUID();
+      this.room = { id: url.searchParams.get("id"), created: Date.now(), host: 0, started: false, version: 0, state: null,
+        seats: [{ name, token: t }] };
+      await this.save();
+      return json(req, { token: t, seat: 0, view: this.view(0) }, 201);
+    }
+
+    if (!(await this.load())) return json(req, { error: "No game with that link." }, 404);
+    const r = this.room, seat = this.seatOf(token);
+
+    if (action === "ws") {
+      if (req.headers.get("Upgrade") !== "websocket") return json(req, { error: "Expected a WebSocket." }, 426);
+      const pair = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair[1]);
+      pair[1].serializeAttachment({ seat });
+      pair[1].send(JSON.stringify({ type: "view", view: this.view(seat) }));
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+
+    if (action === "view") return json(req, this.view(seat));
+
+    if (action === "join") {
+      if (seat >= 0) return json(req, { token, seat, view: this.view(seat) });
+      if (r.started) return json(req, { error: "This game has already started." }, 409);
+      if (r.seats.length >= MAX_SEATS) return json(req, { error: "This game is full." }, 409);
+      const name = cleanName(body.name);
+      if (!name) return json(req, { error: "Enter your name." }, 400);
+      if (r.seats.some(s => s.name.toLowerCase() === name.toLowerCase())) return json(req, { error: "That name is taken in this game." }, 409);
+      const t = crypto.randomUUID();
+      r.seats.push({ name, token: t }); r.version++;
+      await this.save(); this.broadcast();
+      return json(req, { token: t, seat: r.seats.length - 1, view: this.view(r.seats.length - 1) }, 201);
+    }
+
+    if (action === "remove") {
+      if (seat !== r.host) return json(req, { error: "Only the host can remove players." }, 403);
+      if (r.started) return json(req, { error: "Removing players mid-game comes in a later update." }, 409);
+      const i = Number(body.seat);
+      if (!(i > 0 && i < r.seats.length)) return json(req, { error: "No player in that seat." }, 400);
+      r.seats.splice(i, 1); r.version++;
+      await this.save(); this.broadcast();
+      return json(req, this.view(seat));
+    }
+
+    if (action === "start") {
+      if (seat !== r.host) return json(req, { error: "Only the host can start the game." }, 403);
+      if (r.started) return json(req, { error: "The game has already started." }, 409);
+      if (r.seats.length < 2) return json(req, { error: "Wait for at least one more player." }, 409);
+      const seed = crypto.getRandomValues(new Int32Array(1))[0];
+      r.state = newGame(r.seats.map(s => s.name), seed); r.started = true; r.version++;
+      await this.save(); this.broadcast();
+      return json(req, this.view(seat));
+    }
+
+    if (action === "move") {
+      if (!r.started) return json(req, { error: "The game hasn't started yet." }, 409);
+      if (seat < 0) return json(req, { error: "You're not a player in this game." }, 403);
+      if (r.state.over) return json(req, { error: "The game is over." }, 409);
+      if (seat !== r.state.turn) return json(req, { error: `It's ${r.seats[r.state.turn].name}'s turn.` }, 403);
+      if (body.version !== r.version) return json(req, { error: "The game moved on; here's the latest.", view: this.view(seat) }, 409);
+      try { r.state = apply(r.state, body.action || {}); }
+      catch (e) { return json(req, { error: e.message, view: this.view(seat) }, 400); }
+      r.version++;
+      await this.save(); this.broadcast();
+      return json(req, this.view(seat));
+    }
+
+    return json(req, { error: "Unknown request." }, 400);
+  }
+
+  webSocketMessage(ws, msg) { if (msg === "ping") ws.send("pong"); }
+  webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch (e) {} }
+}

@@ -35,7 +35,7 @@ const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Trade 
 const has=(st,p,z)=>st.won[z]===p;
 const limitOf=(st,p)=>has(st,p,"C")?13:HAND;
 const tradeCost=(st,p)=>has(st,p,"B")?2:3;
-const gerryMax=(st,p)=>has(st,p,"E")?2:1;
+const gerryMax=(st,p)=>(has(st,p,"E")?2:1)+(st.fx&&st.fx.redistrict?2:0);
 const CELLS=[];MAP.forEach((row,r)=>[...row].forEach((z,c)=>{if(z!==".")CELLS.push({r,c,z,x:HX*Math.sqrt(3)*(c+.5*(r&1)),y:HX*1.5*r})}));
 const CELLZ=CELLS.map(c=>c.z);
 const ZI={};CELLZ.forEach((z,i)=>(ZI[z]=ZI[z]||[]).push(i));
@@ -76,23 +76,50 @@ function rand(st){let s=st.seed=(st.seed+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,
 function shuffle(st,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(st)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 /* ---- voter market: each card is one bloc; 1 voter for 2 points, 2 for 3, 3 for 4,
-   paid in any mix of that bloc's two policies. The oldest card leaves at the end of every turn. ---- */
+   paid in any mix of that bloc's two policies. Unbought cards stay until someone buys them. ---- */
 const PRICE={1:2,2:3,3:4};
+/* ---- power cards: dealt face down into the voter market; bought with exact policy points, held (max 3) and
+   played on any of your turns; single use, and the effect lasts for that turn ---- */
+const POWERS={
+  appeal:["Swing appeal","Turn up to 3 of your Independents on the map into one bloc of your choice."],
+  redistrict:["Redistricting","2 extra gerrymanders this turn, and you don't need a majority for any gerrymander."],
+  recount:["Recount","Move one opponent voter out of an undecided territory into an empty slot of a neighbouring territory."],
+  defect:["Defection","Up to 3 opponent voters in one undecided territory become yours, if their owner doesn't hold the majority there."],
+  discount:["Cut-price campaign","Voter cards cost 2 less this turn (minimum 1)."],
+  payday:["Double payday","Collect your income again right now."]};
+const POWER_COPIES=2,POWER_MAX=3;
+const isPower=vc=>!!(vc&&vc.pw);
+/* a sealed power's price is random (3 of one policy + 2 of another), so the price never gives the power away */
+function powerCard(st,k){const a=PK[Math.floor(rand(st)*6)];let b=a;while(b===a)b=PK[Math.floor(rand(st)*6)];return{pw:k,cost:a+a+a+b+b}}
 function voterDeck(st){const out=[];
   for(const k of BK){if(k==="ind")continue;for(let i=0;i<3;i++)out.push({bloc:k,n:1,price:PRICE[1]});for(let i=0;i<3;i++)out.push({bloc:k,n:2,price:PRICE[2]});for(let i=0;i<2;i++)out.push({bloc:k,n:3,price:PRICE[3]})}
   for(let i=0;i<IND_CARDS;i++)out.push(i<3?{bloc:"ind",n:1,price:IND_PRICE}:{bloc:"ind",n:2,price:IND_PRICE*2});
+  for(const k of Object.keys(POWERS))for(let i=0;i<POWER_COPIES;i++)out.push(powerCard(st,k));
   return shuffle(st,out)}
 /* the policies a card can be paid with: the bloc's two, or any policy for Independents */
-const payWith=vc=>BLOCS[vc.bloc][2].length?BLOCS[vc.bloc][2]:PK;
-const canBuy=(res,vc)=>!!vc&&payWith(vc).reduce((s,k)=>s+res[k],0)>=vc.price;
+const payWith=vc=>isPower(vc)?[...new Set(vc.cost)]:BLOCS[vc.bloc][2].length?BLOCS[vc.bloc][2]:PK;
+/* a voter card's price this turn (Cut-price campaign takes 2 off) */
+const priceOf=(vc,disc=0)=>Math.max(1,vc.price-disc);
+const canBuy=(res,vc,disc=0)=>!!vc&&(isPower(vc)?affordable(res,vc.cost):payWith(vc).reduce((s,k)=>s+res[k],0)>=priceOf(vc,disc));
 /* pay from the policy you hold most of first */
-function payFor(res,vc){const pol=payWith(vc),out={};for(let i=0;i<vc.price;i++){const k=pol.reduce((a,b)=>res[b]>res[a]?b:a);res[k]--;out[k]=(out[k]||0)+1}return out}
-function drawV(st){if(!st.vdeck.length&&st.vdisc.length){st.vdeck=shuffle(st,st.vdisc);st.vdisc=[]}return st.vdeck.pop()||null}
+function payFor(res,vc,disc=0){if(isPower(vc)){for(const k of vc.cost)res[k]--;return costOf(vc.cost)}
+  const pol=payWith(vc),out={};for(let i=0;i<priceOf(vc,disc);i++){const k=pol.reduce((a,b)=>res[b]>res[a]?b:a);res[k]--;out[k]=(out[k]||0)+1}return out}
+/* at most POWER_SLOTS power cards show in the market at once: a surplus one goes back under the deck */
+const POWER_SLOTS=1;
+function drawV(st){
+  for(let tries=0;tries<60;tries++){
+    /* reshuffle when the deck is empty, or holds only power cards the market can't take */
+    const blocked=st.market.filter(isPower).length>=POWER_SLOTS;
+    if(st.vdisc.length&&(!st.vdeck.length||(blocked&&st.vdeck.every(isPower)))){st.vdeck=shuffle(st,st.vdeck.concat(st.vdisc));st.vdisc=[]}
+    const c=st.vdeck.pop();if(!c)return null;
+    if(isPower(c)&&st.market.filter(isPower).length>=POWER_SLOTS){st.vdeck.unshift(c);continue}
+    return c}
+  return null}
 
 function newGame(names,seed){
-  const st={v:6,seed,gerried:0,refreshed:false,
+  const st={v:7,seed,gerried:0,refreshed:false,
     /* later seats get a head start: +1, +2, +3 points on their first policy pick */
-    players:names.map((n,i)=>({name:n,color:COLORS[i][0],res:Object.fromEntries(PK.map(k=>[k,START_EACH])),reserve:Object.fromEntries(BK.map(k=>[k,0])),bonus:i})),
+    players:names.map((n,i)=>({name:n,color:COLORS[i][0],res:Object.fromEntries(PK.map(k=>[k,START_EACH])),reserve:Object.fromEntries(BK.map(k=>[k,0])),bonus:i,powers:[]})),fx:{},
     cells:CELLZ.map(()=>null),blocs:CELLZ.map(()=>null),won:{},deck:[],discard:[],vdeck:[],vdisc:[],market:[],
     turn:0,round:1,phase:"answer",card:null,reveal:null,need:0,over:false,log:["The campaign begins."]};
   st.deck=shuffle(st,CHOICES.map((_,i)=>i));st.vdeck=voterDeck(st);
@@ -117,8 +144,13 @@ const scarcest=(res,keys)=>keys.reduce((a,k)=>res[k]<res[a]?k:a,keys[0]);
    neither territory may be decided */
 const ZADJ={};Object.keys(ZI).forEach(z=>ZADJ[z]=new Set());CELLS.forEach((c,i)=>NB[i].forEach(j=>{if(CELLZ[j]!==c.z)ZADJ[c.z].add(CELLZ[j])}));
 const majorityZones=(st,p)=>Object.keys(ZI).filter(z=>ZI[z].filter(i=>st.cells[i]===p).length*2>ZI[z].length);
-const gerryTargets=(st,from,p)=>{if(st.cells[from]===null||CELLZ[from] in st.won)return[];const zf=CELLZ[from],mz=majorityZones(st,p);
-  return st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==zf&&ZADJ[zf].has(zt)&&!(zt in st.won)&&(mz.includes(zf)||mz.includes(zt))})};
+const gerryTargets=(st,from,p)=>{if(st.cells[from]===null||CELLZ[from] in st.won)return[];const zf=CELLZ[from],mz=majorityZones(st,p),free=st.fx&&st.fx.redistrict;
+  return st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==zf&&ZADJ[zf].has(zt)&&!(zt in st.won)&&(free||mz.includes(zf)||mz.includes(zt))})};
+/* Recount: any opponent voter in an undecided territory, to an empty slot next door */
+const recountTargets=(st,from,p)=>st.cells[from]===null||st.cells[from]===p||CELLZ[from] in st.won?[]:
+  st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==CELLZ[from]&&ZADJ[CELLZ[from]].has(zt)&&!(zt in st.won)});
+/* Defection: opponent voters in an undecided territory whose owner doesn't hold its majority */
+const defectable=(st,z,p)=>z in st.won||!ZI[z]?[]:ZI[z].filter(i=>{const o=st.cells[i];return o!==null&&o!==p&&ZI[z].filter(j=>st.cells[j]===o).length*2<=ZI[z].length});
 const canGerry=(st,p)=>st.phase==="act"&&st.gerried<gerryMax(st,p)&&st.cells.some((_,i)=>gerryTargets(st,i,p).length>0);
 function settle(st,z){
   if(!ZI[z].every(i=>st.cells[i]!==null))return;
@@ -132,6 +164,7 @@ function scores(st){return st.players.map((_,p)=>Object.entries(st.won).reduce((
 
 function apply(prev,a){
   const st=structuredClone(prev),p=st.turn,me=st.players[p];
+  st.fx=st.fx||{};st.players.forEach(pl=>{pl.powers=pl.powers||[]});
   if(st.over)throw Error("The game is over.");
   if(a.type==="answer"){
     if(st.phase!=="answer")throw Error("Already chose a policy.");
@@ -142,9 +175,12 @@ function apply(prev,a){
   }else if(a.type==="buy"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
     const vc=st.market[a.idx];if(!vc)throw Error("No card there.");
-    if(!canBuy(me.res,vc))throw Error("You don't have the policy points for that card.");
-    payFor(me.res,vc);me.reserve[vc.bloc]+=vc.n;st.vdisc.push(vc);st.market[a.idx]=drawV(st);
-    st.log.unshift(`${me.name} won over ${vc.n} ${BLOCS[vc.bloc][0].toLowerCase()} voter${vc.n>1?"s":""}.`);
+    const disc=st.fx.discount?2:0;
+    if(!canBuy(me.res,vc,disc))throw Error("You don't have the policy points for that card.");
+    if(isPower(vc)){if(me.powers.length>=POWER_MAX)throw Error(`You can hold at most ${POWER_MAX} power cards.`);
+      payFor(me.res,vc);me.powers.push(vc.pw);st.market[a.idx]=null;st.market[a.idx]=drawV(st);st.log.unshift(`${me.name} bought a sealed power card.`);
+    }else{payFor(me.res,vc,disc);me.reserve[vc.bloc]+=vc.n;st.vdisc.push(vc);st.market[a.idx]=null;st.market[a.idx]=drawV(st);
+    st.log.unshift(`${me.name} won over ${vc.n} ${BLOCS[vc.bloc][0].toLowerCase()} voter${vc.n>1?"s":""}.`)}
   }else if(a.type==="place"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
     if(!BLOCS[a.bloc]||me.reserve[a.bloc]<1)throw Error("You have no voters of that kind to place.");
@@ -153,7 +189,7 @@ function apply(prev,a){
   }else if(a.type==="gerry"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
     if(st.gerried>=gerryMax(st,p))throw Error("No gerrymanders left this turn.");
-    if(!majorityZones(st,p).length)throw Error("You need more than half of a territory to gerrymander.");
+    if(!st.fx.redistrict&&!majorityZones(st,p).length)throw Error("You need more than half of a territory to gerrymander.");
     if(!gerryTargets(st,a.from,p).includes(a.to))throw Error("That voter can't move there.");
     const who=st.cells[a.from];st.cells[a.to]=who;st.blocs[a.to]=st.blocs[a.from];st.cells[a.from]=null;st.blocs[a.from]=null;st.gerried++;
     st.log.unshift(`${me.name} gerrymandered ${st.players[who].name}'s ${BLOCS[st.blocs[a.to]][0].toLowerCase().replace(/s$/,"")} voter from ${ZONES[CELLZ[a.from]][0]} into ${ZONES[CELLZ[a.to]][0]}.`);
@@ -175,8 +211,47 @@ function apply(prev,a){
     if(st.phase!=="act")throw Error("Choose a policy first.");
     if(!has(st,p,"G"))throw Error("You need Highmoor's Signal towers to refresh the market.");
     if(st.refreshed)throw Error("You've already refreshed the market this turn.");
-    st.market.forEach(c=>{if(c)st.vdisc.push(c)});st.market=st.market.map(()=>drawV(st));st.refreshed=true;
+    const old=st.market;st.market=[];old.forEach(c=>{if(c)st.vdisc.push(c)});for(let i=0;i<MARKET;i++)st.market.push(drawV(st));st.refreshed=true;
     st.log.unshift(`${me.name} dealt a fresh voter market.`);
+  }else if(a.type==="power"){
+    if(st.phase!=="act")throw Error("Choose a policy first.");
+    const k=a.pw,i=me.powers.indexOf(k);if(i<0)throw Error("You don't hold that power.");
+    if(st.fx[k])throw Error("That power is already in play this turn.");
+    const name=POWERS[k][0];
+    if(k==="appeal"){
+      if(!BLOCS[a.bloc]||a.bloc==="ind")throw Error("Pick a bloc to turn your Independents into.");
+      /* prefer Independents standing in that bloc's home territories */
+      const mine=st.cells.map((v,j)=>j).filter(j=>st.cells[j]===p&&st.blocs[j]==="ind");
+      if(!mine.length)throw Error("You have no Independents on the map.");
+      mine.sort((x,y)=>likes(a.bloc,CELLZ[y])-likes(a.bloc,CELLZ[x]));
+      const turned=mine.slice(0,3);turned.forEach(j=>st.blocs[j]=a.bloc);
+      st.log.unshift(`${me.name} played ${name}: ${turned.length} Independent${turned.length>1?"s":""} became ${BLOCS[a.bloc][0]}.`);
+    }else if(k==="recount"){
+      if(!recountTargets(st,a.from,p).includes(a.to))throw Error("That voter can't be moved there.");
+      const who=st.cells[a.from];st.cells[a.to]=who;st.blocs[a.to]=st.blocs[a.from];st.cells[a.from]=null;st.blocs[a.from]=null;
+      st.log.unshift(`${me.name} played ${name}: ${st.players[who].name}'s voter moved from ${ZONES[CELLZ[a.from]][0]} to ${ZONES[CELLZ[a.to]][0]}.`);
+      settle(st,CELLZ[a.to]);
+    }else if(k==="defect"){
+      const cells=[...new Set(a.cells||[])];if(!cells.length||cells.length>3)throw Error("Pick 1 to 3 voters.");
+      const z=CELLZ[cells[0]],ok=defectable(st,z,p);
+      if(cells.some(j=>CELLZ[j]!==z||!ok.includes(j)))throw Error("Those voters can't defect: pick up to 3 from one undecided territory where their owner has no majority.");
+      cells.forEach(j=>st.cells[j]=p);
+      st.log.unshift(`${me.name} played ${name}: ${cells.length} voter${cells.length>1?"s":""} in ${ZONES[z][0]} defected.`);
+    }else if(k==="payday"){
+      const got=payIncome(st,p),n=Object.values(got).reduce((x,y)=>x+y,0);
+      st.log.unshift(`${me.name} played ${name} and collects ${n} more point${n===1?"":"s"}.`);
+    }else if(k==="redistrict"||k==="discount"){st.log.unshift(`${me.name} played ${name}.`)}
+    else throw Error("Unknown power.");
+    me.powers.splice(i,1);st.fx[k]=true;st.vdisc.push(powerCard(st,k));
+    if(st.cells.every(v=>v!==null)&&!st.over){st.over=true;st.phase="over"}
+  }else if(a.type==="clear"){
+    /* once per turn, pay 1 point of any policy to throw out one market card */
+    if(st.phase!=="act")throw Error("Choose a policy first.");
+    if(st.cleared)throw Error("You've already thrown out a card this turn.");
+    const vc=st.market[a.idx];if(!vc)throw Error("No card there.");
+    if(!POL[a.pay]||me.res[a.pay]<1)throw Error("Pay 1 policy point you hold.");
+    me.res[a.pay]--;st.vdisc.push(vc);st.market[a.idx]=null;st.market[a.idx]=drawV(st);st.cleared=true;
+    st.log.unshift(`${me.name} threw out a market card.`);
   }else if(a.type==="discard"){
     if(st.phase!=="discard"||!POL[a.res]||me.res[a.res]<1)throw Error("Can't discard that.");
     me.res[a.res]--;if(--st.need===0){st.log.unshift(`${me.name} discarded down to ${limitOf(st,p)}.`);next(st)}
@@ -184,13 +259,15 @@ function apply(prev,a){
   if(st.log.length>40)st.log.length=40;
   return st;
 }
-function next(st){st.reveal=null;st.gerried=0;st.refreshed=false;
-  /* rotate the market: the oldest card leaves, a new one arrives */
-  const old=st.market.shift();if(old)st.vdisc.push(old);st.market.push(drawV(st));st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";
-  const q=st.turn,pl=st.players[q],got={};
-  /* income from like-minded voters in places they like */
-  let left=INCOME_CAP;
+function payIncome(st,q){const pl=st.players[q],got={};let left=INCOME_CAP;
   for(const src of incomeSources(st,q)){for(let i=0;i<src.pts&&left>0;i++,left--){const k=scarcest(pl.res,BLOCS[src.k][2]);pl.res[k]++;got[k]=(got[k]||0)+1}}
+  return got}
+function next(st){st.reveal=null;st.gerried=0;st.refreshed=false;st.cleared=false;st.fx={};
+  /* the market persists: unbought cards wait for the next player */
+  st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";
+  const q=st.turn,pl=st.players[q];
+  /* income from like-minded voters in places they like */
+  const got=payIncome(st,q);
   /* Industry and Harvest perks */
   for(const z of ["D","F"])if(has(st,q,z)){const k=scarcest(pl.res,PK);pl.res[k]++;got[k]=(got[k]||0)+1}
   const n=Object.values(got).reduce((a,b)=>a+b,0);
@@ -198,4 +275,4 @@ function next(st){st.reveal=null;st.gerried=0;st.refreshed=false;
   st.income={who:q,got};
   draw(st)}
 
-export {BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

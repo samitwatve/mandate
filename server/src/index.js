@@ -48,6 +48,9 @@ export class GameRoom extends DurableObject {
       if (seat >= 0 && has(st, seat, "A")) st.peek = peekChoice(st);
       st.deckCount = st.deck.length; st.vdeckCount = st.vdeck.length;
       delete st.seed; delete st.deck; delete st.vdeck; delete st.discard; delete st.vdisc;
+      /* power cards stay sealed: market powers show only their price, and other players' held powers only their count */
+      st.market = st.market.map(c => c && c.pw ? { pw: "sealed", cost: c.cost } : c);
+      st.players.forEach((pl, q) => { if (q !== seat && pl.powers) pl.powers = pl.powers.map(() => "sealed"); });
     }
     return { id: r.id, version: r.version, started: r.started, host: r.host, you: seat >= 0 ? seat : null,
       seats: r.seats.map(s => ({ name: s.name })), state: st };

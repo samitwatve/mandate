@@ -200,6 +200,13 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 @media(max-height:520px){.big{padding-top:0}.big .vcard{padding-top:22px;gap:2px}.big .vcard::before{inset:5px 5px 40px}.big .vcard .ix{top:6px;font-size:18px}.big .vcard .pw svg{width:28px}.big .vcard .lbl{font-size:11px;margin-bottom:4px}.big .vcard .price{padding:5px 4px}.big .vcard .price svg{width:22px;height:22px}.big .vcard .price b{font-size:18px}.mscreen{gap:8px}.mscreen .reveal{padding:4px 12px}.mscreen .reveal .rv{margin:0}}
 .slot.legal.pref .ring{stroke:var(--gold);stroke-width:4;fill:rgba(242,193,78,.35)}
 .btn.sq{padding:6px 8px;min-width:52px}
+.toast.ok{background:var(--rim2)!important;box-shadow:0 3px 0 var(--edge),0 10px 20px rgba(0,0,0,.4)!important}
+.live{font:800 11px Archivo,sans-serif;padding:3px 9px;border-radius:99px;background:#6b4f1d;color:#ffe3a3;white-space:nowrap}.live.on{background:#1f5a3a;color:#b8f2cf}
+.panel h2 .live{font-size:11px;margin-left:8px;vertical-align:middle}
+.gl{margin:16px 0 6px;font:400 16px/1.1 "Alfa Slab One",Georgia,serif}
+.grow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.grow>span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--rim2);text-decoration:underline;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:#c62f3b;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;box-shadow:0 3px 0 #7d1820,0 10px 20px rgba(0,0,0,.4)}
 
 /* portrait phones: ask to rotate */
@@ -237,11 +244,11 @@ const priceStrip=vc=>BLOCS[vc.bloc][2].length?`<b>${vc.price}</b>${tokenSVG(BLOC
 const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
-const KEY="mandate-draft-v6";let placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
+const KEY="mandate-draft-v6";let ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
 const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function act(a){try{const n=apply(S,a);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;give=[];get=null;render()}
+const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function act(a){if(ON)return sendMove(a);try{const n=apply(S,a);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
 document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
 /* the bloc to place next: keep the player's pick while they still hold it */
@@ -260,13 +267,13 @@ function setupView(){
   document.body.classList.remove("play");
   app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
   <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberals, Business, Workers, Conservatives and swing voters, and place them where they feel at home. Like the electoral college, a majority takes the whole territory.</p>
-  <div class="panel"><h2>New game</h2>
+  <div class="panel"><h2>Play on one device</h2>
   <label for="n">Players</label><select id="n">${[2,3,4].map(n=>`<option ${n===3?"selected":""}>${n}</option>`).join("")}</select>
   <div id="names"></div><div class="row" style="margin-top:14px"><button class="btn main" id="go">Start campaign</button></div>
-  <p class="note">Best played with your phone sideways. Everyone plays on this device for now.</p></div></div><div class="preview">${islandSVG()}</div></div>`;
+  <p class="note">Pass the device around. Best played with your phone sideways.</p></div>${onlinePanel()}</div><div class="preview">${islandSVG()}</div></div>`;
   const nm=document.getElementById("names"),n=document.getElementById("n");
   const fill=()=>{nm.innerHTML=Array.from({length:+n.value},(_,i)=>`<label for="p${i}">${pawnIcon(COLORS[i][0])} ${COLORS[i][1]}${i?` <span class="note" style="font-weight:600">· head start +${i}</span>`:""}</label><input id="p${i}" maxlength="16" value="${["Asha","Ben","Chen","Dara"][i]}">`).join("")};
-  n.onchange=fill;fill();
+  n.onchange=fill;fill();wireOnlinePanel();homeMsg="";
   document.getElementById("go").onclick=()=>{const names=Array.from({length:+n.value},(_,i)=>document.getElementById("p"+i).value.trim()||"Player "+(i+1));S=newGame(names,(Math.random()*2**31)|0);hist=[];placeBloc=null;save();goFull();render()};
 }
 function goFull(){try{const r=document.documentElement.requestFullscreen?.();r?.then(()=>screen.orientation?.lock?.("landscape").catch(()=>{})).catch(()=>{})}catch(e){}}
@@ -301,7 +308,7 @@ const RULES=`On your turn, choose one of two policies and gain ${PICK} points of
 const purse=me=>`<span class="purse" aria-label="Your policy points">${PK.map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
 const incomeLine=me=>S.income&&S.income.who===S.turn&&Object.keys(S.income.got).length?`<div class="rv"><span>Loyal voters paid</span>${plus(S.income.got)}</div>`:"";
 const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus?`<span>(including a head start of ${S.reveal.bonus})</span>`:""}</div>`:"";
-const pollingLine=()=>{if(!has(S,S.turn,"A"))return "";const c=peekChoice(S);if(c===null)return "";const ch=CHOICES[c];return `<p class="note" style="color:#4f5a67"><b>Polling:</b> next choice is ${POL[ch[1][1]][0]} or ${POL[ch[2][1]][0]}.</p>`};
+const pollingLine=()=>{if(!has(S,S.turn,"A"))return "";const c=ON?S.peek:peekChoice(S);if(c===null||c===undefined)return "";const ch=CHOICES[c];return `<p class="note" style="color:#4f5a67"><b>Polling:</b> next choice is ${POL[ch[1][1]][0]} or ${POL[ch[2][1]][0]}.</p>`};
 
 function tradeBlock(me){
   const c=tradeCost(S,S.turn),left={...me.res};give.forEach(k=>left[k]--);
@@ -316,8 +323,9 @@ function overlayHTML(me){
   if(S.phase==="over"){
     const sc=scores(S),best=Math.max(...sc),w=S.players.filter((_,i)=>sc[i]===best).map(p=>esc(p.name));
     return `<div class="card"><div class="who2">Election result</div><p class="q">${w.length>1?"A tie between "+w.join(" and "):w[0]+" takes the mandate"} with ${best} points.</p>
-    <p>${S.players.map((p,i)=>`${esc(p.name)} ${sc[i]}`).join(", ")}</p><div class="row"><button class="btn main" id="new">New game</button><button class="btn" id="hide">See the map</button></div></div>`;
+    <p>${S.players.map((p,i)=>`${esc(p.name)} ${sc[i]}`).join(", ")}</p><div class="row"><button class="btn main" id="new">${ON?"Back to start":"New game"}</button><button class="btn" id="hide">See the map</button></div></div>`;
   }
+  if(!mine())return waitCard();
   if(S.phase==="answer"){
     const c=CHOICES[S.card],gain=PICK+(me.bonus||0);
     return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}${esc(me.name)}'s turn</div>${incomeLine(me)}<p class="q">${esc(c[0])}</p>
@@ -370,7 +378,7 @@ const SCORING=`Like an electoral college, each territory is worth its majority: 
 const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies they like</th><th>Territories they prefer</th></tr></thead><tbody>${BK.map(k=>`<tr><td style="white-space:nowrap">${bdg(k,16)} ${BLOCS[k][0]}</td><td>${BLOCS[k][2].length?BLOCS[k][2].map(p=>POL[p][0]).join(", "):`Any policy, ${IND_PRICE} points each`}</td><td>${BLOCS[k][3].length?BLOCS[k][3].map(z=>ZONES[z][0]).join(", "):"None, and no income"}</td></tr>`).join("")}</tbody></table>`;
 const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;
 const helpHTML=()=>`<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Voter blocs</h2>${blocTable()}<h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
-const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return `<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
+const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">Leave game</button></div><p class="note" style="margin:6px 0 0">Leaving keeps your seat; resume from the start screen. Your rejoin link opens your seat on any device, so keep it private.</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
 function drawerHTML(){
   const wide=WIDE.matches;
   return `<div class="drawer" id="dr"><div role="dialog" aria-label="${wide?"Help":"Menu"}">
@@ -381,7 +389,7 @@ function drawerHTML(){
   </div></div>`;
 }
 /* which slots glow: all empty slots while placing (preferred territories of the chosen bloc glow gold); gerrymander targets otherwise */
-const legalFor=(me,active)=>new Set(!active?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);
+const legalFor=(me,active)=>new Set(!active||!mine()?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);
 const prefFor=me=>{const k=curBloc(me);return gm===null&&k&&BLOCS[k][3].length?new Set(BLOCS[k][3]):null};
 
 function deskHTML(me){
@@ -392,32 +400,166 @@ function deskHTML(me){
     const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?(k==="ind"?"Choose who to place, then click a slot. Independents have no home, so place them wherever a majority needs them.":`Choose who to place, then click a slot. <b>Gold</b> slots are where ${BLOCS[k][0]} feel at home.`):nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
     return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}<p>${hint}</p>${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}${pollingLine()}
     <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
-  const live=S.phase==="act";
+  const live=S.phase==="act"&&mine();
   const buyable=live&&gm===null&&S.market.some(vc=>canBuy(me.res,vc));
   const canRefresh=live&&gm===null&&has(S,S.turn,"G")&&!S.refreshed;
   const boardLive=S.over||(live&&(gm!==null||r>0));
   const market=S.over?"":`<div class="${buyable||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&canBuy(me.res,vc),me,22,false)).join("")}</div>
-    <p class="note" style="margin:6px 0 0">${live?"Pay with the policies shown, in any mix. Hover a card to see where that bloc feels at home.":"Choose a policy first."}</p></div>`;
+    <p class="note" style="margin:6px 0 0">${live?"Pay with the policies shown, in any mix. Hover a card to see where that bloc feels at home.":mine()?"Choose a policy first.":"Prices shown for the player whose turn it is."}</p></div>`;
   return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
-   <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
+   <div class="side">${!S.over&&!mine()?waitCard():S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
    <div class="quiet"><details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div></div>`;
 }
 const WIDE=matchMedia("(min-width:1100px) and (min-height:620px)");
 WIDE.addEventListener?.("change",()=>{drawer=false;if(S)render()});
 
+/* ---- online play: one shared invite link, guest seats, server-checked moves, live updates ---- */
+const LOCALDEV=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const API=LOCALDEV?"http://127.0.0.1:8787/api":"https://mandate-server.samitwatve.workers.dev/api";
+const OKEY="mandate-online-v1";
+const oload=()=>{try{const o=JSON.parse(localStorage.getItem(OKEY));return o&&o.games?o:{games:{}}}catch(e){return{games:{}}}};
+const osave=o=>{try{localStorage.setItem(OKEY,JSON.stringify(o))}catch(e){}};
+const mine=()=>!ON||!S||ON.view.you===S.turn;
+const turnLabel=me=>ON&&mine()?"Your turn":esc(me.name)+"'s turn";
+const gameURL=id=>location.origin+location.pathname+"?game="+id;
+const rejoinURL=()=>gameURL(ON.id)+"#key="+ON.token;
+const statusPill=()=>ON?`<span class="live ${ON.status==="live"?"on":""}">${ON.status==="live"?"Live":"Reconnecting…"}</span>`:"";
+async function api(path,body){
+  try{const r=await fetch(API+path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));return{ok:r.ok,status:r.status,data:d}}
+  catch(e){return{ok:false,status:0,data:{error:"Can't reach the game server. Check your connection and try again."}}}
+}
+function setView(v){
+  const before=ON.view&&ON.view.state?ON.view.state.turn:null;
+  ON.view=v;S=v.state;
+  if(S){if(S.turn!==before){gm=null;give=[];get=null;view="market";placeBloc=null;hideOv=false;tradeOv=false}
+    document.title=mine()&&!S.over?"● Your turn · Mandate":"Mandate"}
+  render();
+}
+function connect(){
+  if(!ON)return;clearTimeout(ON.timer);
+  try{ON.ws&&ON.ws.close()}catch(e){}
+  const ws=new WebSocket(API.replace(/^http/,"ws")+`/games/${ON.id}/ws?token=${encodeURIComponent(ON.token)}`);
+  ON.ws=ws;ON.status="connecting";
+  ws.onopen=()=>{if(ON&&ON.ws===ws){ON.status="live";ON.retry=0;render()}};
+  ws.onmessage=e=>{if(!ON||ON.ws!==ws)return;try{const m=JSON.parse(e.data);if(m.type==="view")setView(m.view)}catch(x){}};
+  ws.onclose=()=>{if(!ON||ON.ws!==ws)return;ON.status="offline";ON.retry=(ON.retry||0)+1;ON.timer=setTimeout(connect,Math.min(15000,800*2**ON.retry));render()};
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&ON&&(!ON.ws||ON.ws.readyState>1)){ON.retry=0;connect()}});
+async function openGame(id,token){
+  ON={id,token,view:null,status:"connecting",retry:0};
+  document.body.classList.remove("play");
+  app.innerHTML=`<div class="intro"><h1>Mandate</h1><p class="sub">Opening your game…</p></div>`;
+  const r=await api(`/games/${id}/view?token=${encodeURIComponent(token||"")}`);
+  const o=oload();
+  if(!r.ok){ON=null;homeMsg=r.data.error||"Couldn't open that game.";return setupView()}
+  if(r.data.you===null){delete o.games[id];osave(o);ON=null;return joinView(id,r.data)}
+  o.games[id]={token,seat:r.data.you,name:r.data.seats[r.data.you].name,host:r.data.seats[r.data.host].name,at:Date.now()};o.last=o.games[id].name;osave(o);
+  history.replaceState(null,"",location.pathname+"?game="+id);
+  setView(r.data);connect();
+}
+function leaveOnline(){
+  if(ON){clearTimeout(ON.timer);const ws=ON.ws;ON=null;try{ws&&ws.close()}catch(e){}}
+  S=null;hist=[];document.title="Mandate";history.replaceState(null,"",location.pathname);setupView();
+}
+async function sendMove(a){
+  if(busy||!mine())return;busy=true;gm=null;give=[];get=null;
+  const r=await api(`/games/${ON.id}/move`,{token:ON.token,version:ON.view.version,action:a});
+  busy=false;
+  if(r.ok)setView(r.data);else{err=r.data.error||"That move didn't go through.";if(r.data.view)setView(r.data.view);else render()}
+}
+function onlinePanel(){
+  const o=oload(),list=Object.entries(o.games).sort((a,b)=>b[1].at-a[1].at).slice(0,6);
+  return `<div class="panel"><h2>Play online</h2>
+  <p class="note" style="margin:10px 0 0">Each player uses their own phone or computer. Share one link; nobody needs an account. Play live or take turns whenever you like.</p>
+  <label for="hn">Your name</label><input id="hn" maxlength="16" value="${esc(o.last||"")}" placeholder="Name shown to other players" autocomplete="nickname">
+  <div class="row" style="margin-top:12px"><button class="btn main" id="host">Host online game</button></div>
+  ${homeMsg?`<p class="err" style="margin-top:10px">${esc(homeMsg)}</p>`:""}
+  ${list.length?`<h3 class="gl">Your online games</h3>${list.map(([id,g])=>`<div class="grow"><span><b>${g.host===g.name?"Your game":esc(g.host)+"'s game"}</b><span class="note"> as ${esc(g.name)}</span></span><button class="btn" data-resume="${esc(id)}">Resume</button></div>`).join("")}`:""}</div>`;
+}
+function wireOnlinePanel(){
+  const hb=document.getElementById("host");if(!hb)return;
+  hb.onclick=async()=>{const name=document.getElementById("hn").value.trim();if(!name){homeMsg="Enter your name first.";return setupView()}
+    hb.disabled=true;const r=await api("/games",{name});homeMsg="";
+    if(!r.ok){homeMsg=r.data.error||"Couldn't create the game.";return setupView()}
+    openGame(r.data.view.id,r.data.token)};
+  app.querySelectorAll("[data-resume]").forEach(b=>b.onclick=()=>{homeMsg="";const g=oload().games[b.dataset.resume];if(g)openGame(b.dataset.resume,g.token)});
+}
+async function joinView(id,v){
+  document.body.classList.remove("play");
+  if(!v){const r=await api(`/games/${id}/view`);if(!r.ok){homeMsg=r.data.error||"Couldn't find that game.";history.replaceState(null,"",location.pathname);return setupView()}v=r.data}
+  const host=v.seats[v.host]?v.seats[v.host].name:"Someone",full=v.started||v.seats.length>=4,o=oload();
+  app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
+   <div class="panel"><h2>Join ${esc(host)}'s game</h2>
+   <p style="margin:10px 0 0">Players so far: <b>${v.seats.map(s=>esc(s.name)).join(", ")}</b></p>
+   ${full?`<p class="err" style="margin-top:10px">${v.started?"This game has already started.":"This game is full."} If you're one of its players, open your personal rejoin link instead.</p><div class="row" style="margin-top:12px"><button class="btn" id="home">Back to start</button></div>`:
+   `<label for="jn">Your name</label><input id="jn" maxlength="16" value="${esc(o.last||"")}" placeholder="Name shown to other players" autocomplete="nickname">
+   ${homeMsg?`<p class="err" style="margin-top:10px">${esc(homeMsg)}</p>`:""}
+   <div class="row" style="margin-top:12px"><button class="btn main" id="join">Join game</button><button class="btn" id="home">Not now</button></div>
+   <p class="note" style="margin-top:12px">No account needed. This device remembers your seat.</p>`}</div></div><div class="preview">${islandSVG()}</div></div>`;
+  homeMsg="";
+  const h=document.getElementById("home");if(h)h.onclick=()=>{history.replaceState(null,"",location.pathname);setupView()};
+  const j=document.getElementById("join");if(j)j.onclick=async()=>{const name=document.getElementById("jn").value.trim();if(!name){homeMsg="Enter your name first.";return joinView(id,v)}
+    j.disabled=true;const r=await api(`/games/${id}/join`,{name});if(!r.ok){homeMsg=r.data.error||"Couldn't join.";return joinView(id)}
+    openGame(id,r.data.token)};
+}
+function lobbyView(){
+  document.body.classList.remove("play");
+  const v=ON.view,isHost=v.you===v.host,link=gameURL(ON.id);
+  app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
+   <div class="panel"><h2>${isHost?"Your game lobby":esc(v.seats[v.host].name)+"'s game lobby"} ${statusPill()}</h2>
+   <p style="margin:10px 0 4px"><b>Invite link</b>: send it to up to ${4-v.seats.length} more player${4-v.seats.length===1?"":"s"}.</p>
+   <div class="row"><input id="inv" readonly value="${esc(link)}" style="flex:1 1 220px"><button class="btn" id="copyinv">Copy</button>${navigator.share?`<button class="btn" id="shareinv">Share</button>`:""}</div>
+   <h3 class="gl">Players</h3>
+   ${v.seats.map((s,i)=>`<div class="grow"><span>${pawnIcon(COLORS[i][0],20)} <b>${esc(s.name)}</b>${i===v.host?' <span class="note">host</span>':""}${i===v.you?' <span class="note">(you)</span>':""}</span>${isHost&&i!==v.host?`<button class="btn" data-rm="${i}">Remove</button>`:""}</div>`).join("")}
+   ${isHost?`<div class="row" style="margin-top:14px"><button class="btn main" id="start" ${v.seats.length<2?"disabled":""}>Start game</button><button class="btn" id="leave">Back to start</button></div>
+     <p class="note" style="margin-top:8px">${v.seats.length<2?"Waiting for at least one more player.":"Start when everyone's in. Seats are taken in the order shown."}</p>`
+   :`<p style="margin-top:14px">Waiting for ${esc(v.seats[v.host].name)} to start the game.</p><div class="row"><button class="btn" id="leave">Back to start</button></div>`}
+   <p class="note" style="margin-top:12px">To play on another device, use your <button class="linkbtn" id="copykey">personal rejoin link</button>.</p></div></div><div class="preview">${islandSVG()}</div></div>${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
+  wireCommon();
+  const st=document.getElementById("start");if(st)st.onclick=async()=>{st.disabled=true;const r=await api(`/games/${ON.id}/start`,{token:ON.token});if(r.ok)setView(r.data);else{err=r.data.error;render()}};
+  app.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{const r=await api(`/games/${ON.id}/remove`,{token:ON.token,seat:+b.dataset.rm});if(r.ok)setView(r.data);else{err=r.data.error;render()}});
+  const sh=document.getElementById("shareinv");if(sh)sh.onclick=()=>navigator.share({title:"Play Mandate with me",text:"Join my Mandate game",url:link}).catch(()=>{});
+  flash();
+}
+/* copy buttons, leave, toasts: shared by lobby and game */
+function wireCommon(){
+  const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+  const copy=(t,msg)=>navigator.clipboard.writeText(t).then(()=>{info=msg;render()},()=>{info="";err="Couldn't copy. Long-press the link to copy it.";render()});
+  on("copyinv",()=>copy(gameURL(ON.id),"Invite link copied"));
+  on("copykey",()=>copy(rejoinURL(),"Your rejoin link is copied. Keep it private: it is your seat."));
+  on("leave",leaveOnline);
+}
+function flash(){if(err||info)setTimeout(()=>{err="";info="";document.querySelectorAll(".toast").forEach(t=>t.remove())},2800)}
+function waitCard(){
+  const cur=S.players[S.turn];
+  return `<div class="card"><div class="who2">${pawnIcon(cur.color,24)}${esc(cur.name)}'s turn</div>
+  <p>Waiting for ${esc(cur.name)} to ${S.phase==="answer"?"choose a policy":S.phase==="discard"?"finish their turn":"place voters"}.</p>
+  <p class="note" style="color:#4f5a67">${ON.status==="live"?"Their moves appear here live. You can close the app and come back any time.":"Reconnecting to the game…"}</p>
+  ${WIDE.matches?"":`<div class="row"><button class="btn" id="hide">Watch the map</button></div>`}</div>`;
+}
+function boot(){
+  const q=new URLSearchParams(location.search),id=q.get("game"),m=location.hash.match(/key=([\w-]+)/);
+  if(id&&/^[a-z0-9]{6,16}$/.test(id)){const tok=m?m[1]:(oload().games[id]||{}).token;
+    if(m)history.replaceState(null,"",location.pathname+"?game="+id);
+    return tok?openGame(id,tok):joinView(id)}
+  render();
+}
+
 function render(){
+  if(ON&&ON.view&&!ON.view.started)return lobbyView();
   if(!S||S.v!==6)return S=null,setupView();
   document.body.classList.add("play");
   const me=S.players[S.turn],r=reserveTotal(me);
   if(S.phase!=="act"){gm=null}
   const wide=WIDE.matches;
-  const onMap=S.phase==="act"&&view==="map";
+  const onMap=mine()&&S.phase==="act"&&view==="map";
   const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
   if(wide){
-    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span>${S.over?'<span style="margin-right:auto"></span>':purse(me)}<button class="btn" id="menu">Help</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}${S.over?'<span style="margin-right:auto"></span>':purse(me)}<button class="btn" id="menu">Help</button>`;
     main=deskHTML(me);
-  }else if(S.phase==="act"&&view==="market"){
+  }else if(mine()&&S.phase==="act"&&view==="market"){
     bar=`<span class="who">${pawnIcon(me.color,22)}Win voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Menu</button>`;
     main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Trade port<button class="btn" id="tradex">Close</button></div><p>Give 2 points, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
@@ -426,10 +568,11 @@ function render(){
       <button class="btn ${r||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
     main=board;
   }else{
-    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span><span style="margin-right:auto"></span><button class="btn" id="menu">Menu</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span><button class="btn" id="menu">Menu</button>`;
     main=board+(hideOv?"":`<div class="overlay">${overlayHTML(me)}</div>`);
   }
-  app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main">${main}</div></div>${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}`;
+  app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main">${main}</div></div>${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
+  if(ON)wireCommon();
   app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
   app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>act({type:"buy",idx:+b.dataset.buy}));
@@ -447,11 +590,11 @@ function render(){
   on("tradeopen",()=>{tradeOv=true;give=[];get=null;render()});on("tradex",()=>{tradeOv=false;give=[];get=null;render()});on("refresh",()=>act({type:"refresh"}));
   const td=document.getElementById("tdet");if(td)td.ontoggle=()=>{tradeOpen=td.open};on("clear",()=>{give=[];get=null;render()});
   on("zin",()=>zoom(.7));on("zout",()=>zoom(1/.7));
-  panInit();fitLabels();tipInit();prevCells=S.cells.slice();on("new",()=>{S=null;hideOv=false;save();render()});
+  panInit();fitLabels();tipInit();prevCells=S.cells.slice();on("new",()=>{if(ON)return leaveOnline();S=null;hideOv=false;save();render()});
   on("reset",()=>{S=null;hist=[];drawer=false;hideOv=false;save();render()});
   on("undo",()=>{S=hist.pop();err="";gm=null;give=[];get=null;drawer=false;save();render()});
   on("fs",()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else goFull();setTimeout(render,300)});
-  if(err)setTimeout(()=>{err="";const t=document.querySelector(".toast");if(t)t.remove()},2600);
+  flash();
 }
 function clampVB(v){const w=Math.min(FULL.w,Math.max(FULL.w*.25,v.w)),h=w*FULL.h/FULL.w;return{w,h,x:Math.min(FULL.x+FULL.w-w,Math.max(FULL.x,v.x)),y:Math.min(FULL.y+FULL.h-h,Math.max(FULL.y,v.y))}}
 function zoom(f){const v=vb||FULL,cx=v.x+v.w/2,cy=v.y+v.h/2,w=v.w*f,h=v.h*f;vb=clampVB({x:cx-w/2,y:cy-h/2,w,h});if(vb.w>=FULL.w-.5)vb=null;setVB()}
@@ -474,7 +617,7 @@ function panInit(){const svg=document.querySelector("#bb svg");if(!svg)return;le
   const end=()=>{st=null;setTimeout(()=>dragged=false,0)};svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
   svg.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY>0?1/.85:.85)},{passive:false});}
 document.addEventListener("fullscreenchange",()=>S&&render());
-render();
+boot();
 }
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script></body></html>

@@ -1,6 +1,6 @@
 # Mandate
 
-A strategy board game for 2–4 players set in the invented nation of Veridia. Answer dilemmas to earn tokens, buy voter cards, place voters, and win territories by majority.
+A strategy board game for 2–4 players set in the invented nation of Veridia. Back policies to earn points, win over four voter blocs, place them where they feel at home, and take territories by majority.
 
 Play it in the browser, or install it: open the site on your phone and use **Add to Home Screen** (iPhone: Share menu in Safari) or **Install app** (Android: Chrome menu). Once installed it runs full screen and works offline.
 

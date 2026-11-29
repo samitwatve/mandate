@@ -183,6 +183,23 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .ttab th{text-align:left;font-size:12px;color:var(--pmute);padding:7px 8px;border-bottom:2px solid var(--ink)}
 .ttab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.ttab td.n{text-align:right;font:400 15px "Alfa Slab One",Georgia,serif;white-space:nowrap}
 .ttab .pd{display:block;color:var(--pmute);font-size:12px}
+.bdg{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--b);color:#fff;font-weight:800;line-height:1;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(23,32,43,.5)}
+.bchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 10px 4px 6px;border-radius:99px;border:2px solid var(--ink);background:linear-gradient(#fffef9,#ebe6d8);color:var(--ink);font:700 13px Archivo,sans-serif;cursor:pointer;box-shadow:0 2px 0 var(--ink)}
+.bchip b{font:400 15px "Alfa Slab One",Georgia,serif}
+.bchip.on{background:var(--gold);box-shadow:0 0 0 2px var(--gold),0 2px 0 var(--ink)}
+.tb .picker{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
+.tb .bchip .nm{display:none}
+.card .picker{margin:4px 0 8px}
+.opt .ot{display:flex;flex-direction:column;gap:6px}
+.opt .om{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-weight:600;font-size:13px}
+.opt .om .tok{font-weight:800}.opt .lk{display:inline-flex;align-items:center;gap:4px;color:var(--pmute)}
+.vcard::before{border-color:var(--bc)!important;border-width:3px!important}
+.vcard .bn{font:800 11px Archivo,sans-serif;color:#fff;background:var(--bc);padding:1px 8px;border-radius:99px;margin-bottom:2px}
+.vcard .price{align-items:center;color:#fff}.vcard .price b{font:400 17px "Alfa Slab One",Georgia,serif;margin-right:4px}.vcard .price i{font:600 11px Archivo,sans-serif;font-style:normal;color:#a9b5c1}
+.big .vcard .price b{font-size:clamp(17px,2.4vw,26px)}
+@media(max-height:520px){.big{padding-top:0}.big .vcard{padding-top:22px;gap:2px}.big .vcard::before{inset:5px 5px 40px}.big .vcard .ix{top:6px;font-size:18px}.big .vcard .pw svg{width:28px}.big .vcard .lbl{font-size:11px;margin-bottom:4px}.big .vcard .price{padding:5px 4px}.big .vcard .price svg{width:22px;height:22px}.big .vcard .price b{font-size:18px}.mscreen{gap:8px}.mscreen .reveal{padding:4px 12px}.mscreen .reveal .rv{margin:0}}
+.slot.legal.pref .ring{stroke:var(--gold);stroke-width:4;fill:rgba(242,193,78,.35)}
+.btn.sq{padding:6px 8px;min-width:52px}
 .toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:#c62f3b;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;box-shadow:0 3px 0 #7d1820,0 10px 20px rgba(0,0,0,.4)}
 
 /* portrait phones: ask to rotate */
@@ -198,15 +215,34 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 <div class="rotate" role="dialog" aria-label="Rotate your phone"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="51" r="2.5" fill="#fff"/></svg><p class="slab" style="font-size:22px;margin:0">Turn your phone sideways</p><p style="margin:0;opacity:.85">Mandate is laid out for landscape.</p><button class="btn" id="anyway">Play upright anyway</button></div>
 <script>
 {
-const RES={T:["Treasury","#c99a2e","M8 9h8M8 12h8M8 15h8"],A:["Airtime","#e0603e","M12 15v-3M8.5 9.5a5 5 0 0 1 7 0M6.5 7.5a8 8 0 0 1 11 0"],L:["Allies","#2f8f8a","M9 13a2 2 0 1 0 0-.1M15 13a2 2 0 1 0 0-.1M6 17h6M12 17h6"],G:["Goodwill","#b8487a","M12 17l-4.5-4.5a2.6 2.6 0 0 1 4.5-3 2.6 2.6 0 0 1 4.5 3z"]};
-const IDEO={ref:["Reformer","#2a7de1"],ste:["Steward","#6d5a3f"],pop:["Populist","#d2452f"],tec:["Technocrat","#5b4fc4"]};
+/* ===== Mandate rules v6: policies, voter blocs, income =====
+   Pure functions over one plain state object. No DOM. Spliced into index.html in place of the v5 rules. */
+
+/* six policies are the currency; key: [name, colour, icon path] */
+const POL={
+  f:["Free trade","#2f8f8a","M6 10h11l-3-3M18 14H7l3 3"],
+  t:["Tariffs","#b5542e","M7 7h10v5c0 3-2.4 5-5 6-2.6-1-5-3-5-6z"],
+  o:["Open immigration","#3a8fd6","M8 18V9a4 4 0 0 1 8 0v9"],
+  b:["Border control","#56606b","M7 18V9M12 18V7M17 18V9M6 12h12M6 15h12"],
+  s:["More spending","#c99a2e","M12 7v10M7 12h10"],
+  c:["Spending cuts","#8a4f9e","M7 12h10"]
+};
+const PK=Object.keys(POL);
+/* four voter blocs: [name, colour, [two policies they like], [two territories they prefer]] */
+const BLOCS={
+  lib:["Liberals","#3a8fd6",["f","o"],["E","B"]],
+  bus:["Business","#2f8f8a",["f","c"],["E","A"]],
+  wrk:["Workers","#c99a2e",["t","s"],["D","C"]],
+  con:["Conservatives","#b5542e",["t","b"],["F","G"]]
+};
+const BK=Object.keys(BLOCS);
 const COLORS=[["#c62f3b","Crimson"],["#1d4fa3","Cobalt"],["#f2f2ec","Ivory"],["#2b2e35","Charcoal"]];
 /* hex island, odd rows shifted right; letters are territories, dots are sea */
 const MAP=["......ABB........","...AAAABBBBBCC...",".DAAAAAEEBBBCCC..",".DAAAAEEEEEBCCCCC",".DDDAAAEEEEECCCCC","DDDDDDEEEEEGGGG..","..DDDDDEEEEGGGGG.",".DDDDDFFFFFGGGG..","...DDDDFFFFFGG...","......FFFFF......"];
-const ZONES={A:["Northreach",5,"#8fb8de"],B:["Old Harbor",3,"#b9a3d6"],C:["Saltmarsh",4,"#93cdb6"],D:["Ironvale",7,"#d9a87d"],E:["The Capital",6,"#ea969c"],F:["Southplains",4,"#e9d07c"],G:["Highmoor",4,"#b4c0cc"]};
-const HAND=10,HX=34,MARKET=4;
+const ZONES={A:["Northreach",0,"#8fb8de"],B:["Old Harbor",0,"#b9a3d6"],C:["Saltmarsh",0,"#93cdb6"],D:["Ironvale",0,"#d9a87d"],E:["The Capital",0,"#ea969c"],F:["Southplains",0,"#e9d07c"],G:["Highmoor",0,"#b4c0cc"]};
+const HAND=10,HX=34,MARKET=4,PICK=3,INCOME_CAP=3,START_EACH=1;
 /* territory perks: whoever wins a territory keeps its perk for the rest of the game */
-const PERKS={A:["Watchtowers","Place voters anywhere, not just next to your own"],B:["Trade port","Bank trades cost 2 for 1, any time in your turn"],C:["Salt stores","Keep up to 13 tokens"],D:["Mines","+1 Treasury at the start of each of your turns"],E:["Seat of power","Gerrymander twice per turn"],F:["Harvest","+1 Goodwill at the start of each of your turns"],G:["Signal towers","Once per turn, deal a fresh voter market"]};
+const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Trade port","Bank trades cost 2 for 1, any time in your turn"],C:["Salt stores","Keep up to 13 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Harvest","+1 point of your scarcest policy each turn"],G:["Signal towers","Once per turn, deal a fresh voter market"]};
 const has=(st,p,z)=>st.won[z]===p;
 const limitOf=(st,p)=>has(st,p,"C")?13:HAND;
 const tradeCost=(st,p)=>has(st,p,"B")?2:3;
@@ -214,60 +250,76 @@ const gerryMax=(st,p)=>has(st,p,"E")?2:1;
 const CELLS=[];MAP.forEach((row,r)=>[...row].forEach((z,c)=>{if(z!==".")CELLS.push({r,c,z,x:HX*Math.sqrt(3)*(c+.5*(r&1)),y:HX*1.5*r})}));
 const CELLZ=CELLS.map(c=>c.z);
 const ZI={};CELLZ.forEach((z,i)=>(ZI[z]=ZI[z]||[]).push(i));
-/* a territory is worth its majority: more than half its slots (25 slots -> 13 points) */
+/* a territory is worth its majority, like an electoral college (25 slots -> 13 points) */
 Object.keys(ZONES).forEach(z=>ZONES[z][1]=Math.floor(ZI[z].length/2)+1);
+const likes=(k,z)=>BLOCS[k][3].includes(z);
 const at=(r,c)=>CELLS.findIndex(o=>o.r===r&&o.c===c);
 const NB=CELLS.map(({r,c})=>{const d=r&1?[[1,0],[-1,0],[1,-1],[0,-1],[1,1],[0,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]];return d.map(([dc,dr])=>at(r+dr,c+dc)).filter(i=>i>=0)});
-const CARDS=[
-["Floods have wrecked the river bridges in Ironvale.",["Let a private consortium rebuild them for a toll","T2L1","ste"],["Start a public works corps of local volunteers","G2A1","pop"]],
-["A tech firm offers free city sensors in exchange for the data.",["Accept, with an independent audit board","T1A1L1","tec"],["Refuse, and publish why","G2A1","ref"]],
-["Teachers threaten to strike over pay.",["Meet their demands in full","G2L1","pop"],["Tie raises to measured results","T2A1","tec"]],
-["A beloved old stadium is due for demolition.",["Protect it as a heritage site","G1L2","ste"],["Replace it with affordable housing","T1G2","ref"]],
-["A rival is caught in a minor scandal.",["Stay silent and above it","G3","ref"],["Run ads about it all week","A3","pop"]],
-["Fuel prices spike before winter.",["Cap prices by decree","G2A1","pop"],["Release reserves and let the market settle","T2L1","ste"]],
-["Universities ask for more research money.",["Fund energy and computing labs first","T1L2","tec"],["Spend it on trade schools instead","G2L1","pop"]],
-["A ship carrying refugees asks to dock.",["Welcome them and fund resettlement","G2L1","ref"],["Turn it away and tighten the coast","T1A2","ste"]],
-["A TV network offers you a weekly show.",["Take it and go loud","A3","pop"],["Decline, and hold town halls instead","G2L1","ref"]],
-["An old-growth forest sits on a lithium deposit.",["Mine it under strict limits","T2A1","tec"],["Protect the forest by law","G2L1","ste"]],
-["Unions want seats on company boards.",["Back them","L2G1","ref"],["Oppose it and keep boards lean","T2L1","ste"]],
-["A video shows an officer losing his temper.",["Order an independent review","G2A1","ref"],["Back the officers publicly","L2A1","ste"]],
-["The capital is growing faster than the provinces.",["Move ministries out to the provinces","L2G1","pop"],["Build a fast rail link","T1A1L1","tec"]],
-["Your campaign is running short of money.",["Take a large gift from a mining magnate","T3","ste"],["Crowdfund from small donors","G1A1L1","pop"]],
-["A drought threatens the harvest.",["Ration water by an engineers' formula","T2A1","tec"],["Let villages decide their own shares","G1L2","ste"]],
-["Hackers leak a ministry's emails.",["Release everything yourself","A2G1","ref"],["Create a new cyber agency","T2L1","tec"]],
-["A national festival falls on election day.",["Move the election","A2G1","pop"],["Keep the date the law sets","L2T1","ste"]],
-["Automation threatens port jobs in Old Harbor.",["Retrain workers, paid by a robot tax","G1T1L1","ref"],["Automate fully and pay a dividend","T1A2","tec"]],
-["A neighbour proposes a free trade pact.",["Sign it","T2A1","tec"],["Protect local industry","L2G1","pop"]],
-["A famous singer wants to endorse you.",["Put them on stage","A2G1","pop"],["Keep the campaign about policy","L1G1T1","tec"]]
+/* policy choices: [headline, [stance, policy], [stance, policy]] */
+const CHOICES=[
+["A neighbour proposes a free trade pact.",["Sign the pact","f"],["Protect local industry","t"]],
+["Refugees arrive on the southern coast.",["Welcome them","o"],["Tighten the border","b"]],
+["The budget shows a surplus.",["Invest in hospitals and schools","s"],["Cut taxes and spending","c"]],
+["Cheap steel imports are undercutting Ironvale's mills.",["Let prices fall","f"],["Put tariffs on steel","t"]],
+["Southplains farms can't find enough workers.",["Expand work visas","o"],["Hire locally first","b"]],
+["A recession looms.",["Launch a stimulus","s"],["Balance the books","c"]],
+["Tech firms want to hire abroad.",["Open the doors to talent","o"],["Cut red tape for start-ups","c"]],
+["Port workers fear automation.",["Fund retraining","s"],["Keep the port open and competitive","f"]],
+["Cheap goods flood the shops.",["Welcome lower prices","f"],["Raise import tariffs","t"]],
+["A smuggling ring is exposed.",["More border patrols","b"],["Tax the smuggled goods","t"]],
+["Public workers demand a pay rise.",["Pay it","s"],["Freeze public pay","c"]],
+["A trade war breaks out abroad.",["Stay open to everyone","f"],["Shield home industry","t"]],
+["The capital is short of nurses.",["Recruit from abroad","o"],["Raise nurses' pay","s"]],
+["Rural towns are shrinking.",["Subsidise rural jobs","s"],["Protect farm prices with tariffs","t"]],
+["Business leaders call for leaner government.",["Merge and cut departments","c"],["Defend public services","s"]],
+["Seasonal workers are overstaying their visas.",["Offer a path to stay","o"],["Enforce the rules","b"]],
+["Exporters want new markets.",["Sign more trade deals","f"],["Cut business taxes instead","c"]],
+["Border towns report rising tension.",["Welcome newcomers to revive them","o"],["Reinforce the border","b"]]
 ];
-const parseRes=s=>{const o={};s.replace(/([TALG])(\d)/g,(_,k,n)=>{o[k]=+n});return o};
 const costOf=s=>{const o={};for(const k of s)o[k]=(o[k]||0)+1;return o};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const total=r=>r.T+r.A+r.L+r.G;
+const total=r=>PK.reduce((s,k)=>s+r[k],0);
 const affordable=(res,cost)=>Object.entries(costOf(cost)).every(([k,n])=>res[k]>=n);
+const reserveTotal=p=>BK.reduce((s,k)=>s+p.reserve[k],0);
 
 /* ---- seeded RNG, so a stored game replays identically (needed for async later) ---- */
 function rand(st){let s=st.seed=(st.seed+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 function shuffle(st,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(st)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-/* ---- game rules: pure functions over one plain state object ---- */
-/* voter cards: 1 voter for 2 tokens, 2 for 3, 3 for 4; each card names its exact tokens */
-function voterDeck(st){const out=[],mk=(n,c)=>{let s="";for(let i=0;i<c;i++)s+="TALG"[Math.floor(rand(st)*4)];out.push({n,cost:[...s].sort().join("")})};
-  for(let i=0;i<12;i++)mk(1,2);for(let i=0;i<10;i++)mk(2,3);for(let i=0;i<8;i++)mk(3,4);return shuffle(st,out)}
+/* ---- voter market: each card is one bloc; 1 voter for 2 points, 2 for 3, 3 for 4,
+   paid in any mix of that bloc's two policies. The oldest card leaves at the end of every turn. ---- */
+const PRICE={1:2,2:3,3:4};
+function voterDeck(st){const out=[];
+  for(const k of BK){for(let i=0;i<3;i++)out.push({bloc:k,n:1,price:PRICE[1]});for(let i=0;i<3;i++)out.push({bloc:k,n:2,price:PRICE[2]});for(let i=0;i<2;i++)out.push({bloc:k,n:3,price:PRICE[3]})}
+  return shuffle(st,out)}
+const canBuy=(res,vc)=>!!vc&&BLOCS[vc.bloc][2].reduce((s,k)=>s+res[k],0)>=vc.price;
+/* pay from the bloc policy you hold more of first */
+function payFor(res,vc){const pol=BLOCS[vc.bloc][2],out={};for(let i=0;i<vc.price;i++){const k=res[pol[0]]>=res[pol[1]]?pol[0]:pol[1];res[k]--;out[k]=(out[k]||0)+1}return out}
 function drawV(st){if(!st.vdeck.length&&st.vdisc.length){st.vdeck=shuffle(st,st.vdisc);st.vdisc=[]}return st.vdeck.pop()||null}
+
 function newGame(names,seed){
-  const st={v:5,seed,gerried:0,refreshed:false,players:names.map((n,i)=>({name:n,color:COLORS[i][0],res:{T:1,A:1,L:1,G:1},reserve:0,ideo:{ref:0,ste:0,pop:0,tec:0}})),
-    cells:CELLZ.map(()=>null),won:{},deck:[],discard:[],vdeck:[],vdisc:[],market:[],turn:0,round:1,phase:"answer",card:null,reveal:null,need:0,over:false,log:["The campaign begins."]};
-  st.deck=shuffle(st,CARDS.map((_,i)=>i));st.vdeck=voterDeck(st);
+  const st={v:6,seed,gerried:0,refreshed:false,
+    /* later seats get a head start: +1, +2, +3 points on their first policy pick */
+    players:names.map((n,i)=>({name:n,color:COLORS[i][0],res:Object.fromEntries(PK.map(k=>[k,START_EACH])),reserve:Object.fromEntries(BK.map(k=>[k,0])),bonus:i})),
+    cells:CELLZ.map(()=>null),blocs:CELLZ.map(()=>null),won:{},deck:[],discard:[],vdeck:[],vdisc:[],market:[],
+    turn:0,round:1,phase:"answer",card:null,reveal:null,need:0,over:false,log:["The campaign begins."]};
+  st.deck=shuffle(st,CHOICES.map((_,i)=>i));st.vdeck=voterDeck(st);
   for(let i=0;i<MARKET;i++)st.market.push(drawV(st));draw(st);return st;
 }
-function draw(st){if(!st.deck.length){st.deck=shuffle(st,st.discard);st.discard=[];st.log.unshift("The dilemma deck is reshuffled.")}st.card=st.deck.pop()}
-function legalCells(st,p){
-  const empty=st.cells.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
-  if(!st.cells.includes(p)||has(st,p,"A"))return empty;
-  const near=empty.filter(i=>NB[i].some(j=>st.cells[j]===p));
-  return near.length?near:empty;
-}
+function draw(st){if(!st.deck.length){st.deck=shuffle(st,st.discard);st.discard=[];st.log.unshift("The policy deck is reshuffled.")}st.card=st.deck.pop()}
+const peekChoice=st=>st.deck.length?st.deck[st.deck.length-1]:null;
+/* voters can go anywhere */
+const legalCells=st=>st.cells.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
+
+/* income: every 3 voters of one bloc in a territory that bloc prefers earn 1 point a turn, up to INCOME_CAP;
+   each point goes to whichever of that bloc's two policies the player holds fewer of */
+function incomeSources(st,p){const out=[];
+  for(const z of Object.keys(ZI))for(const k of BK){if(!likes(k,z))continue;
+    const n=ZI[z].filter(i=>st.cells[i]===p&&st.blocs[i]===k).length;if(n>=3)out.push({z,k,n,pts:Math.floor(n/3)})}
+  return out}
+const incomeOf=(st,p)=>Math.min(INCOME_CAP,incomeSources(st,p).reduce((s,o)=>s+o.pts,0));
+const scarcest=(res,keys)=>keys.reduce((a,k)=>res[k]<res[a]?k:a,keys[0]);
+
 /* gerrymander: once per turn, if you hold more than half of a territory's slots, move one voter out of that
    territory into any empty slot of a neighbouring territory, or into it from a neighbouring territory;
    neither territory may be decided */
@@ -285,63 +337,74 @@ function settle(st,z){
   if(st.cells.every(v=>v!==null)){st.over=true;st.phase="over";st.log.unshift("Every territory is decided.")}
 }
 function scores(st){return st.players.map((_,p)=>Object.entries(st.won).reduce((s,[z,w])=>s+(w===p?ZONES[z][1]:0),0))}
+
 function apply(prev,a){
   const st=structuredClone(prev),p=st.turn,me=st.players[p];
   if(st.over)throw Error("The game is over.");
   if(a.type==="answer"){
-    if(st.phase!=="answer")throw Error("Already answered.");
-    const o=CARDS[st.card][a.opt+1];const g=parseRes(o[1]);
-    for(const k in g)me.res[k]+=g[k];me.ideo[o[2]]++;
-    const don="TALG"[Math.floor(rand(st)*4)];me.res[don]++;
-    st.log.unshift(`${me.name} chose “${o[0]}” (${IDEO[o[2]][0]}).`);
-    st.reveal={ideo:o[2],res:o[1],don};st.discard.push(st.card);st.card=null;st.phase="act";
+    if(st.phase!=="answer")throw Error("Already chose a policy.");
+    const o=CHOICES[st.card][a.opt+1];if(!o)throw Error("Pick one of the two policies.");
+    const gain=PICK+(me.bonus||0);me.res[o[1]]+=gain;
+    st.log.unshift(`${me.name} backed ${POL[o[1]][0].toLowerCase()}: “${o[0]}”${me.bonus?` (with a head start of ${me.bonus})`:""}.`);
+    st.reveal={pol:o[1],n:gain,bonus:me.bonus||0};me.bonus=0;st.discard.push(st.card);st.card=null;st.phase="act";
   }else if(a.type==="buy"){
-    if(st.phase!=="act")throw Error("Answer the dilemma first.");
+    if(st.phase!=="act")throw Error("Choose a policy first.");
     const vc=st.market[a.idx];if(!vc)throw Error("No card there.");
-    if(!affordable(me.res,vc.cost))throw Error("You can't afford that card.");
-    for(const k of vc.cost)me.res[k]--;me.reserve+=vc.n;st.vdisc.push(vc);st.market[a.idx]=drawV(st);
-    st.log.unshift(`${me.name} bought ${vc.n} voter${vc.n>1?"s":""}.`);
+    if(!canBuy(me.res,vc))throw Error("You don't have the policy points for that card.");
+    payFor(me.res,vc);me.reserve[vc.bloc]+=vc.n;st.vdisc.push(vc);st.market[a.idx]=drawV(st);
+    st.log.unshift(`${me.name} won over ${vc.n} ${BLOCS[vc.bloc][0].toLowerCase()} voter${vc.n>1?"s":""}.`);
   }else if(a.type==="place"){
-    if(st.phase!=="act")throw Error("Answer the dilemma first.");
-    if(me.reserve<1)throw Error("Buy voters before placing them.");
-    if(!legalCells(st,p).includes(a.cell))throw Error("You can't place a voter there.");
-    me.reserve--;st.cells[a.cell]=p;settle(st,CELLZ[a.cell]);
+    if(st.phase!=="act")throw Error("Choose a policy first.");
+    if(!BLOCS[a.bloc]||me.reserve[a.bloc]<1)throw Error("You have no voters of that kind to place.");
+    if(st.cells[a.cell]!==null||st.cells[a.cell]===undefined)throw Error("That slot is taken.");
+    me.reserve[a.bloc]--;st.cells[a.cell]=p;st.blocs[a.cell]=a.bloc;settle(st,CELLZ[a.cell]);
   }else if(a.type==="gerry"){
-    if(st.phase!=="act")throw Error("Answer the dilemma first.");
+    if(st.phase!=="act")throw Error("Choose a policy first.");
     if(st.gerried>=gerryMax(st,p))throw Error("No gerrymanders left this turn.");
     if(!majorityZones(st,p).length)throw Error("You need more than half of a territory to gerrymander.");
     if(!gerryTargets(st,a.from,p).includes(a.to))throw Error("That voter can't move there.");
-    const who=st.cells[a.from];st.cells[a.to]=who;st.cells[a.from]=null;st.gerried++;
-    st.log.unshift(`${me.name} gerrymandered ${st.players[who].name}'s voter from ${ZONES[CELLZ[a.from]][0]} into ${ZONES[CELLZ[a.to]][0]}.`);
+    const who=st.cells[a.from];st.cells[a.to]=who;st.blocs[a.to]=st.blocs[a.from];st.cells[a.from]=null;st.blocs[a.from]=null;st.gerried++;
+    st.log.unshift(`${me.name} gerrymandered ${st.players[who].name}'s ${BLOCS[st.blocs[a.to]][0].toLowerCase().replace(/s$/,"")} voter from ${ZONES[CELLZ[a.from]][0]} into ${ZONES[CELLZ[a.to]][0]}.`);
     settle(st,CELLZ[a.to]);
   }else if(a.type==="end"){
-    if(st.phase!=="act")throw Error("Answer the dilemma first.");
+    if(st.phase!=="act")throw Error("Choose a policy first.");
     const over=total(me.res)-limitOf(st,p);
     if(over>0){st.phase="discard";st.need=over;return st}
     next(st);
   }else if(a.type==="trade"){
     const cost=tradeCost(st,p);
     if(!(st.phase==="discard"||(st.phase==="act"&&has(st,p,"B"))))throw Error("You can only trade with the bank when you're over the limit.");
-    if(!Array.isArray(a.give)||a.give.length!==cost||!RES[a.get])throw Error(`Trade ${cost} tokens for 1.`);
-    const g=costOf(a.give.join(""));if(Object.keys(g).some(k=>!RES[k])||!affordable(me.res,a.give.join("")))throw Error("You don't have those tokens.");
+    if(!Array.isArray(a.give)||a.give.length!==cost||!POL[a.get])throw Error(`Trade ${cost} points for 1.`);
+    if(a.give.some(k=>!POL[k])||!affordable(me.res,a.give.join("")))throw Error("You don't have those points.");
     for(const k of a.give)me.res[k]--;me.res[a.get]++;
-    st.log.unshift(`${me.name} traded ${cost} tokens to the bank for 1 ${RES[a.get][0]}.`);
+    st.log.unshift(`${me.name} traded ${cost} points to the bank for 1 ${POL[a.get][0].toLowerCase()}.`);
     if(st.phase==="discard"){st.need-=cost-1;if(st.need<=0){st.need=0;next(st)}}
   }else if(a.type==="refresh"){
-    if(st.phase!=="act")throw Error("Answer the dilemma first.");
+    if(st.phase!=="act")throw Error("Choose a policy first.");
     if(!has(st,p,"G"))throw Error("You need Highmoor's Signal towers to refresh the market.");
     if(st.refreshed)throw Error("You've already refreshed the market this turn.");
     st.market.forEach(c=>{if(c)st.vdisc.push(c)});st.market=st.market.map(()=>drawV(st));st.refreshed=true;
     st.log.unshift(`${me.name} dealt a fresh voter market.`);
   }else if(a.type==="discard"){
-    if(st.phase!=="discard"||me.res[a.res]<1)throw Error("Can't discard that.");
+    if(st.phase!=="discard"||!POL[a.res]||me.res[a.res]<1)throw Error("Can't discard that.");
     me.res[a.res]--;if(--st.need===0){st.log.unshift(`${me.name} discarded down to ${limitOf(st,p)}.`);next(st)}
   }else throw Error("Unknown move.");
+  if(st.log.length>40)st.log.length=40;
   return st;
 }
-function next(st){st.reveal=null;st.gerried=0;st.refreshed=false;st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";
-  const q=st.turn,pl=st.players[q],inc=[];if(has(st,q,"D")){pl.res.T++;inc.push("1 Treasury from Mines")}if(has(st,q,"F")){pl.res.G++;inc.push("1 Goodwill from Harvest")}
-  if(inc.length)st.log.unshift(`${pl.name} collects ${inc.join(" and ")}.`);draw(st)}
+function next(st){st.reveal=null;st.gerried=0;st.refreshed=false;
+  /* rotate the market: the oldest card leaves, a new one arrives */
+  const old=st.market.shift();if(old)st.vdisc.push(old);st.market.push(drawV(st));st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";
+  const q=st.turn,pl=st.players[q],got={};
+  /* income from like-minded voters in places they like */
+  let left=INCOME_CAP;
+  for(const src of incomeSources(st,q)){for(let i=0;i<src.pts&&left>0;i++,left--){const k=scarcest(pl.res,BLOCS[src.k][2]);pl.res[k]++;got[k]=(got[k]||0)+1}}
+  /* Industry and Harvest perks */
+  for(const z of ["D","F"])if(has(st,q,z)){const k=scarcest(pl.res,PK);pl.res[k]++;got[k]=(got[k]||0)+1}
+  const n=Object.values(got).reduce((a,b)=>a+b,0);
+  if(n)st.log.unshift(`${pl.name} collects ${n} policy point${n>1?"s":""} from loyal voters and holdings.`);
+  st.income={who:q,got};
+  draw(st)}
 
 /* ---- board geometry (drawn once) ---- */
 const corner=(c,k,s=HX)=>{const a=Math.PI/180*(60*k-30);return[c.x+s*Math.cos(a),c.y+s*Math.sin(a)]};
@@ -351,63 +414,68 @@ const coast=[],borders=[];Object.values(edges).forEach(e=>{if(e.cells.length===1
 const seg=e=>`M${e.a[0].toFixed(1)} ${e.a[1].toFixed(1)}L${e.b[0].toFixed(1)} ${e.b[1].toFixed(1)}`;
 const PAD=26,minX=Math.min(...CELLS.map(c=>c.x))-HX-PAD,minY=Math.min(...CELLS.map(c=>c.y))-HX-PAD,maxX=Math.max(...CELLS.map(c=>c.x))+HX+PAD,maxY=Math.max(...CELLS.map(c=>c.y))+HX+PAD;
 const BADGE={};Object.keys(ZONES).forEach(z=>{const ix=CELLZ.map((v,i)=>v===z?i:-1).filter(i=>i>=0);const mx=ix.reduce((s,i)=>s+CELLS[i].x,0)/ix.length,my=ix.reduce((s,i)=>s+CELLS[i].y,0)/ix.length;BADGE[z]=ix.reduce((b,i)=>Math.hypot(CELLS[i].x-mx,CELLS[i].y-my)<Math.hypot(CELLS[b].x-mx,CELLS[b].y-my)?i:b,ix[0])});
-const pawn=(x,y,col,fresh)=>{const s=HX,dark=col==="#f2f2ec"?"#5a5f68":"rgba(0,0,0,.55)";return `<g class="pawn${fresh?" new":""}"><ellipse cx="${x}" cy="${y+s*.42}" rx="${s*.36}" ry="${s*.11}" fill="rgba(0,0,0,.3)"/><path d="M${x-s*.32} ${y+s*.4}Q${x-s*.3} ${y-s*.02} ${x} ${y-s*.06}Q${x+s*.3} ${y-s*.02} ${x+s*.32} ${y+s*.4}Z" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x}" cy="${y-s*.26}" r="${s*.21}" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x-s*.07}" cy="${y-s*.33}" r="${s*.06}" fill="#fff" opacity=".55"/></g>`};
-const pawnIcon=(col,w=20)=>`<svg width="${w}" height="${w*1.15}" viewBox="${-HX*.5} ${-HX*.55} ${HX} ${HX*1.1}" aria-hidden="true">${pawn(0,0,col)}</svg>`;
-function tokenSVG(k){const [,col,d]=RES[k];return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${col}"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/><path d="${d}" fill="${k==="G"?"#fff":"none"}" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`}
-const tok=(k,n,label=true)=>`<span class="tok" title="${RES[k][0]}">${tokenSVG(k)}${n!==undefined?n:""}${label?` <span style="font-weight:600">${RES[k][0]}</span>`:""}</span>`;
-const tokens=o=>Object.entries(o).map(([k,n])=>tok(k,n)).join(" ");
+const pawn=(x,y,col,fresh,bloc)=>{const s=HX,dark=col==="#f2f2ec"?"#5a5f68":"rgba(0,0,0,.55)";return `<g class="pawn${fresh?" new":""}"><ellipse cx="${x}" cy="${y+s*.42}" rx="${s*.36}" ry="${s*.11}" fill="rgba(0,0,0,.3)"/><path d="M${x-s*.32} ${y+s*.4}Q${x-s*.3} ${y-s*.02} ${x} ${y-s*.06}Q${x+s*.3} ${y-s*.02} ${x+s*.32} ${y+s*.4}Z" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x}" cy="${y-s*.26}" r="${s*.21}" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x-s*.07}" cy="${y-s*.33}" r="${s*.06}" fill="#fff" opacity=".55"/>${bloc?`<circle cx="${x}" cy="${y+s*.2}" r="${s*.16}" fill="${BLOCS[bloc][1]}" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+s*.2+s*.075}" text-anchor="middle" font-family="Archivo,system-ui,sans-serif" font-weight="800" font-size="${s*.21}" fill="#fff">${BLOCS[bloc][0][0]}</text>`:""}</g>`};
+const pawnIcon=(col,w=20,bloc)=>`<svg width="${w}" height="${w*1.15}" viewBox="${-HX*.5} ${-HX*.55} ${HX} ${HX*1.1}" aria-hidden="true">${pawn(0,0,col,false,bloc)}</svg>`;
+function tokenSVG(k){const [,col,d]=POL[k];return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${col}"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+const tok=(k,n,label=true)=>`<span class="tok" title="${POL[k][0]}">${tokenSVG(k)}${n!==undefined?n:""}${label?` <span style="font-weight:600">${POL[k][0]}</span>`:""}</span>`;
+const plus=o=>Object.entries(o).map(([k,n])=>`<span class="tok" title="${POL[k][0]}">+${n}${tokenSVG(k)}</span>`).join("");
+const bdg=(k,sz=20)=>`<span class="bdg" style="--b:${BLOCS[k][1]};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.55)}px" title="${BLOCS[k][0]}">${BLOCS[k][0][0]}</span>`;
+const blocLine=k=>`${bdg(k)}<b>${BLOCS[k][0]}</b>`;
+const likedBy=pk=>BK.filter(k=>BLOCS[k][2].includes(pk));
+const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
-const KEY="mandate-draft-v5";let tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
+const KEY="mandate-draft-v6";let placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
 const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function act(a){try{const n=apply(S,a);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
 document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
+/* the bloc to place next: keep the player's pick while they still hold it */
+const curBloc=me=>{if(placeBloc&&me.reserve[placeBloc]>0)return placeBloc;return BK.find(k=>me.reserve[k]>0)||null};
 
 function islandSVG(){
-  const pins=[[5,0],[9,0],[14,1],[33,1],[38,2],[52,2],[61,1],[66,2],[78,1],[84,0],[95,2],[101,1],[44,0],[23,2]];
+  const pins=[[5,0,"bus"],[9,0,"lib"],[14,1,"lib"],[33,1,"wrk"],[38,2,"con"],[52,2,"lib"],[61,1,"bus"],[66,2,"wrk"],[78,1,"con"],[84,0,"wrk"],[95,2,"con"],[101,1,"con"],[44,0,"lib"],[23,2,"wrk"]];
   return `<svg viewBox="${minX} ${minY} ${maxX-minX} ${maxY-minY}" aria-hidden="true">
   <path d="${coast.map(seg).join("")}" stroke="#f4efe2" stroke-width="16" stroke-linecap="round"/>
   ${CELLS.map(c=>`<polygon points="${hexPts(c,HX)}" fill="${ZONES[c.z][2]}" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/><circle cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="rgba(23,32,43,.14)"/>`).join("")}
   <path d="${coast.map(seg).join("")}" stroke="#0f3b47" stroke-width="4" stroke-linecap="round" fill="none"/>
   <path d="${borders.map(seg).join("")}" stroke="#17202b" stroke-width="5" stroke-linecap="round" fill="none"/>
-  ${pins.map(([i,k])=>pawn(CELLS[i].x,CELLS[i].y+2,COLORS[k][0])).join("")}</svg>`;
+  ${pins.map(([i,k,b])=>pawn(CELLS[i].x,CELLS[i].y+2,COLORS[k][0],false,b)).join("")}</svg>`;
 }
 function setupView(){
   document.body.classList.remove("play");
   app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
-  <p class="sub">Win the territories of Veridia. Answer dilemmas to earn tokens, buy voter cards with them, and place your voters to take each territory by majority. Draft build: one device.</p>
+  <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberals, Business, Workers and Conservatives, and place them where they feel at home. Like the electoral college, a majority takes the whole territory.</p>
   <div class="panel"><h2>New game</h2>
   <label for="n">Players</label><select id="n">${[2,3,4].map(n=>`<option ${n===3?"selected":""}>${n}</option>`).join("")}</select>
   <div id="names"></div><div class="row" style="margin-top:14px"><button class="btn main" id="go">Start campaign</button></div>
   <p class="note">Best played with your phone sideways. Everyone plays on this device for now.</p></div></div><div class="preview">${islandSVG()}</div></div>`;
   const nm=document.getElementById("names"),n=document.getElementById("n");
-  const fill=()=>{nm.innerHTML=Array.from({length:+n.value},(_,i)=>`<label for="p${i}">${pawnIcon(COLORS[i][0])} ${COLORS[i][1]}</label><input id="p${i}" maxlength="16" value="${["Asha","Ben","Chen","Dara"][i]}">`).join("")};
+  const fill=()=>{nm.innerHTML=Array.from({length:+n.value},(_,i)=>`<label for="p${i}">${pawnIcon(COLORS[i][0])} ${COLORS[i][1]}${i?` <span class="note" style="font-weight:600">· head start +${i}</span>`:""}</label><input id="p${i}" maxlength="16" value="${["Asha","Ben","Chen","Dara"][i]}">`).join("")};
   n.onchange=fill;fill();
-  document.getElementById("go").onclick=()=>{const names=Array.from({length:+n.value},(_,i)=>document.getElementById("p"+i).value.trim()||"Player "+(i+1));S=newGame(names,(Math.random()*2**31)|0);hist=[];save();goFull();render()};
+  document.getElementById("go").onclick=()=>{const names=Array.from({length:+n.value},(_,i)=>document.getElementById("p"+i).value.trim()||"Player "+(i+1));S=newGame(names,(Math.random()*2**31)|0);hist=[];placeBloc=null;save();goFull();render()};
 }
 function goFull(){try{const r=document.documentElement.requestFullscreen?.();r?.then(()=>screen.orientation?.lock?.("landscape").catch(()=>{})).catch(()=>{})}catch(e){}}
 
-function boardSVG(legal){
+function boardSVG(legal,pref){
   const W=maxX-minX,H=maxY-minY;
   const hatch=S.players.map((p,i)=>`<pattern id="h${i}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${p.color}" opacity=".18"/><rect width="4" height="10" fill="${p.color}" opacity=".5"/></pattern>`).join("");
   const tiles=CELLS.map(c=>{const z=c.z,w=S.won[z];return `<polygon points="${hexPts(c,HX)}" fill="${ZONES[z][2]}" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>${z in S.won&&w>=0?`<polygon points="${hexPts(c,HX)}" fill="url(#h${w})"/>`:""}<polygon points="${hexPts(c,HX*.86)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>`}).join("");
-  const slots=CELLS.map((c,i)=>{const o=S.cells[i],L=legal.has(i);
-    const label=`${ZONES[c.z][0]} slot${o!==null?", "+S.players[o].name+"'s voter":L?", open, tap to place":", empty"}`;
-    return `<g class="slot ${L?"legal":""} ${gm===i?"sel":""}" data-i="${i}" ${L?`tabindex="0" role="button"`:""} aria-label="${esc(label)}"><polygon points="${hexPts(c,HX)}" fill="transparent"/><circle cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="rgba(23,32,43,.16)"/><circle class="ring" cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${o!==null?pawn(c.x,c.y+2,S.players[o].color,prevCells&&prevCells[i]!==o):""}</g>`}).join("");
-  const labels=Object.entries(BADGE).map(([z,i])=>{const c=CELLS[i],n=ZI[z].length,w=S.won[z];
+  const slots=CELLS.map((c,i)=>{const o=S.cells[i],L=legal.has(i),P=pref&&pref.has(c.z);
+    const label=`${ZONES[c.z][0]} slot${o!==null?`, ${S.players[o].name}'s ${BLOCS[S.blocs[i]][0]} voter`:L?", open, tap to place":", empty"}`;
+    return `<g class="slot ${L?"legal":""} ${L&&P?"pref":""} ${gm===i?"sel":""}" data-i="${i}" ${L?`tabindex="0" role="button"`:""} aria-label="${esc(label)}"><polygon points="${hexPts(c,HX)}" fill="transparent"/><circle cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="rgba(23,32,43,.16)"/><circle class="ring" cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${o!==null?pawn(c.x,c.y+2,S.players[o].color,prevCells&&prevCells[i]!==o,S.blocs[i]):""}</g>`}).join("");
+  const labels=Object.entries(BADGE).map(([z,i])=>{const c=CELLS[i],w=S.won[z];
     const sub=z in S.won?(w>=0?`${ZONES[z][1]} pts · ${esc(S.players[w].name)}`:"deadlocked"):`${ZONES[z][1]} pts`;
-    return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="translate(${c.x} ${c.y})" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text></g>`}).join("");
+    /* income chips: one per player earning here */
+    const inc=S.players.map((pl,q)=>({q,n:incomeSources(S,q).filter(o=>o.z===z).reduce((s,o)=>s+o.pts,0)})).filter(o=>o.n);
+    const chips=inc.map((o,j)=>{const x=(j-(inc.length-1)/2)*30,col=S.players[o.q].color,dark=col==="#f2f2ec";return `<g transform="translate(${x} 28)"><rect x="-14" y="-9" width="28" height="18" rx="9" fill="${col}" stroke="#17202b" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="${dark?"#17202b":"#fff"}" stroke="none">+${o.n}</text></g>`}).join("");
+    return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="translate(${c.x} ${c.y})" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text>${chips}</g>`}).join("");
   const v=vb||FULL;
   return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
-  <defs><pattern id="sea" width="36" height="18" patternUnits="userSpaceOnUse"><rect width="36" height="18" fill="#7fb3c9"/><path d="M0 12q9-6 18 0t18 0" fill="none" stroke="#a9d0df" stroke-width="2"/></pattern>${hatch}
-  <filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
-  
-  
+  <defs>${hatch}<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
   <text x="${maxX-30}" y="${maxY-40}" text-anchor="end" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
-  
   <g filter="url(#sh)"><path d="${coast.map(seg).join("")}" stroke="#f4efe2" stroke-width="16" stroke-linecap="round"/>${tiles}</g>
   <path d="${coast.map(seg).join("")}" stroke="#0f3b47" stroke-width="4" stroke-linecap="round" fill="none"/>
   <path d="${borders.map(seg).join("")}" stroke="#17202b" stroke-width="5" stroke-linecap="round" fill="none"/>
@@ -417,47 +485,51 @@ function boardSVG(legal){
   </svg>`;
 }
 
-const RULES=`On your turn, answer the dilemma. You won't know what an answer pays until you choose: each gives three tokens and a point toward one ideology, plus a donation of one random token. Next, buy voter cards from the market by paying exactly the tokens shown (1 voter for 2 tokens, 2 for 3, 3 for 4); bought voters wait in your reserve. Then place them on the map. Your first voter can go anywhere; after that, new voters must touch one of yours unless you're boxed in. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, or into it from a neighbouring territory. Neither territory may already be decided. When a territory fills, whoever has the most voters there scores its majority size as points and takes its perk for the rest of the game; a tie means nobody does. Perks: ${Object.values(PERKS).map(([n,d])=>n+" ("+d.charAt(0).toLowerCase()+d.slice(1)+")").join("; ")}. Keep at most ${HAND} tokens at the end of your turn (13 with Salt stores): for each token over, discard it or trade 3 to the bank for 1 of your choice (2 for 1 with Trade port). There is no trading between players. When the map is full, the most points wins.`;
-const purse=me=>`<span class="purse" aria-label="Your tokens">${Object.keys(RES).map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
-const plus=o=>Object.entries(o).map(([k,n])=>`<span class="tok" title="${RES[k][0]}">+${n}${tokenSVG(k)}</span>`).join("");
-const revealHTML=()=>S.reveal?`<div class="rv"><span class="pill" style="background:${IDEO[S.reveal.ideo][1]}">${IDEO[S.reveal.ideo][0]}</span> answer: ${plus(parseRes(S.reveal.res))}<span>and a donation</span>${plus({[S.reveal.don]:1})}</div>`:"";
+const RULES=`On your turn, choose one of two policies and gain ${PICK} points of it (later seats get a head start on their first pick). Then win over voters from the market: each card is one bloc and costs points in any mix of that bloc's two policies (1 voter for 2 points, 2 for 3, 3 for 4). The oldest card leaves the market at the end of every turn. Place your voters anywhere. Every 3 voters of one bloc in a territory that bloc prefers earn you 1 policy point at the start of each of your turns, up to ${INCOME_CAP}. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, or into it from a neighbouring territory. Neither territory may already be decided. When a territory fills, whoever has the most voters there wins its majority number as points, like an electoral college, and takes its perk; a tie means nobody does. Keep at most ${HAND} policy points at the end of your turn (13 with Salt stores): for each point over, discard it or trade 3 to the bank for 1 of your choice (2 for 1 with Trade port). When the map is full, the most points wins.`;
+const purse=me=>`<span class="purse" aria-label="Your policy points">${PK.map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
+const incomeLine=me=>S.income&&S.income.who===S.turn&&Object.keys(S.income.got).length?`<div class="rv"><span>Loyal voters paid</span>${plus(S.income.got)}</div>`:"";
+const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus?`<span>(including a head start of ${S.reveal.bonus})</span>`:""}</div>`:"";
+const pollingLine=()=>{if(!has(S,S.turn,"A"))return "";const c=peekChoice(S);if(c===null)return "";const ch=CHOICES[c];return `<p class="note" style="color:#4f5a67"><b>Polling:</b> next choice is ${POL[ch[1][1]][0]} or ${POL[ch[2][1]][0]}.</p>`};
 
 function tradeBlock(me){
   const c=tradeCost(S,S.turn),left={...me.res};give.forEach(k=>left[k]--);
   return `<p style="margin:0">Give: <span class="give">${give.map(k=>tokenSVG(k)).join("")||`<span class="note" style="color:#4f5a67">pick ${c} below</span>`}</span></p>
-    <div class="row">${Object.keys(RES).map(k=>`<button class="btn" data-give="${k}" ${left[k]>0&&give.length<c?"":"disabled"} aria-label="Give ${RES[k][0]}">${tok(k)}</button>`).join("")}</div>
-    <p style="margin:8px 0 0">Get:</p><div class="row">${Object.keys(RES).map(k=>`<button class="btn" data-get="${k}" style="${get===k?"border-color:#17202b;box-shadow:0 0 0 2px #17202b":""}" aria-pressed="${get===k}">${tok(k)}</button>`).join("")}</div>
+    <div class="row">${PK.map(k=>`<button class="btn sq" data-give="${k}" ${left[k]>0&&give.length<c?"":"disabled"} aria-label="Give ${POL[k][0]}" title="${POL[k][0]}">${tok(k,left[k],false)}</button>`).join("")}</div>
+    <p style="margin:8px 0 0">Get:</p><div class="row">${PK.map(k=>`<button class="btn sq" data-get="${k}" style="${get===k?"border-color:#17202b;box-shadow:0 0 0 2px #17202b":""}" aria-pressed="${get===k}" aria-label="Get ${POL[k][0]}" title="${POL[k][0]}">${tokenSVG(k)}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><button class="btn main" id="trade" ${give.length===c&&get?"":"disabled"}>Trade</button><button class="btn" id="clear" ${give.length||get?"":"disabled"}>Clear</button></div>`;
 }
-const anytimeTrade=me=>has(S,S.turn,"B")&&total(me.res)>=2?`<details class="trade" id="tdet" ${tradeOpen?"open":""}><summary>Trade port: 2 tokens for 1</summary>${tradeBlock(me)}</details>`:"";
+const anytimeTrade=me=>has(S,S.turn,"B")&&total(me.res)>=2?`<details class="trade" id="tdet" ${tradeOpen?"open":""}><summary>Trade port: 2 points for 1</summary>${tradeBlock(me)}</details>`:"";
 const refreshBtn=()=>S.phase==="act"&&has(S,S.turn,"G")?`<button class="btn" id="refresh" ${S.refreshed?"disabled":""}>${S.refreshed?"Market refreshed":"Deal fresh cards"}</button>`:"";
 function overlayHTML(me){
   if(S.phase==="over"){
     const sc=scores(S),best=Math.max(...sc),w=S.players.filter((_,i)=>sc[i]===best).map(p=>esc(p.name));
     return `<div class="card"><div class="who2">Election result</div><p class="q">${w.length>1?"A tie between "+w.join(" and "):w[0]+" takes the mandate"} with ${best} points.</p>
-    <p>${S.players.map((p,i)=>`${esc(p.name)} ${sc[i]}`).join(" · ")}</p><div class="row"><button class="btn main" id="new">New game</button><button class="btn" id="hide">See the map</button></div></div>`;
+    <p>${S.players.map((p,i)=>`${esc(p.name)} ${sc[i]}`).join(", ")}</p><div class="row"><button class="btn main" id="new">New game</button><button class="btn" id="hide">See the map</button></div></div>`;
   }
   if(S.phase==="answer"){
-    const c=CARDS[S.card];
-    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}${esc(me.name)}'s turn</div><p class="q">${esc(c[0])}</p>
-    ${[1,2].map(k=>`<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span>${esc(c[k][0])}</span></button>`).join("")}</div>`;
+    const c=CHOICES[S.card],gain=PICK+(me.bonus||0);
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}${esc(me.name)}'s turn</div>${incomeLine(me)}<p class="q">${esc(c[0])}</p>
+    ${[1,2].map(k=>{const pk=c[k][1];return `<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span class="ot"><span>${esc(c[k][0])}</span><span class="om">${tok(pk,undefined)}<b>+${gain}</b><span class="lk">liked by ${likedBy(pk).map(b=>bdg(b,16)+BLOCS[b][0]).join(" ")}</span></span></span></button>`}).join("")}</div>`;
   }
   if(S.phase==="discard"){
     const c=tradeCost(S,S.turn);
-    return `<div class="card"><div class="who2">Too many tokens</div><p>Keep ${limitOf(S,S.turn)}. You're ${S.need} over.</p>
-    <p style="margin-top:10px"><b>Discard one</b></p><div class="row">${Object.keys(RES).map(k=>`<button class="btn" data-dis="${k}" ${me.res[k]?"":"disabled"} aria-label="Discard one ${RES[k][0]}">${tok(k,me.res[k],false)}</button>`).join("")}</div>
+    return `<div class="card"><div class="who2">Too many points</div><p>Keep ${limitOf(S,S.turn)}. You're ${S.need} over.</p>
+    <p style="margin-top:10px"><b>Discard one</b></p><div class="row">${PK.map(k=>`<button class="btn sq" data-dis="${k}" ${me.res[k]?"":"disabled"} aria-label="Discard one ${POL[k][0]}" title="${POL[k][0]}">${tok(k,me.res[k],false)}</button>`).join("")}</div>
     ${total(me.res)>=c?`<p style="margin-top:12px"><b>Or trade ${c} for 1 at the bank</b></p>${tradeBlock(me)}`:""}</div>`;
   }
   return "";
 }
 
-const vcardHTML=(vc,i,ok,me,pw)=>vc?`<button class="vcard" data-buy="${i}" ${ok?"":"disabled"} aria-label="Buy ${vc.n} voter${vc.n>1?"s":""} for ${esc(Object.entries(costOf(vc.cost)).map(([k,n])=>n+" "+RES[k][0]).join(", "))}"><span class="ix">${vc.n}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw)).join("")}</span><span class="lbl">${vc.n} voter${vc.n>1?"s":""}</span><span class="price">${[...vc.cost].map(tokenSVG).join("")}</span></button>`:`<div></div>`;
+const vcardHTML=(vc,i,ok,me,pw,big)=>vc?`<button class="vcard" data-buy="${i}" ${ok?"":"disabled"} style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Win over ${vc.n} ${BLOCS[vc.bloc][0]} voter${vc.n>1?"s":""} for ${vc.price} points of ${BLOCS[vc.bloc][2].map(k=>POL[k][0]).join(" or ")}" title="${BLOCS[vc.bloc][0]} prefer ${BLOCS[vc.bloc][3].map(z=>ZONES[z][0]).join(" and ")}"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">Home: ${BLOCS[vc.bloc][3].map(z=>ZONES[z][0].replace(/^The /,"")).join(", ")}</span>`:""}<span class="price"><b>${vc.price}</b>${tokenSVG(BLOCS[vc.bloc][2][0])}<i>or</i>${tokenSVG(BLOCS[vc.bloc][2][1])}</span></button>`:`<div></div>`;
 function marketScreen(me){
-  return `<div class="mscreen">${S.reveal?`<div class="reveal">${revealHTML()}</div>`:""}
-   <div class="big">${S.market.map((vc,i)=>vcardHTML(vc,i,vc&&affordable(me.res,vc.cost),me,40)).join("")}</div>
-   <div class="foot"><span class="note">Pay the exact tokens shown.${me.reserve?` ${me.reserve} in reserve.`:""}</span>${refreshBtn()}${has(S,S.turn,"B")&&total(me.res)>=2?`<button class="btn" id="tradeopen">Trade 2 for 1</button>`:""}
-     <button class="btn ${me.reserve?"main":""}" id="tomap">${me.reserve?`Place ${me.reserve} voter${me.reserve>1?"s":""} →`:"Go to the map →"}</button><button class="btn ${!me.reserve&&!S.market.some(vc=>vc&&affordable(me.res,vc.cost))?"main":""}" id="end">End turn</button></div></div>`;
+  const r=reserveTotal(me);
+  return `<div class="mscreen">${S.reveal||incomeLine(me)?`<div class="reveal">${revealHTML()}${incomeLine(me)}</div>`:""}
+   <div class="big">${S.market.map((vc,i)=>vcardHTML(vc,i,canBuy(me.res,vc),me,40,true)).join("")}</div>
+   <div class="foot"><span class="note">Pay in any mix of the two policies shown.${r?` ${r} in reserve.`:""}</span>${refreshBtn()}${has(S,S.turn,"B")&&total(me.res)>=2?`<button class="btn" id="tradeopen">Trade 2 for 1</button>`:""}
+     <button class="btn ${r?"main":""}" id="tomap">${r?`Place ${r} voter${r>1?"s":""} →`:"Go to the map →"}</button><button class="btn ${!r&&!S.market.some(vc=>canBuy(me.res,vc))?"main":""}" id="end">End turn</button></div></div>`;
 }
+/* reserve picker: which bloc to place next */
+const pickerHTML=me=>{const k0=curBloc(me);return BK.filter(k=>me.reserve[k]>0).map(k=>`<button class="bchip ${k===k0?"on":""}" data-pb="${k}" aria-pressed="${k===k0}" title="${BLOCS[k][0]} prefer ${BLOCS[k][3].map(z=>ZONES[z][0]).join(" and ")}">${bdg(k,20)}<span class="nm">${BLOCS[k][0]}</span><b>${me.reserve[k]}</b></button>`).join("")};
 
 function gmLine(){
   const mz=majorityZones(S,S.turn);
@@ -471,21 +543,21 @@ function gmLine(){
 
 function matsHTML(){
   const sc=scores(S);
-  return S.players.map((p,i)=>{const lim=limitOf(S,i),t=total(p.res),pt=p.color==="#f2f2ec"?"#17202b":"#fff";
+  return S.players.map((p,i)=>{const lim=limitOf(S,i),t=total(p.res),pt=p.color==="#f2f2ec"?"#17202b":"#fff",inc=incomeOf(S,i),r=reserveTotal(p);
    return `<div class="mat ${i===S.turn&&!S.over?"cur":""}" style="--p:${p.color};--pt:${pt}">
     <div class="mh">${pawnIcon(p.color,20)}<span>${esc(p.name)}</span>${i===S.turn&&!S.over?'<span class="turn">Playing</span>':""}<span class="medal" aria-label="${sc[i]} points">${sc[i]}<small>pts</small></span></div>
-    <div class="mb"><div class="stats"><span><b>${S.cells.filter(v=>v===i).length}</b>on the map</span><span><b>${p.reserve}</b>in reserve</span></div>
-    <div class="row">${Object.keys(RES).map(k=>tok(k,p.res[k],false)).join("")}</div>
-    <div class="row"><span class="meter ${t>lim?"full":""}"><i style="width:${Math.min(100,t/lim*100)}%"></i></span><span class="note">${t} of ${lim} tokens</span></div>
-    ${Object.keys(PERKS).some(z=>S.won[z]===i)?`<div class="row">${Object.keys(PERKS).filter(z=>S.won[z]===i).map(z=>`<span class="perk" title="${PERKS[z][1]}">${PERKS[z][0]}</span>`).join("")}</div>`:""}
-    ${Object.values(p.ideo).some(v=>v)?`<div class="row">${Object.entries(IDEO).filter(([k])=>p.ideo[k]).map(([k,[n,col]])=>`<span class="id" style="background:${col}">${n} ${p.ideo[k]}</span>`).join("")}</div>`:""}</div></div>`}).join("");
+    <div class="mb"><div class="stats"><span><b>${S.cells.filter(v=>v===i).length}</b>on the map</span><span><b>${inc?"+"+inc:"0"}</b>income a turn</span></div>
+    <div class="row">${PK.map(k=>tok(k,p.res[k],false)).join("")}</div>
+    <div class="row"><span class="meter ${t>lim?"full":""}"><i style="width:${Math.min(100,t/lim*100)}%"></i></span><span class="note">${t} of ${lim} points</span></div>
+    ${r?`<div class="row"><span class="note">Reserve</span>${BK.filter(k=>p.reserve[k]).map(k=>`<span class="tok">${bdg(k,18)}${p.reserve[k]}</span>`).join("")}</div>`:""}
+    ${Object.keys(PERKS).some(z=>S.won[z]===i)?`<div class="row">${Object.keys(PERKS).filter(z=>S.won[z]===i).map(z=>`<span class="perk" title="${PERKS[z][1]}">${PERKS[z][0]}</span>`).join("")}</div>`:""}</div></div>`}).join("");
 }
 const zoneStatus=z=>{const w=S.won[z];return z in S.won?(w>=0?`won by ${esc(S.players[w].name)}`:"deadlocked"):`${ZI[z].filter(i=>S.cells[i]===null).length} of ${ZI[z].length} open`};
-const zoneTip=z=>`<b>${ZONES[z][0]}</b> <span class="m">· ${ZONES[z][1]} points</span><br><span class="m">${ZI[z].length} slots, so ${ZONES[z][1]} voters is a majority · ${zoneStatus(z)}</span><br><b style="font-size:13px">${PERKS[z][0]}:</b> ${PERKS[z][1]}`;
-const SCORING=`Each territory is worth its majority: the number of voters that is more than half its slots. Ironvale has 25 slots, so it is worth 13 points. When a territory fills up, whoever has the most voters there scores its points and takes its perk; a tie means nobody does. When the whole map is full, the player with the most points wins.`;
+const zoneTip=z=>`<b>${ZONES[z][0]}</b> <span class="m">· ${ZONES[z][1]} points</span><br><span class="m">${ZI[z].length} slots, so ${ZONES[z][1]} voters is a majority · ${zoneStatus(z)}</span><br>Preferred by ${prefBy(z).map(k=>BLOCS[k][0]).join(" and ")}<br><b style="font-size:13px">${PERKS[z][0]}:</b> ${PERKS[z][1]}`;
+const SCORING=`Like an electoral college, each territory is worth its majority: the number of voters that is more than half its slots. Ironvale has 25 slots, so it is worth 13 points. When a territory fills up, whoever has the most voters there scores its points and takes its perk; a tie means nobody does. When the whole map is full, the most points wins. Voters placed where their bloc feels at home also pay you income: every 3 of one bloc in a territory it prefers earn 1 policy point a turn, up to ${INCOME_CAP}.`;
+const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies they like</th><th>Territories they prefer</th></tr></thead><tbody>${BK.map(k=>`<tr><td style="white-space:nowrap">${bdg(k,16)} ${BLOCS[k][0]}</td><td>${BLOCS[k][2].map(p=>POL[p][0]).join(", ")}</td><td>${BLOCS[k][3].map(z=>ZONES[z][0]).join(", ")}</td></tr>`).join("")}</tbody></table>`;
 const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;
-const helpHTML=()=>`<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
-const legendHTML=()=>`<div class="legend">${Object.entries(ZONES).map(([z,v])=>{const w=S.won[z];return `<span class="lg"><span class="sw" style="background:${v[2]}"></span><b>${v[0]}</b> · ${v[1]} pts · <span class="st">${z in S.won?(w>=0?`</span><span class="dot" style="background:${S.players[w].color}"></span><span class="st">won by ${esc(S.players[w].name)}`:"deadlocked"):ZI[z].filter(i=>S.cells[i]===null).length+" left"}</span><span class="pk"><b>${PERKS[z][0]}:</b> ${PERKS[z][1]}</span></span>`}).join("")}</div>`;
+const helpHTML=()=>`<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Voter blocs</h2>${blocTable()}<h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
 const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return `<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
 function drawerHTML(){
   const wide=WIDE.matches;
@@ -496,47 +568,50 @@ function drawerHTML(){
    ${wide?"":`<h2 style="margin:6px 0 0">Log</h2><ol class="log" style="margin:0">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol>${menuHTML()}`}
   </div></div>`;
 }
+/* which slots glow: all empty slots while placing (preferred territories of the chosen bloc glow gold); gerrymander targets otherwise */
+const legalFor=(me,active)=>new Set(!active?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);
+const prefFor=me=>{const k=curBloc(me);return gm===null&&k?new Set(BLOCS[k][3]):null};
 
 function deskHTML(me){
+  const r=reserveTotal(me);
   const actCard=()=>{
-    const nothingLeft=me.reserve===0&&!S.market.some(vc=>vc&&affordable(me.res,vc.cost))&&!canGerry(S,S.turn);
-    const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":me.reserve>0?`Click a glowing slot to place a voter. <b>${me.reserve}</b> left.`:nothingLeft?"Nothing left to do this turn.":"Buy voter cards below, then place them.";
-    return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}<p>${hint}</p>${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}
+    const nothingLeft=r===0&&!S.market.some(vc=>canBuy(me.res,vc))&&!canGerry(S,S.turn);
+    const k=curBloc(me);
+    const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?`Choose who to place, then click a slot. <b>Gold</b> slots are where ${BLOCS[k][0]} feel at home.`:nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}<p>${hint}</p>${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}${pollingLine()}
     <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
   const live=S.phase==="act";
-  const canBuy=live&&gm===null&&S.market.some(vc=>vc&&affordable(me.res,vc.cost));
+  const buyable=live&&gm===null&&S.market.some(vc=>canBuy(me.res,vc));
   const canRefresh=live&&gm===null&&has(S,S.turn,"G")&&!S.refreshed;
-  const boardLive=S.over||(live&&(gm!==null||me.reserve>0));
-  const market=S.over?"":`<div class="${canBuy||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&vc&&affordable(me.res,vc.cost),me,24)).join("")}</div>
-    <p class="note" style="margin:6px 0 0">${live?"Pay the exact tokens shown.":"Answer the dilemma first."}</p></div>`;
-  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(deskLegal(me))}</div>
+  const boardLive=S.over||(live&&(gm!==null||r>0));
+  const market=S.over?"":`<div class="${buyable||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&canBuy(me.res,vc),me,22,false)).join("")}</div>
+    <p class="note" style="margin:6px 0 0">${live?"Pay in any mix of the two policies shown. Hover a card to see where that bloc feels at home.":"Choose a policy first."}</p></div>`;
+  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
    <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
    <div class="quiet"><details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div></div>`;
 }
-const deskLegal=me=>new Set(S.phase!=="act"?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):me.reserve>0?legalCells(S,S.turn):[]);
 const WIDE=matchMedia("(min-width:1100px) and (min-height:620px)");
 WIDE.addEventListener?.("change",()=>{drawer=false;if(S)render()});
 
 function render(){
-  if(!S||S.v!==5)return S=null,setupView();
+  if(!S||S.v!==6)return S=null,setupView();
   document.body.classList.add("play");
-  const me=S.players[S.turn];
+  const me=S.players[S.turn],r=reserveTotal(me);
   if(S.phase!=="act"){gm=null}
   const wide=WIDE.matches;
   const onMap=S.phase==="act"&&view==="map";
-  const legal=new Set(!onMap?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):me.reserve>0?legalCells(S,S.turn):[]);
-  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legal)}</div>`;
+  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
   if(wide){
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span>${S.over?'<span style="margin-right:auto"></span>':purse(me)}<button class="btn" id="menu">Help</button>`;
     main=deskHTML(me);
   }else if(S.phase==="act"&&view==="market"){
-    bar=`<span class="who">${pawnIcon(me.color,22)}Buy voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Menu</button>`;
-    main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Trade port<button class="btn" id="tradex">Close</button></div><p>Give 2 tokens, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
+    bar=`<span class="who">${pawnIcon(me.color,22)}Win voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Menu</button>`;
+    main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Trade port<button class="btn" id="tradex">Close</button></div><p>Give 2 points, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
-    bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)} <small>${me.reserve} to place</small></span>${purse(me)}
-      ${gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><button class="btn" id="gmx">Cancel</button>`:`<button class="btn ${!me.reserve&&S.market.some(vc=>vc&&affordable(me.res,vc.cost))?"main":""}" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}" aria-describedby="gmw">Gerrymander</button><span id="gmw" hidden>${esc(gmLine())}</span>`}
-      <button class="btn ${me.reserve||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)}</span>
+      ${gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><span style="margin-right:auto"></span><button class="btn" id="gmx">Cancel</button>`:`<span class="picker">${r?pickerHTML(me):`<span class="gmline">No voters in reserve</span>`}</span><button class="btn ${!r&&S.market.some(vc=>canBuy(me.res,vc))?"main":""}" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}">Gerrymander</button>`}
+      <button class="btn ${r||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
     main=board;
   }else{
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span><span style="margin-right:auto"></span><button class="btn" id="menu">Menu</button>`;
@@ -546,9 +621,10 @@ function render(){
   app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
   app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>act({type:"buy",idx:+b.dataset.buy}));
-  app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+  app.querySelectorAll("[data-pb]").forEach(b=>b.onclick=()=>{placeBloc=b.dataset.pb;render()});
+  app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i,bloc:curBloc(me)})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
-  on("end",()=>{view="market";act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
+  on("end",()=>{view="market";placeBloc=null;act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
   on("tomap",()=>{view="map";render()});on("tomkt",()=>{view="market";gm=null;render()});
   on("menu",()=>{drawer=true;render()});on("drx",()=>{drawer=false;render()});
   const dr=document.getElementById("dr");if(dr)dr.onclick=e=>{if(e.target===dr){drawer=false;render()}};

@@ -12,133 +12,173 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a boxed tabletop strategy game, bold and tactile, playful but clear
-   IDEA: a printed game board on a table, with pawns, tokens, a dilemma card and a market of voter cards
-   PICTURE: the hex island of Veridia filling the left of a landscape screen
-   COLOUR and TYPE: slate tabletop, teal board rim, seven printed territory tints; Alfa Slab One + Archivo
-   LAYOUT: full-screen landscape: board left, hand (card, market, player mats) right, no page scroll */
-:root{color-scheme:light dark;--table:light-dark(#d9dde2,#161c24);--ink:light-dark(#17202b,#e9edf2);--mute:light-dark(#4f5a67,#9aa6b4);--mat:light-dark(#ffffff,#212935);--line:light-dark(#c3c9d1,#344050);--rim:#0f3b47}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: a boxed tabletop strategy game; the board is printed, everything else is a game component
+   IDEA: printed pieces on a felt table: a dilemma card with ballot slips, voter cards like playing cards,
+         player boards in each player's colour, chunky press-down buttons
+   PICTURE: the hex island of Veridia (unchanged), surrounded by its components
+   COLOUR and TYPE: felt #1b232c, card stock #fbf9f3, ink #17202b, board rim teal #0f3b47, gold #f2c14e for
+         turn and selection only; Alfa Slab One for headings and numbers, Archivo for text
+   LAYOUT: board left, components right on wide screens; one full-screen step at a time on phones */
+:root{color-scheme:dark;--felt:#1b232c;--paper:#fbf9f3;--ink:#17202b;--rim:#0f3b47;--rim2:#1d6273;--edge:#0a2a33;--gold:#f2c14e;--cream:#eef1f3;--mute:#9fb0bf;--pmute:#5b6673;--line:#d9d4c7}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;background:var(--table) radial-gradient(ellipse at 30% 0%,light-dark(#eef1f4,#1f2732),transparent 70%) no-repeat}
-h1{font:400 clamp(34px,6vw,50px)/1.05 "Alfa Slab One",Georgia,serif;margin:0}
+html{background:var(--felt)}
+body{margin:0;color:var(--cream);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100dvh;
+ background:radial-gradient(ellipse at 50% 0%,rgba(80,120,135,.22),transparent 65%),radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.45),transparent 60%),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),var(--felt)}
+h1{font:400 clamp(44px,8vw,76px)/1 "Alfa Slab One",Georgia,serif;margin:0;color:var(--cream);text-shadow:0 3px 0 var(--edge),0 10px 30px rgba(0,0,0,.5)}
 h2{font:400 20px/1.1 "Alfa Slab One",Georgia,serif;margin:0 0 8px}
 .slab{font-family:"Alfa Slab One",Georgia,serif;font-weight:400}
-/* setup */
-.intro{padding:max(clamp(18px,3vw,36px),env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) 24px max(4vw,14px,env(safe-area-inset-left));max-width:640px}
-.sub{color:var(--mute);margin:6px 0 0}
-.panel{background:var(--mat);border:2px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
-.panel label{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px}
-.panel input,.panel select{width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--mat);color:var(--ink);font:inherit;font-size:16px}
-/* play stage: one screen, landscape */
+button{font:inherit;font-size:15px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{font-size:13px;color:var(--mute)}
+.err{color:#ff8a8a;font-weight:800;margin:0}
+
+/* paper surfaces carry dark ink */
+.card,.mat,.panel,.drawer>div,.tip,.mscreen .reveal{--mute:var(--pmute);color:var(--ink)}
+
+/* buttons: chunky pieces that press down */
+.btn{min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid var(--ink);background:linear-gradient(#fffef9,#ebe6d8);color:var(--ink);cursor:pointer;font-weight:800;box-shadow:0 3px 0 var(--ink);transition:transform .06s,box-shadow .06s}
+.btn:hover:not(:disabled){background:linear-gradient(#fff,#f3eee1)}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.main{background:linear-gradient(var(--rim2),var(--rim));color:#fff;border-color:var(--edge);box-shadow:0 3px 0 var(--edge)}
+.btn.main:hover:not(:disabled){background:linear-gradient(#237387,var(--rim))}
+.btn.main:active:not(:disabled){box-shadow:0 1px 0 var(--edge)}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;transform:translateY(2px)}
+
+/* setup: a box lid on the table */
+.intro{padding:max(clamp(22px,4vw,48px),env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 28px max(5vw,16px,env(safe-area-inset-left));max-width:660px}
+.sub{color:var(--mute);margin:12px 0 0;font-size:16px;max-width:52ch}
+.panel{background:var(--paper);border-radius:16px;padding:0 18px 18px;margin-top:22px;overflow:hidden;box-shadow:0 0 0 2px var(--edge),0 14px 34px rgba(0,0,0,.5)}
+.panel h2{margin:0 -18px 6px;padding:12px 18px;background:linear-gradient(var(--rim2),var(--rim));color:var(--paper)}
+.panel label{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:12px}
+.panel input,.panel select{width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:16px}
+.panel .note{margin:14px 0 0}
+
+.setupwrap{display:grid;grid-template-columns:minmax(0,660px) minmax(0,1fr);align-items:center;gap:12px;min-height:100dvh;padding-right:max(4vw,16px)}
+.preview svg{display:block;width:100%;height:auto;max-height:86dvh;filter:drop-shadow(0 22px 30px rgba(0,0,0,.55))}
+@media(max-width:900px){.setupwrap{display:block}.preview{display:none}}
+/* play stage */
 body.play{height:100dvh;overflow:hidden}
-.stage{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;height:100dvh;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
-.tb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
-.who{font:400 17px/1.1 "Alfa Slab One",Georgia,serif;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.who small{font:600 12px Archivo,sans-serif;color:var(--mute)}
+.stage{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;height:100dvh;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.tb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 8px 6px 12px;border-radius:14px;background:linear-gradient(#174a57,var(--rim));box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),0 6px 14px rgba(0,0,0,.35)}
+.who{font:400 18px/1.1 "Alfa Slab One",Georgia,serif;display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--paper)}
+.who svg{filter:drop-shadow(0 0 4px rgba(242,193,78,.8))}
+.who small{font:600 12px Archivo,sans-serif;color:#a9c3cc}
 .tb #menu{margin-left:auto}
-.purse{display:flex;gap:6px;align-items:center;margin-right:auto;padding:4px 10px;border-radius:99px;background:var(--mat);border:1px solid var(--line);font-size:14px}
+.purse{display:flex;gap:8px;align-items:center;margin-right:auto;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 5px rgba(0,0,0,.45);font-size:14px;color:var(--paper)}
+.purse .note{color:#a9c3cc}
 .main{position:relative;min-height:0;display:flex}
 .main>.boardbox{flex:1}
-.overlay{position:absolute;inset:0;z-index:3;display:flex;padding:14px;overflow:auto;background:rgba(8,18,28,.5);backdrop-filter:blur(2px);border-radius:18px}
-.overlay .card{width:min(560px,100%);margin:auto}
-.card .who2{font:400 22px/1.1 "Alfa Slab One",Georgia,serif;display:flex;align-items:center;gap:8px;margin:2px 0 4px}
-.mscreen{flex:1;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:4px 2px}
-.mscreen .reveal{background:var(--mat);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0}
-.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,22px);flex:1;min-height:150px;max-height:380px;width:min(100%,1000px);margin:auto}
-.big .vcard{justify-content:center;gap:8px;padding:12px 6px;border-radius:16px;border-width:3px;box-shadow:0 8px 18px rgba(0,0,0,.18);background:#fffdf8}
-.big .vcard .pw{height:auto;gap:2px}.big .vcard .pw svg{width:clamp(34px,5vw,58px);height:auto}
-.big .vcard .n{font-size:clamp(17px,2vw,24px)}.big .vcard .cost svg{width:clamp(24px,3vw,36px);height:clamp(24px,3vw,36px)}
-.big .vcard:disabled{opacity:.7;filter:grayscale(.5)}
-.big .vcard .buy{font:800 13px Archivo,sans-serif;color:#0f3b47}
-.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
-.foot .note{margin-right:auto}
-.gmline{font-size:13px;color:var(--mute);max-width:46ch}
-.drawer{position:fixed;inset:0;z-index:8;display:flex;justify-content:flex-end;background:rgba(8,18,28,.45)}
-.drawer>div{width:min(440px,92vw);height:100%;overflow:auto;background:var(--table);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:-10px 0 30px rgba(0,0,0,.3)}
-.desk{flex:1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(360px,1fr);gap:14px;min-height:0}
-.desk>.boardbox{min-height:0}
-.side{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:2px 6px 10px 2px}
-.side .card{outline-offset:-9px}
-.side .vcard{background:#fffdf8;padding:10px 4px}.side .vcard .pw{height:30px}.side .vcard .pw svg{width:24px;height:28px}.side .vcard .cost svg{width:20px;height:20px}.side .vcard .n{font-size:13px}
-.side h3{margin:0 0 6px;font:400 15px/1.1 "Alfa Slab One",Georgia,serif}
-.ch{font:400 19px/1.1 "Alfa Slab One",Georgia,serif;margin:0 0 6px;color:#17202b}
-.rv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 8px;font-size:14px;color:#4f5a67}
-.rv .tok{color:#17202b}
-.mat .sub{font-size:12px;color:var(--mute);margin-top:1px}
-.lg .dot{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35)}
-.legend{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
-.lg{flex-wrap:wrap;white-space:normal!important;align-items:center}
-.lg .pk{flex-basis:100%;font-size:12px;color:var(--mute);padding-left:18px}
-.perk{font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:#17202b;color:#fff;white-space:nowrap}
-.trade{margin-top:8px}.trade summary{min-height:40px;font-size:14px}
-.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.mhead h3{margin:0}
-.tip{position:absolute;z-index:4;width:max-content;max-width:250px;background:#fffdf8;color:#17202b;border:2px solid #17202b;border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.4;box-shadow:0 6px 16px rgba(0,0,0,.3);pointer-events:none}
-.tip b{font-size:14px}.tip .m{color:#4f5a67}
-.ttab{width:100%;border-collapse:collapse;font-size:13px;background:var(--mat);border-radius:10px;overflow:hidden}
-.ttab th{text-align:left;font-size:12px;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line)}
-.ttab td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.ttab td.n{text-align:right;font-weight:800;white-space:nowrap}
-.ttab .pd{display:block;color:var(--mute);font-size:12px}
-.toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:#c62f3b;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
-@media(max-width:620px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.boardbox{position:relative;flex:1;min-height:0;border:6px solid var(--rim);border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.35);background:#7fb3c9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath d='M0 12q9-6 18 0t18 0' fill='none' stroke='%23a9d0df' stroke-width='2'/%3E%3C/svg%3E")}
+
+/* the board (unchanged look) */
+.boardbox{position:relative;flex:1;min-height:0;border:6px solid var(--rim);border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.45);background:#7fb3c9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath d='M0 12q9-6 18 0t18 0' fill='none' stroke='%23a9d0df' stroke-width='2'/%3E%3C/svg%3E")}
 .boardbox::after{content:"";position:absolute;inset:6px;border:2px solid rgba(255,255,255,.7);border-radius:9px;pointer-events:none}
-.boardbox svg{display:block;width:100%;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:6px}
-.lg{display:flex;align-items:center;gap:6px;background:var(--mat);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;white-space:nowrap}
-.lg .sw{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)}
-.lg .st{color:var(--mute)}
-@media(max-height:520px){.legend{display:none}}
+.boardbox svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .slot{cursor:default}.slot.legal{cursor:pointer}
 .slot.legal .ring{stroke:#fff;stroke-width:3;stroke-dasharray:5 4;fill:rgba(255,255,255,.3)}
-.slot.sel .ring{stroke:#ffd84a!important;stroke-dasharray:none!important;stroke-width:5!important;fill:rgba(255,216,74,.35)!important}
-.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}
-.zoom button{width:44px;height:44px;border-radius:10px;border:2px solid var(--rim);background:#fff;color:#17202b;font-weight:800;font-size:20px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.boardbox svg{touch-action:none;cursor:grab}
-.give{display:inline-flex;gap:4px;min-height:26px;align-items:center;vertical-align:middle}.give svg{width:24px;height:24px;flex:none}
 .slot.legal:hover .ring,.slot.legal:focus-visible .ring{stroke:#17202b;stroke-dasharray:none;stroke-width:4;fill:rgba(255,255,255,.6)}
+.slot.sel .ring{stroke:var(--gold)!important;stroke-dasharray:none!important;stroke-width:5!important;fill:rgba(242,193,78,.4)!important}
 .slot:focus{outline:none}
-/* cards */
-.card{background:#fffdf8;color:#17202b;border-radius:14px;padding:14px;box-shadow:0 8px 20px rgba(0,0,0,.25);border:5px solid #fff;outline:2px solid var(--rim);outline-offset:-9px}
-.card .kind{font:400 12px/1 "Alfa Slab One",Georgia,serif;color:var(--rim)}
-.card .q{font-size:17px;font-weight:600;margin:6px 0 8px;text-wrap:balance}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.zoom button{width:44px;height:44px;border-radius:10px;border:2px solid var(--ink);background:linear-gradient(#fffef9,#ebe6d8);color:var(--ink);font-weight:800;font-size:20px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.zoom button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.tip{position:absolute;z-index:4;width:max-content;max-width:250px;background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.4;box-shadow:0 3px 0 var(--ink),0 10px 20px rgba(0,0,0,.35);pointer-events:none}
+.tip b{font-size:14px}.tip .m{color:var(--pmute)}
+
+/* printed cards with a teal header band */
+.card{background:var(--paper);border-radius:14px;padding:0 14px 14px;overflow:hidden;box-shadow:0 0 0 2px var(--edge),0 12px 26px rgba(0,0,0,.45)}
+.card .who2{display:flex;align-items:center;gap:8px;margin:0 -14px 12px;padding:10px 14px;background:linear-gradient(#174a57,var(--rim));color:var(--paper);font:400 19px/1.15 "Alfa Slab One",Georgia,serif}
+.card .who2 .btn{margin-left:auto;min-height:38px;padding:4px 12px;font:800 14px Archivo,sans-serif}
+.card .q{font-size:18px;font-weight:700;margin:4px 0 6px;text-wrap:balance}
 .card p{margin:6px 0}
-.opt{display:block;width:100%;text-align:left;margin-top:8px;background:#fff!important;color:#17202b!important;border:2px solid #cfd6dd!important}
-.opt:hover{border-color:#17202b!important}
-button{font:inherit;font-size:15px}
-.btn{min-height:44px;padding:8px 12px;border-radius:11px;border:2px solid var(--line);background:var(--mat);color:var(--ink);cursor:pointer;font-weight:600}
-.card .btn{background:#fff;color:#17202b;border-color:#cfd6dd}
-.btn:hover:not(:disabled){border-color:var(--ink)}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn.main{background:var(--rim)!important;color:#fff!important;border-color:var(--rim)!important}
-:focus-visible{outline:3px solid #2a7de1;outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* dilemma answers are ballot slips */
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;padding:12px 14px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink);cursor:pointer;font:700 15px/1.3 Archivo,sans-serif;transition:transform .06s,box-shadow .06s}
+.opt .box{position:relative;flex:none;width:24px;height:24px;border:2.5px solid var(--ink);border-radius:4px;background:#fff}
+.opt:hover .box::after,.opt:focus-visible .box::after,.opt:active .box::after{content:"";position:absolute;left:6px;top:1px;width:7px;height:13px;border:solid var(--rim);border-width:0 4px 4px 0;transform:rotate(45deg)}
+.opt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.rv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:2px 0 8px;font-size:14px;color:var(--pmute)}
+.rv .tok{color:var(--ink)}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;color:#fff;white-space:nowrap}
 .tok{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-weight:800}
 .tok svg{width:22px;height:22px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
-.pill{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;color:#fff;white-space:nowrap}
-/* market */
-.mkt h3{margin:0 0 6px;font:400 15px/1.1 "Alfa Slab One",Georgia,serif}
-.vc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.vcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:10px;background:#f4f1ea;color:#17202b;border:2px solid #cfd6dd;cursor:pointer;min-height:44px}
-.vcard:hover:not(:disabled){border-color:#17202b}
-.vcard:disabled{opacity:.45;cursor:not-allowed}
-.vcard .pw{display:flex;justify-content:center;gap:0;height:28px}
-.vcard .n{font:400 12px "Alfa Slab One",Georgia,serif}
-.vcard .cost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
-.vcard .cost svg{width:17px;height:17px}
-/* player mats */
-.mat{background:var(--mat);border-radius:12px;padding:8px 10px;border:2px solid var(--line)}
-.mat.cur{border-color:var(--p);box-shadow:0 0 0 2px var(--p)}
-.mat .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.mat .nm{display:flex;align-items:center;gap:6px;font-weight:800}
-.mat .sc{font:400 18px/1 "Alfa Slab One",Georgia,serif;white-space:nowrap}
-.mat .sc small{font:600 12px Archivo,sans-serif;color:var(--mute)}
+.give{display:inline-flex;gap:4px;min-height:26px;align-items:center;vertical-align:middle}.give svg{width:24px;height:24px;flex:none}
+.trade{margin-top:10px;border-top:2px dashed var(--line);padding-top:4px}.trade summary{min-height:40px;font-size:14px}
+
+/* voter cards: playing cards with a corner index and a price strip */
+.vc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px 6px 0;min-height:118px;background:var(--paper);color:var(--ink);border:0;border-radius:12px;overflow:hidden;cursor:pointer;
+ box-shadow:0 0 0 2px var(--ink),0 5px 0 -1px var(--ink),0 10px 18px rgba(0,0,0,.35);transition:transform .12s,box-shadow .12s}
+.vcard::before{content:"";position:absolute;inset:5px 5px 37px;border:2px solid var(--rim);border-radius:8px;pointer-events:none}
+.vcard .ix{position:absolute;left:11px;top:8px;font:400 17px/1 "Alfa Slab One",Georgia,serif;color:var(--rim)}
+.vcard .pw{display:flex;justify-content:center;align-items:flex-end;gap:1px;height:34px}
+.vcard .pw svg{width:24px;height:auto}
+.vcard .lbl{font:700 12px Archivo,sans-serif;color:var(--pmute);margin-bottom:8px}
+.vcard .price{align-self:stretch;margin-top:auto;display:flex;justify-content:center;gap:3px;padding:6px 4px;background:var(--ink)}
+.vcard .price svg{width:20px;height:20px}
+.vcard:hover:not(:disabled){transform:translateY(-4px);box-shadow:0 0 0 2px var(--ink),0 9px 0 -1px var(--ink),0 16px 24px rgba(0,0,0,.4)}
+.vcard:active:not(:disabled){transform:translateY(1px)}
+.vcard:disabled{cursor:not-allowed;filter:saturate(.35);opacity:.62;transform:none;box-shadow:0 0 0 2px var(--ink),0 2px 0 -1px var(--ink)}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.mhead h3,.side h3{margin:0;font:400 16px/1.1 "Alfa Slab One",Georgia,serif;color:var(--cream)}
+.mhead .btn{min-height:36px;padding:4px 10px;font-size:13px}
+
+/* phone market screen */
+.mscreen{flex:1;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:6px 4px}
+.mscreen .reveal{background:var(--paper);border-radius:12px;padding:8px 14px;margin:0;box-shadow:0 0 0 2px var(--edge)}
+.mscreen .reveal .rv{margin:0}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2.2vw,26px);flex:1;min-height:150px;max-height:400px;width:min(100%,1000px);margin:auto;padding:4px 4px 10px}
+.big .vcard{padding-top:clamp(28px,4vh,40px);border-radius:16px}
+.big .vcard::before{inset:6px 6px clamp(42px,6vh,52px);border-radius:10px}
+.big .vcard .ix{font-size:clamp(18px,2.4vw,26px);left:14px;top:10px}
+.big .vcard .pw{height:auto}.big .vcard .pw svg{width:clamp(30px,4.6vw,56px)}
+.big .vcard .lbl{font-size:clamp(12px,1.4vw,15px)}
+.big .vcard .price{padding:clamp(6px,1.2vh,10px) 4px}.big .vcard .price svg{width:clamp(20px,2.8vw,32px);height:clamp(20px,2.8vw,32px)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.foot .note{margin-right:auto}
+.gmline{font-size:13px;color:#cfe0e6;max-width:46ch}
+@media(max-width:620px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* player boards */
+.mat{background:var(--paper);border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px var(--ink),0 5px 0 -1px var(--ink),0 10px 18px rgba(0,0,0,.3)}
+.mat.cur{box-shadow:0 0 0 3px var(--gold),0 5px 0 0 var(--ink),0 10px 22px rgba(242,193,78,.25)}
+.mat .mh{position:relative;display:flex;align-items:center;gap:8px;padding:8px 66px 8px 12px;background:var(--p);color:var(--pt);border-bottom:2px solid var(--ink);font:400 17px/1.1 "Alfa Slab One",Georgia,serif}
+.mat .mh .turn{font:800 11px Archivo,sans-serif;background:var(--gold);color:var(--ink);padding:2px 7px;border-radius:99px}
+.mat .medal{position:absolute;right:10px;top:6px;width:50px;height:50px;border-radius:50%;display:grid;place-content:center;text-align:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font:400 19px/1 "Alfa Slab One",Georgia,serif}
+.mat .medal small{display:block;font:700 9px Archivo,sans-serif;color:var(--pmute);margin-top:1px}
+.mat .mb{padding:8px 12px 10px}
+.mat .stats{display:flex;gap:16px;font-size:12px;color:var(--pmute);margin-right:56px}
+.mat .stats b{font:400 16px "Alfa Slab One",Georgia,serif;color:var(--ink);margin-right:4px}
 .mat .row{margin-top:6px;font-size:13px}
-.id{font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;color:#fff;white-space:nowrap}
+.meter{flex:1;height:7px;min-width:50px;background:#e3ded0;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.2)}
+.meter i{display:block;height:100%;background:var(--rim2);border-radius:4px}
+.meter.full i{background:#c62f3b}
+.perk{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--gold);white-space:nowrap}
+.id{font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;color:#fff;white-space:nowrap}
+
+/* desktop layout */
+.desk{flex:1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(360px,1fr);gap:16px;min-height:0}
+.desk>.boardbox{min-height:0}
+.side{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:16px;padding:4px 8px 12px 4px}
+.side>*{flex-shrink:0}
+.side details summary{color:var(--cream)}
 .log{font-size:12px;color:var(--mute);margin:6px 0 0;padding-left:16px}
 details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;align-items:center}
-.note{font-size:13px;color:var(--mute)}
-.err{color:#c62f3b;font-weight:800;margin:0}
+
+/* pop-ups, menu drawer, toast */
+.overlay{position:absolute;inset:0;z-index:3;display:flex;padding:14px;overflow:auto;background:rgba(8,14,20,.55);backdrop-filter:blur(2px);border-radius:18px}
+.overlay .card{width:min(560px,100%);margin:auto}
+.drawer{position:fixed;inset:0;z-index:8;display:flex;justify-content:flex-end;background:rgba(8,14,20,.5)}
+.drawer>div{width:min(460px,94vw);height:100%;overflow:auto;background:var(--paper);padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:-10px 0 30px rgba(0,0,0,.45)}
+.drawer>div>.row:first-child{margin:0 -16px;padding:10px 16px;background:linear-gradient(#174a57,var(--rim))}
+.drawer>div>.row:first-child h2{color:var(--paper)}
+.drawer h2{color:var(--ink)}
+.ttab{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--ink)}
+.ttab th{text-align:left;font-size:12px;color:var(--pmute);padding:7px 8px;border-bottom:2px solid var(--ink)}
+.ttab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.ttab td.n{text-align:right;font:400 15px "Alfa Slab One",Georgia,serif;white-space:nowrap}
+.ttab .pd{display:block;color:var(--pmute);font-size:12px}
+.toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:#c62f3b;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;box-shadow:0 3px 0 #7d1820,0 10px 20px rgba(0,0,0,.4)}
+
 /* portrait phones: ask to rotate */
 .rotate{display:none}
 @media(orientation:portrait) and (max-width:900px){
@@ -146,6 +186,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 }
 .rotate svg{width:90px;height:90px}
 @media(prefers-reduced-motion:no-preference){.pawn.new{animation:drop .3s cubic-bezier(.3,1.6,.6,1)}@keyframes drop{from{transform:translateY(-14px);opacity:0}}.slot.legal .ring{animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-18}}.rotate svg{animation:tilt 2s ease-in-out infinite}@keyframes tilt{50%{transform:rotate(-90deg)}}}
+@media(prefers-reduced-motion:reduce){.btn,.opt,.vcard{transition:none}}
 </style></head><body>
 <div id="app"></div>
 <div class="rotate" role="dialog" aria-label="Rotate your phone"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="51" r="2.5" fill="#fff"/></svg><p class="slab" style="font-size:22px;margin:0">Turn your phone sideways</p><p style="margin:0;opacity:.85">Mandate is laid out for landscape.</p><button class="btn" id="anyway">Play upright anyway</button></div>
@@ -319,14 +360,23 @@ function act(a){try{const n=apply(S,a);hist.push(S);if(hist.length>120)hist.shif
 const app=document.getElementById("app");
 document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
 
+function islandSVG(){
+  const pins=[[5,0],[9,0],[14,1],[33,1],[38,2],[52,2],[61,1],[66,2],[78,1],[84,0],[95,2],[101,1],[44,0],[23,2]];
+  return `<svg viewBox="${minX} ${minY} ${maxX-minX} ${maxY-minY}" aria-hidden="true">
+  <path d="${coast.map(seg).join("")}" stroke="#f4efe2" stroke-width="16" stroke-linecap="round"/>
+  ${CELLS.map(c=>`<polygon points="${hexPts(c,HX)}" fill="${ZONES[c.z][2]}" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/><circle cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="rgba(23,32,43,.14)"/>`).join("")}
+  <path d="${coast.map(seg).join("")}" stroke="#0f3b47" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="${borders.map(seg).join("")}" stroke="#17202b" stroke-width="5" stroke-linecap="round" fill="none"/>
+  ${pins.map(([i,k])=>pawn(CELLS[i].x,CELLS[i].y+2,COLORS[k][0])).join("")}</svg>`;
+}
 function setupView(){
   document.body.classList.remove("play");
-  app.innerHTML=`<div class="intro"><h1>Mandate</h1>
+  app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
   <p class="sub">Win the territories of Veridia. Answer dilemmas to earn tokens, buy voter cards with them, and place your voters to take each territory by majority. Draft build: one device.</p>
   <div class="panel"><h2>New game</h2>
   <label for="n">Players</label><select id="n">${[2,3,4].map(n=>`<option ${n===3?"selected":""}>${n}</option>`).join("")}</select>
   <div id="names"></div><div class="row" style="margin-top:14px"><button class="btn main" id="go">Start campaign</button></div>
-  <p class="note">Best played with your phone sideways. Everyone plays on this device for now.</p></div></div>`;
+  <p class="note">Best played with your phone sideways. Everyone plays on this device for now.</p></div></div><div class="preview">${islandSVG()}</div></div>`;
   const nm=document.getElementById("names"),n=document.getElementById("n");
   const fill=()=>{nm.innerHTML=Array.from({length:+n.value},(_,i)=>`<label for="p${i}">${pawnIcon(COLORS[i][0])} ${COLORS[i][1]}</label><input id="p${i}" maxlength="16" value="${["Asha","Ben","Chen","Dara"][i]}">`).join("")};
   n.onchange=fill;fill();
@@ -384,7 +434,7 @@ function overlayHTML(me){
   if(S.phase==="answer"){
     const c=CARDS[S.card];
     return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}${esc(me.name)}'s turn</div><p class="q">${esc(c[0])}</p>
-    ${[1,2].map(k=>`<button class="btn opt" data-opt="${k-1}"><b>${esc(c[k][0])}</b></button>`).join("")}</div>`;
+    ${[1,2].map(k=>`<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span>${esc(c[k][0])}</span></button>`).join("")}</div>`;
   }
   if(S.phase==="discard"){
     const c=tradeCost(S,S.turn);
@@ -395,10 +445,10 @@ function overlayHTML(me){
   return "";
 }
 
+const vcardHTML=(vc,i,ok,me,pw)=>vc?`<button class="vcard" data-buy="${i}" ${ok?"":"disabled"} aria-label="Buy ${vc.n} voter${vc.n>1?"s":""} for ${esc(Object.entries(costOf(vc.cost)).map(([k,n])=>n+" "+RES[k][0]).join(", "))}"><span class="ix">${vc.n}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw)).join("")}</span><span class="lbl">${vc.n} voter${vc.n>1?"s":""}</span><span class="price">${[...vc.cost].map(tokenSVG).join("")}</span></button>`:`<div></div>`;
 function marketScreen(me){
   return `<div class="mscreen">${S.reveal?`<div class="reveal">${revealHTML()}</div>`:""}
-   <div class="big">${S.market.map((vc,i)=>vc?`<button class="vcard" data-buy="${i}" ${affordable(me.res,vc.cost)?"":"disabled"} aria-label="Buy ${vc.n} voter${vc.n>1?"s":""} for ${esc(Object.entries(costOf(vc.cost)).map(([k,n])=>n+" "+RES[k][0]).join(", "))}">
-     <span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,36)).join("")}</span><span class="n">${vc.n} voter${vc.n>1?"s":""}</span><span class="cost">${[...vc.cost].map(tokenSVG).join("")}</span><span class="buy">${affordable(me.res,vc.cost)?"Buy":"Can't afford"}</span></button>`:`<div></div>`).join("")}</div>
+   <div class="big">${S.market.map((vc,i)=>vcardHTML(vc,i,vc&&affordable(me.res,vc.cost),me,40)).join("")}</div>
    <div class="foot"><span class="note">Pay the exact tokens shown.${me.reserve?` ${me.reserve} in reserve.`:""}</span>${refreshBtn()}${has(S,S.turn,"B")&&total(me.res)>=2?`<button class="btn" id="tradeopen">Trade 2 for 1</button>`:""}
      <button class="btn main" id="tomap">${me.reserve?`Place ${me.reserve} voter${me.reserve>1?"s":""} →`:"Go to the map →"}</button><button class="btn" id="end">End turn</button></div></div>`;
 }
@@ -415,12 +465,14 @@ function gmLine(){
 
 function matsHTML(){
   const sc=scores(S);
-  return S.players.map((p,i)=>`<div class="mat ${i===S.turn&&!S.over?"cur":""}" style="--p:${p.color==="#f2f2ec"?"#9aa0a8":p.color}">
-    <div class="top"><span class="nm">${pawnIcon(p.color)}${esc(p.name)}</span><span class="sc">${sc[i]} <small>pts</small></span></div>
-    <div class="sub">${S.cells.filter(v=>v===i).length} on the map · ${p.reserve} in reserve</div>
-    <div class="row">${Object.keys(RES).map(k=>tok(k,p.res[k],false)).join("")}<span class="note" style="margin-left:auto">${total(p.res)} of ${limitOf(S,i)} tokens</span></div>
+  return S.players.map((p,i)=>{const lim=limitOf(S,i),t=total(p.res),pt=p.color==="#f2f2ec"?"#17202b":"#fff";
+   return `<div class="mat ${i===S.turn&&!S.over?"cur":""}" style="--p:${p.color};--pt:${pt}">
+    <div class="mh">${pawnIcon(p.color,20)}<span>${esc(p.name)}</span>${i===S.turn&&!S.over?'<span class="turn">Playing</span>':""}<span class="medal" aria-label="${sc[i]} points">${sc[i]}<small>pts</small></span></div>
+    <div class="mb"><div class="stats"><span><b>${S.cells.filter(v=>v===i).length}</b>on the map</span><span><b>${p.reserve}</b>in reserve</span></div>
+    <div class="row">${Object.keys(RES).map(k=>tok(k,p.res[k],false)).join("")}</div>
+    <div class="row"><span class="meter ${t>lim?"full":""}"><i style="width:${Math.min(100,t/lim*100)}%"></i></span><span class="note">${t} of ${lim} tokens</span></div>
     ${Object.keys(PERKS).some(z=>S.won[z]===i)?`<div class="row">${Object.keys(PERKS).filter(z=>S.won[z]===i).map(z=>`<span class="perk" title="${PERKS[z][1]}">${PERKS[z][0]}</span>`).join("")}</div>`:""}
-    ${Object.values(p.ideo).some(v=>v)?`<div class="row">${Object.entries(IDEO).filter(([k])=>p.ideo[k]).map(([k,[n,col]])=>`<span class="id" style="background:${col}">${n} ${p.ideo[k]}</span>`).join("")}</div>`:""}</div>`).join("");
+    ${Object.values(p.ideo).some(v=>v)?`<div class="row">${Object.entries(IDEO).filter(([k])=>p.ideo[k]).map(([k,[n,col]])=>`<span class="id" style="background:${col}">${n} ${p.ideo[k]}</span>`).join("")}</div>`:""}</div></div>`}).join("");
 }
 const zoneStatus=z=>{const w=S.won[z];return z in S.won?(w>=0?`won by ${esc(S.players[w].name)}`:"deadlocked"):`${ZI[z].filter(i=>S.cells[i]===null).length} of ${ZI[z].length} open`};
 const zoneTip=z=>`<b>${ZONES[z][0]}</b> <span class="m">· ${ZONES[z][1]} points</span><br><span class="m">${ZI[z].length} slots, so ${ZONES[z][1]} voters is a majority · ${zoneStatus(z)}</span><br><b style="font-size:13px">${PERKS[z][0]}:</b> ${PERKS[z][1]}`;
@@ -442,11 +494,10 @@ function drawerHTML(){
 function deskHTML(me){
   const actCard=()=>{
     const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":me.reserve>0?`Click a glowing slot to place a voter. <b>${me.reserve}</b> left.`:"Buy voter cards below, then place them.";
-    return `<div class="card"><h3 class="ch">Your move</h3>${revealHTML()}<p>${hint}</p>${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}<p>${hint}</p>${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}
     <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn main" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
   const live=S.phase==="act";
-  const market=S.over?"":`<div><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vc?`<button class="vcard" data-buy="${i}" ${live&&affordable(me.res,vc.cost)?"":"disabled"} aria-label="Buy ${vc.n} voter${vc.n>1?"s":""} for ${esc(Object.entries(costOf(vc.cost)).map(([k,n])=>n+" "+RES[k][0]).join(", "))}">
-    <span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,24)).join("")}</span><span class="n">${vc.n} voter${vc.n>1?"s":""}</span><span class="cost">${[...vc.cost].map(tokenSVG).join("")}</span></button>`:`<div></div>`).join("")}</div>
+  const market=S.over?"":`<div><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&vc&&affordable(me.res,vc.cost),me,24)).join("")}</div>
     <p class="note" style="margin:6px 0 0">${live?"Pay the exact tokens shown.":"Answer the dilemma first."}</p></div>`;
   return `<div class="desk"><div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(deskLegal(me))}</div>
    <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}${matsHTML()}
@@ -471,7 +522,7 @@ function render(){
     main=deskHTML(me);
   }else if(S.phase==="act"&&view==="market"){
     bar=`<span class="who">${pawnIcon(me.color,22)}Buy voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Menu</button>`;
-    main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="row" style="justify-content:space-between"><div class="who2">Trade port</div><button class="btn" id="tradex">Close</button></div><p>Give 2 tokens, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
+    main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Trade port<button class="btn" id="tradex">Close</button></div><p>Give 2 tokens, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
     bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)} <small>${me.reserve} to place</small></span>${purse(me)}
       ${gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><button class="btn" id="gmx">Cancel</button>`:`<button class="btn" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}" aria-describedby="gmw">Gerrymander</button><span id="gmw" hidden>${esc(gmLine())}</span>`}

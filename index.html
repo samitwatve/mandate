@@ -36,6 +36,7 @@ body.play{height:100dvh;overflow:hidden}
 .tb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .who{font:400 17px/1.1 "Alfa Slab One",Georgia,serif;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .who small{font:600 12px Archivo,sans-serif;color:var(--mute)}
+.tb #menu{margin-left:auto}
 .purse{display:flex;gap:6px;align-items:center;margin-right:auto;padding:4px 10px;border-radius:99px;background:var(--mat);border:1px solid var(--line);font-size:14px}
 .main{position:relative;min-height:0;display:flex}
 .main>.boardbox{flex:1}
@@ -72,6 +73,12 @@ body.play{height:100dvh;overflow:hidden}
 .perk{font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:#17202b;color:#fff;white-space:nowrap}
 .trade{margin-top:8px}.trade summary{min-height:40px;font-size:14px}
 .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.mhead h3{margin:0}
+.tip{position:absolute;z-index:4;width:max-content;max-width:250px;background:#fffdf8;color:#17202b;border:2px solid #17202b;border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.4;box-shadow:0 6px 16px rgba(0,0,0,.3);pointer-events:none}
+.tip b{font-size:14px}.tip .m{color:#4f5a67}
+.ttab{width:100%;border-collapse:collapse;font-size:13px;background:var(--mat);border-radius:10px;overflow:hidden}
+.ttab th{text-align:left;font-size:12px;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line)}
+.ttab td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.ttab td.n{text-align:right;font-weight:800;white-space:nowrap}
+.ttab .pd{display:block;color:var(--mute);font-size:12px}
 .toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:#c62f3b;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 @media(max-width:620px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .boardbox{position:relative;flex:1;min-height:0;border:6px solid var(--rim);border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.35);background:#7fb3c9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath d='M0 12q9-6 18 0t18 0' fill='none' stroke='%23a9d0df' stroke-width='2'/%3E%3C/svg%3E")}
@@ -160,6 +167,8 @@ const gerryMax=(st,p)=>has(st,p,"E")?2:1;
 const CELLS=[];MAP.forEach((row,r)=>[...row].forEach((z,c)=>{if(z!==".")CELLS.push({r,c,z,x:HX*Math.sqrt(3)*(c+.5*(r&1)),y:HX*1.5*r})}));
 const CELLZ=CELLS.map(c=>c.z);
 const ZI={};CELLZ.forEach((z,i)=>(ZI[z]=ZI[z]||[]).push(i));
+/* a territory is worth its majority: more than half its slots (25 slots -> 13 points) */
+Object.keys(ZONES).forEach(z=>ZONES[z][1]=Math.floor(ZI[z].length/2)+1);
 const at=(r,c)=>CELLS.findIndex(o=>o.r===r&&o.c===c);
 const NB=CELLS.map(({r,c})=>{const d=r&1?[[1,0],[-1,0],[1,-1],[0,-1],[1,1],[0,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]];return d.map(([dc,dr])=>at(r+dr,c+dc)).filter(i=>i>=0)});
 const CARDS=[
@@ -333,7 +342,7 @@ function boardSVG(legal){
     const label=`${ZONES[c.z][0]} slot${o!==null?", "+S.players[o].name+"'s voter":L?", open, tap to place":", empty"}`;
     return `<g class="slot ${L?"legal":""} ${gm===i?"sel":""}" data-i="${i}" ${L?`tabindex="0" role="button"`:""} aria-label="${esc(label)}"><polygon points="${hexPts(c,HX)}" fill="transparent"/><circle cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="rgba(23,32,43,.16)"/><circle class="ring" cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${o!==null?pawn(c.x,c.y+2,S.players[o].color,prevCells&&prevCells[i]!==o):""}</g>`}).join("");
   const labels=Object.entries(BADGE).map(([z,i])=>{const c=CELLS[i],n=ZI[z].length,w=S.won[z];
-    const sub=z in S.won?(w>=0?`${ZONES[z][1]} pts · won by ${esc(S.players[w].name)}`:`${ZONES[z][1]} pts · deadlocked`):`${ZONES[z][1]} pts · majority ${Math.floor(n/2)+1}`;
+    const sub=z in S.won?(w>=0?`${ZONES[z][1]} pts · ${esc(S.players[w].name)}`:"deadlocked"):`${ZONES[z][1]} pts`;
     return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="translate(${c.x} ${c.y})" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text></g>`}).join("");
   const v=vb||FULL;
   return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
@@ -352,7 +361,7 @@ function boardSVG(legal){
   </svg>`;
 }
 
-const RULES=`On your turn, answer the dilemma. You won't know what an answer pays until you choose: each gives three tokens and a point toward one ideology, plus a donation of one random token. Next, buy voter cards from the market by paying exactly the tokens shown (1 voter for 2 tokens, 2 for 3, 3 for 4); bought voters wait in your reserve. Then place them on the map. Your first voter can go anywhere; after that, new voters must touch one of yours unless you're boxed in. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, or into it from a neighbouring territory. Neither territory may already be decided. When a territory fills, whoever has the most voters there wins the points on its badge and its perk for the rest of the game; a tie means nobody does. Perks: ${Object.values(PERKS).map(([n,d])=>n+" ("+d.charAt(0).toLowerCase()+d.slice(1)+")").join("; ")}. Keep at most ${HAND} tokens at the end of your turn (13 with Salt stores): for each token over, discard it or trade 3 to the bank for 1 of your choice (2 for 1 with Trade port). There is no trading between players. When the map is full, the most points wins.`;
+const RULES=`On your turn, answer the dilemma. You won't know what an answer pays until you choose: each gives three tokens and a point toward one ideology, plus a donation of one random token. Next, buy voter cards from the market by paying exactly the tokens shown (1 voter for 2 tokens, 2 for 3, 3 for 4); bought voters wait in your reserve. Then place them on the map. Your first voter can go anywhere; after that, new voters must touch one of yours unless you're boxed in. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, or into it from a neighbouring territory. Neither territory may already be decided. When a territory fills, whoever has the most voters there scores its majority size as points and takes its perk for the rest of the game; a tie means nobody does. Perks: ${Object.values(PERKS).map(([n,d])=>n+" ("+d.charAt(0).toLowerCase()+d.slice(1)+")").join("; ")}. Keep at most ${HAND} tokens at the end of your turn (13 with Salt stores): for each token over, discard it or trade 3 to the bank for 1 of your choice (2 for 1 with Trade port). There is no trading between players. When the map is full, the most points wins.`;
 const purse=me=>`<span class="purse" aria-label="Your tokens">${Object.keys(RES).map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
 const plus=o=>Object.entries(o).map(([k,n])=>`<span class="tok" title="${RES[k][0]}">+${n}${tokenSVG(k)}</span>`).join("");
 const revealHTML=()=>S.reveal?`<div class="rv"><span class="pill" style="background:${IDEO[S.reveal.ideo][1]}">${IDEO[S.reveal.ideo][0]}</span> answer: ${plus(parseRes(S.reveal.res))}<span>and a donation</span>${plus({[S.reveal.don]:1})}</div>`:"";
@@ -413,17 +422,20 @@ function matsHTML(){
     ${Object.keys(PERKS).some(z=>S.won[z]===i)?`<div class="row">${Object.keys(PERKS).filter(z=>S.won[z]===i).map(z=>`<span class="perk" title="${PERKS[z][1]}">${PERKS[z][0]}</span>`).join("")}</div>`:""}
     ${Object.values(p.ideo).some(v=>v)?`<div class="row">${Object.entries(IDEO).filter(([k])=>p.ideo[k]).map(([k,[n,col]])=>`<span class="id" style="background:${col}">${n} ${p.ideo[k]}</span>`).join("")}</div>`:""}</div>`).join("");
 }
+const zoneStatus=z=>{const w=S.won[z];return z in S.won?(w>=0?`won by ${esc(S.players[w].name)}`:"deadlocked"):`${ZI[z].filter(i=>S.cells[i]===null).length} of ${ZI[z].length} open`};
+const zoneTip=z=>`<b>${ZONES[z][0]}</b> <span class="m">· ${ZONES[z][1]} points</span><br><span class="m">${ZI[z].length} slots, so ${ZONES[z][1]} voters is a majority · ${zoneStatus(z)}</span><br><b style="font-size:13px">${PERKS[z][0]}:</b> ${PERKS[z][1]}`;
+const SCORING=`Each territory is worth its majority: the number of voters that is more than half its slots. Ironvale has 25 slots, so it is worth 13 points. When a territory fills up, whoever has the most voters there scores its points and takes its perk; a tie means nobody does. When the whole map is full, the player with the most points wins.`;
+const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;
+const helpHTML=()=>`<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
 const legendHTML=()=>`<div class="legend">${Object.entries(ZONES).map(([z,v])=>{const w=S.won[z];return `<span class="lg"><span class="sw" style="background:${v[2]}"></span><b>${v[0]}</b> · ${v[1]} pts · <span class="st">${z in S.won?(w>=0?`</span><span class="dot" style="background:${S.players[w].color}"></span><span class="st">won by ${esc(S.players[w].name)}`:"deadlocked"):ZI[z].filter(i=>S.cells[i]===null).length+" left"}</span><span class="pk"><b>${PERKS[z][0]}:</b> ${PERKS[z][1]}</span></span>`}).join("")}</div>`;
 const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return `<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
 function drawerHTML(){
-  return `<div class="drawer" id="dr"><div role="dialog" aria-label="Players and menu">
-   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Players</h2><button class="btn" id="drx">Close</button></div>
-   ${matsHTML()}
-   <h2 style="margin:6px 0 0">Territories</h2>
-   ${legendHTML()}
-   <h2 style="margin:6px 0 0">Log</h2><ol class="log" style="margin:0">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol>
-   <details><summary>Rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>
-   ${menuHTML()}
+  const wide=WIDE.matches;
+  return `<div class="drawer" id="dr"><div role="dialog" aria-label="${wide?"Help":"Menu"}">
+   <div class="row" style="justify-content:space-between"><h2 style="margin:0">${wide?"Help":"Players"}</h2><button class="btn" id="drx">Close</button></div>
+   ${wide?"":matsHTML()}
+   ${helpHTML()}
+   ${wide?"":`<h2 style="margin:6px 0 0">Log</h2><ol class="log" style="margin:0">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol>${menuHTML()}`}
   </div></div>`;
 }
 
@@ -436,9 +448,9 @@ function deskHTML(me){
   const market=S.over?"":`<div><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vc?`<button class="vcard" data-buy="${i}" ${live&&affordable(me.res,vc.cost)?"":"disabled"} aria-label="Buy ${vc.n} voter${vc.n>1?"s":""} for ${esc(Object.entries(costOf(vc.cost)).map(([k,n])=>n+" "+RES[k][0]).join(", "))}">
     <span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,24)).join("")}</span><span class="n">${vc.n} voter${vc.n>1?"s":""}</span><span class="cost">${[...vc.cost].map(tokenSVG).join("")}</span></button>`:`<div></div>`).join("")}</div>
     <p class="note" style="margin:6px 0 0">${live?"Pay the exact tokens shown.":"Answer the dilemma first."}</p></div>`;
-  return `<div class="desk"><div class="boardbox" id="bb"><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(deskLegal(me))}</div>
-   <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}${matsHTML()}${legendHTML()}
-   <details><summary>Log and rules</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol><p class="note">${RULES}</p></details>${menuHTML()}</div></div>`;
+  return `<div class="desk"><div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(deskLegal(me))}</div>
+   <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}${matsHTML()}
+   <details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div>`;
 }
 const deskLegal=me=>new Set(S.phase!=="act"?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):me.reserve>0?legalCells(S,S.turn):[]);
 const WIDE=matchMedia("(min-width:1100px) and (min-height:620px)");
@@ -452,21 +464,21 @@ function render(){
   const wide=WIDE.matches;
   const onMap=S.phase==="act"&&view==="map";
   const legal=new Set(!onMap?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):me.reserve>0?legalCells(S,S.turn):[]);
-  const board=`<div class="boardbox" id="bb"><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legal)}</div>`;
+  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legal)}</div>`;
   let bar="",main="";
   if(wide){
-    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span>${S.over?'<span style="margin-right:auto"></span>':purse(me)}`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span>${S.over?'<span style="margin-right:auto"></span>':purse(me)}<button class="btn" id="menu">Help</button>`;
     main=deskHTML(me);
   }else if(S.phase==="act"&&view==="market"){
-    bar=`<span class="who">${pawnIcon(me.color,22)}Buy voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Players</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}Buy voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Menu</button>`;
     main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="row" style="justify-content:space-between"><div class="who2">Trade port</div><button class="btn" id="tradex">Close</button></div><p>Give 2 tokens, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
     bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)} <small>${me.reserve} to place</small></span>${purse(me)}
       ${gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><button class="btn" id="gmx">Cancel</button>`:`<button class="btn" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}" aria-describedby="gmw">Gerrymander</button><span id="gmw" hidden>${esc(gmLine())}</span>`}
-      <button class="btn main" id="end">End turn</button><button class="btn" id="menu">Players</button>`;
+      <button class="btn main" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
     main=board;
   }else{
-    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span><span style="margin-right:auto"></span><button class="btn" id="menu">Players</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span><span style="margin-right:auto"></span><button class="btn" id="menu">Menu</button>`;
     main=board+(hideOv?"":`<div class="overlay">${overlayHTML(me)}</div>`);
   }
   app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main">${main}</div></div>${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}`;
@@ -486,7 +498,7 @@ function render(){
   on("tradeopen",()=>{tradeOv=true;give=[];get=null;render()});on("tradex",()=>{tradeOv=false;give=[];get=null;render()});on("refresh",()=>act({type:"refresh"}));
   const td=document.getElementById("tdet");if(td)td.ontoggle=()=>{tradeOpen=td.open};on("clear",()=>{give=[];get=null;render()});
   on("zin",()=>zoom(.7));on("zout",()=>zoom(1/.7));
-  panInit();fitLabels();prevCells=S.cells.slice();on("new",()=>{S=null;hideOv=false;save();render()});
+  panInit();fitLabels();tipInit();prevCells=S.cells.slice();on("new",()=>{S=null;hideOv=false;save();render()});
   on("reset",()=>{S=null;hist=[];drawer=false;hideOv=false;save();render()});
   on("undo",()=>{S=hist.pop();err="";gm=null;give=[];get=null;drawer=false;save();render()});
   on("fs",()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else goFull();setTimeout(render,300)});
@@ -495,6 +507,14 @@ function render(){
 function clampVB(v){const w=Math.min(FULL.w,Math.max(FULL.w*.25,v.w)),h=w*FULL.h/FULL.w;return{w,h,x:Math.min(FULL.x+FULL.w-w,Math.max(FULL.x,v.x)),y:Math.min(FULL.y+FULL.h-h,Math.max(FULL.y,v.y))}}
 function zoom(f){const v=vb||FULL,cx=v.x+v.w/2,cy=v.y+v.h/2,w=v.w*f,h=v.h*f;vb=clampVB({x:cx-w/2,y:cy-h/2,w,h});if(vb.w>=FULL.w-.5)vb=null;setVB()}
 function setVB(){const svg=document.querySelector("#bb svg");if(svg){const v=vb||FULL;svg.setAttribute("viewBox",`${v.x} ${v.y} ${v.w} ${v.h}`)}fitLabels()}
+function tipInit(){const bb=document.getElementById("bb"),svg=bb&&bb.querySelector("svg"),tip=document.getElementById("tip");if(!svg||!tip)return;
+  const show=(g,x,y)=>{const r=bb.getBoundingClientRect();tip.innerHTML=zoneTip(CELLZ[+g.dataset.i]);tip.hidden=false;
+    const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(Math.max(6,x-r.left+14),r.width-w-6)+"px";tip.style.top=Math.min(Math.max(6,y-r.top+14),r.height-h-6)+"px"};
+  const hide=()=>{tip.hidden=true};
+  svg.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const g=e.target.closest(".slot");g?show(g,e.clientX,e.clientY):hide()});
+  svg.addEventListener("pointerleave",hide);
+  svg.addEventListener("click",e=>{const g=e.target.closest(".slot");if(dragged)return;if(!g||g.classList.contains("legal")){hide();return}show(g,e.clientX,e.clientY)});
+}
 function fitLabels(){const svg=document.querySelector("#bb svg");if(!svg||!svg.clientWidth)return;const v=vb||FULL,k=Math.min(svg.clientWidth/v.w,svg.clientHeight/v.h),sc=Math.max(1,0.72/k);
   svg.querySelectorAll(".tlab").forEach(g=>g.setAttribute("transform",`translate(${g.dataset.x} ${g.dataset.y}) scale(${sc.toFixed(2)})`))}
 addEventListener("resize",()=>fitLabels());

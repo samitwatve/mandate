@@ -55,6 +55,12 @@ body.play{height:100dvh;overflow:hidden}
 .gmline{font-size:13px;color:var(--mute);max-width:46ch}
 .drawer{position:fixed;inset:0;z-index:8;display:flex;justify-content:flex-end;background:rgba(8,18,28,.45)}
 .drawer>div{width:min(440px,92vw);height:100%;overflow:auto;background:var(--table);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:-10px 0 30px rgba(0,0,0,.3)}
+.desk{flex:1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(360px,1fr);gap:14px;min-height:0}
+.desk>.boardbox{min-height:0}
+.side{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:2px 6px 10px 2px}
+.side .card{outline-offset:-9px}
+.side .vcard{background:#fffdf8;padding:10px 4px}.side .vcard .pw{height:30px}.side .vcard .pw svg{width:24px;height:28px}.side .vcard .cost svg{width:20px;height:20px}.side .vcard .n{font-size:13px}
+.side h3{margin:0 0 6px;font:400 15px/1.1 "Alfa Slab One",Georgia,serif}
 .toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:#c62f3b;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 @media(max-width:620px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .boardbox{position:relative;flex:1;min-height:0;border:6px solid var(--rim);border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.35);background:#7fb3c9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath d='M0 12q9-6 18 0t18 0' fill='none' stroke='%23a9d0df' stroke-width='2'/%3E%3C/svg%3E")}
@@ -361,32 +367,59 @@ function gmLine(){
   return canGerry(S,S.turn)?`Majority in ${mz.filter(z=>!(z in S.won)).map(z=>ZONES[z][0]).join(" and ")}: you can gerrymander once.`:"No voter can cross your majority borders right now.";
 }
 
-function drawerHTML(){
-  const sc=scores(S),fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;
-  return `<div class="drawer" id="dr"><div role="dialog" aria-label="Players and menu">
-   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Players</h2><button class="btn" id="drx">Close</button></div>
-   ${S.players.map((p,i)=>`<div class="mat ${i===S.turn&&!S.over?"cur":""}" style="--p:${p.color==="#f2f2ec"?"#9aa0a8":p.color}">
+function matsHTML(){
+  const sc=scores(S);
+  return S.players.map((p,i)=>`<div class="mat ${i===S.turn&&!S.over?"cur":""}" style="--p:${p.color==="#f2f2ec"?"#9aa0a8":p.color}">
     <div class="top"><span class="nm">${pawnIcon(p.color)}${esc(p.name)}</span><span class="sc">${sc[i]} <small>pts · ${S.cells.filter(v=>v===i).length} placed · ${p.reserve} in reserve</small></span></div>
     <div class="row">${Object.keys(RES).map(k=>tok(k,p.res[k],false)).join("")}<span class="note" style="margin-left:auto">${total(p.res)}/${HAND}</span></div>
-    <div class="row">${Object.entries(IDEO).map(([k,[n,col]])=>`<span class="id" style="background:${col}">${n} ${p.ideo[k]}</span>`).join("")}</div></div>`).join("")}
+    <div class="row">${Object.entries(IDEO).map(([k,[n,col]])=>`<span class="id" style="background:${col}">${n} ${p.ideo[k]}</span>`).join("")}</div></div>`).join("");
+}
+const legendHTML=()=>`<div class="legend">${Object.entries(ZONES).map(([z,v])=>`<span class="lg"><span class="sw" style="background:${v[2]}"></span><b>${v[0]}</b> ${v[1]} pts <span class="st">${z in S.won?(S.won[z]>=0?esc(S.players[S.won[z]].name):"deadlocked"):ZI[z].filter(i=>S.cells[i]===null).length+" open"}</span></span>`).join("")}</div>`;
+const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return `<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
+function drawerHTML(){
+  return `<div class="drawer" id="dr"><div role="dialog" aria-label="Players and menu">
+   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Players</h2><button class="btn" id="drx">Close</button></div>
+   ${matsHTML()}
    <h2 style="margin:6px 0 0">Territories</h2>
-   <div class="legend">${Object.entries(ZONES).map(([z,v])=>`<span class="lg"><span class="sw" style="background:${v[2]}"></span><b>${v[0]}</b> ${v[1]} pts <span class="st">${z in S.won?(S.won[z]>=0?esc(S.players[S.won[z]].name):"deadlocked"):ZI[z].filter(i=>S.cells[i]===null).length+" open"}</span></span>`).join("")}</div>
+   ${legendHTML()}
    <h2 style="margin:6px 0 0">Log</h2><ol class="log" style="margin:0">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol>
    <details><summary>Rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>
-   <div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>
+   ${menuHTML()}
   </div></div>`;
 }
+
+function deskHTML(me){
+  const actCard=()=>{
+    const rv=S.reveal?`<p>That was a <span class="pill" style="background:${IDEO[S.reveal.ideo][1]}">${IDEO[S.reveal.ideo][0]}</span> answer. You gained ${tokens(parseRes(S.reveal.res))}, plus a donation of ${tok(S.reveal.don,1)}.</p>`:"";
+    const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> now click the empty slot it moves to.":me.reserve>0?`You have <b>${me.reserve}</b> voter${me.reserve>1?"s":""} in reserve. Click a glowing slot to place one.`:"Buy voter cards below, then place them on the map. Unplaced voters stay in your reserve.";
+    return `<div class="card"><span class="kind">Campaign · ${esc(me.name)}</span>${rv}<p>${hint}</p>${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}
+    <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn main" id="end">End turn</button></div></div>`};
+  const live=S.phase==="act";
+  const market=S.over?"":`<div><h3>Voter market</h3><div class="vc">${S.market.map((vc,i)=>vc?`<button class="vcard" data-buy="${i}" ${live&&affordable(me.res,vc.cost)?"":"disabled"} aria-label="Buy ${vc.n} voter${vc.n>1?"s":""} for ${esc(Object.entries(costOf(vc.cost)).map(([k,n])=>n+" "+RES[k][0]).join(", "))}">
+    <span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,24)).join("")}</span><span class="n">${vc.n} voter${vc.n>1?"s":""}</span><span class="cost">${[...vc.cost].map(tokenSVG).join("")}</span></button>`:`<div></div>`).join("")}</div>
+    <p class="note" style="margin:6px 0 0">${live?"Pay exactly the tokens shown.":"Answer the dilemma to start buying."}</p></div>`;
+  return `<div class="desk"><div class="boardbox" id="bb"><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(deskLegal(me))}</div>
+   <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}${matsHTML()}${legendHTML()}
+   <details><summary>Log and rules</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol><p class="note">${RULES}</p></details>${menuHTML()}</div></div>`;
+}
+const deskLegal=me=>new Set(S.phase!=="act"?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):me.reserve>0?legalCells(S,S.turn):[]);
+const WIDE=matchMedia("(min-width:1100px) and (min-height:620px)");
+WIDE.addEventListener?.("change",()=>{drawer=false;if(S)render()});
 
 function render(){
   if(!S||S.v!==4)return S=null,setupView();
   document.body.classList.add("play");
   const me=S.players[S.turn];
   if(S.phase!=="act"){gm=null}
+  const wide=WIDE.matches;
   const onMap=S.phase==="act"&&view==="map";
   const legal=new Set(!onMap?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):me.reserve>0?legalCells(S,S.turn):[]);
   const board=`<div class="boardbox" id="bb"><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legal)}</div>`;
   let bar="",main="";
-  if(S.phase==="act"&&view==="market"){
+  if(wide){
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+" to play"} <small>round ${S.round}</small></span>${S.over?'<span style="margin-right:auto"></span>':purse(me)}`;
+    main=deskHTML(me);
+  }else if(S.phase==="act"&&view==="market"){
     bar=`<span class="who">${pawnIcon(me.color,22)}Voter market <small>${esc(me.name)} · round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Players</button>`;
     main=marketScreen(me);
   }else if(onMap){

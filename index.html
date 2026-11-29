@@ -156,6 +156,12 @@ body.play{height:100dvh;overflow:hidden}
 .perk{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--gold);white-space:nowrap}
 .id{font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;color:#fff;white-space:nowrap}
 
+/* focus: fade what you can't act on right now; hovering brings it back for reading */
+.dim{opacity:.32;filter:saturate(.25);transition:opacity .2s,filter .2s}
+.dim:hover,.dim:focus-within{opacity:.92;filter:none}
+.quiet{opacity:.62;transition:opacity .2s}
+.quiet:hover,.quiet:focus-within{opacity:1}
+.mats{display:flex;flex-direction:column;gap:16px}
 /* desktop layout */
 .desk{flex:1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(360px,1fr);gap:16px;min-height:0}
 .desk>.boardbox{min-height:0}
@@ -450,7 +456,7 @@ function marketScreen(me){
   return `<div class="mscreen">${S.reveal?`<div class="reveal">${revealHTML()}</div>`:""}
    <div class="big">${S.market.map((vc,i)=>vcardHTML(vc,i,vc&&affordable(me.res,vc.cost),me,40)).join("")}</div>
    <div class="foot"><span class="note">Pay the exact tokens shown.${me.reserve?` ${me.reserve} in reserve.`:""}</span>${refreshBtn()}${has(S,S.turn,"B")&&total(me.res)>=2?`<button class="btn" id="tradeopen">Trade 2 for 1</button>`:""}
-     <button class="btn main" id="tomap">${me.reserve?`Place ${me.reserve} voter${me.reserve>1?"s":""} →`:"Go to the map →"}</button><button class="btn" id="end">End turn</button></div></div>`;
+     <button class="btn ${me.reserve?"main":""}" id="tomap">${me.reserve?`Place ${me.reserve} voter${me.reserve>1?"s":""} →`:"Go to the map →"}</button><button class="btn ${!me.reserve&&!S.market.some(vc=>vc&&affordable(me.res,vc.cost))?"main":""}" id="end">End turn</button></div></div>`;
 }
 
 function gmLine(){
@@ -493,15 +499,19 @@ function drawerHTML(){
 
 function deskHTML(me){
   const actCard=()=>{
-    const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":me.reserve>0?`Click a glowing slot to place a voter. <b>${me.reserve}</b> left.`:"Buy voter cards below, then place them.";
+    const nothingLeft=me.reserve===0&&!S.market.some(vc=>vc&&affordable(me.res,vc.cost))&&!canGerry(S,S.turn);
+    const hint=gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":me.reserve>0?`Click a glowing slot to place a voter. <b>${me.reserve}</b> left.`:nothingLeft?"Nothing left to do this turn.":"Buy voter cards below, then place them.";
     return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}<p>${hint}</p>${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}
-    <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn main" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
+    <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
   const live=S.phase==="act";
-  const market=S.over?"":`<div><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&vc&&affordable(me.res,vc.cost),me,24)).join("")}</div>
+  const canBuy=live&&gm===null&&S.market.some(vc=>vc&&affordable(me.res,vc.cost));
+  const canRefresh=live&&gm===null&&has(S,S.turn,"G")&&!S.refreshed;
+  const boardLive=S.over||(live&&(gm!==null||me.reserve>0));
+  const market=S.over?"":`<div class="${canBuy||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3>${refreshBtn()}</div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&vc&&affordable(me.res,vc.cost),me,24)).join("")}</div>
     <p class="note" style="margin:6px 0 0">${live?"Pay the exact tokens shown.":"Answer the dilemma first."}</p></div>`;
-  return `<div class="desk"><div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(deskLegal(me))}</div>
-   <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}${matsHTML()}
-   <details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div>`;
+  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(deskLegal(me))}</div>
+   <div class="side">${S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
+   <div class="quiet"><details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div></div>`;
 }
 const deskLegal=me=>new Set(S.phase!=="act"?[]:gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):me.reserve>0?legalCells(S,S.turn):[]);
 const WIDE=matchMedia("(min-width:1100px) and (min-height:620px)");
@@ -525,8 +535,8 @@ function render(){
     main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Trade port<button class="btn" id="tradex">Close</button></div><p>Give 2 tokens, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
     bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)} <small>${me.reserve} to place</small></span>${purse(me)}
-      ${gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><button class="btn" id="gmx">Cancel</button>`:`<button class="btn" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}" aria-describedby="gmw">Gerrymander</button><span id="gmw" hidden>${esc(gmLine())}</span>`}
-      <button class="btn main" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
+      ${gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><button class="btn" id="gmx">Cancel</button>`:`<button class="btn ${!me.reserve&&S.market.some(vc=>vc&&affordable(me.res,vc.cost))?"main":""}" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}" aria-describedby="gmw">Gerrymander</button><span id="gmw" hidden>${esc(gmLine())}</span>`}
+      <button class="btn ${me.reserve||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
     main=board;
   }else{
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":esc(me.name)+"'s turn"} <small>Round ${S.round}</small></span><span style="margin-right:auto"></span><button class="btn" id="menu">Menu</button>`;

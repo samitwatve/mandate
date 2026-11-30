@@ -206,6 +206,9 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .iosnote{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#eef4f6;box-shadow:inset 0 0 0 1px #c9dbe1;font:500 13px/1.45 Archivo,sans-serif;color:var(--ink)}
 .gc{font:400 17px/1 "Alfa Slab One",Georgia,serif;letter-spacing:.06em;color:var(--rim)}
 .gcline{margin:12px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.gcline .gc{font-size:22px}
+.gbadge{font:800 11px Archivo,sans-serif;padding:2px 8px;border-radius:99px;background:#e6e1d4;color:var(--pmute);white-space:nowrap}
+.gbadge.mine{background:var(--gold);color:var(--ink)}.gbadge.lobby{background:#dbe8ec;color:var(--rim)}.gbadge.over{background:#ece7da}
+.donelist{margin-top:12px}.donelist summary{color:var(--pmute);font-size:14px}
 .nrow{margin-top:10px;align-items:center;gap:10px}
 .who2 .whosub{font:600 13px Archivo,sans-serif;color:#a9c3cc;margin-left:8px}
 .who2 #peek{min-height:36px;padding:4px 12px;font-size:13px}
@@ -611,10 +614,24 @@ async function api(path,body){
     const d=await r.json().catch(()=>({}));return{ok:r.ok,status:r.status,data:d}}
   catch(e){return{ok:false,status:0,data:{error:"Can't reach the game server. Check your connection and try again."}}}
 }
+/* what the games list shows: lobby, my turn, waiting, finished */
+function statusOf(v){return !v.started?"lobby":v.state&&v.state.over?"over":v.state&&v.you===v.state.turn?"mine":"waiting"}
+function noteStatus(id,v){const o=oload();if(!o.games[id])return;const st=statusOf(v);if(o.games[id].status!==st){o.games[id].status=st;osave(o)}}
+/* check every saved game once per visit to the start screen; drop games the server no longer has */
+let listChecked=false;
+async function refreshGames(){
+  if(listChecked)return;listChecked=true;const o=oload();let changed=false;
+  await Promise.all(Object.entries(o.games).map(async([id,g])=>{
+    const r=await api(`/games/${id}/view?token=${encodeURIComponent(g.token||"")}`);
+    if(r.status===404){delete o.games[id];changed=true;return}
+    if(r.ok&&r.data.you!==null){const st=statusOf(r.data);if(g.status!==st){g.status=st;changed=true}}
+  }));
+  if(changed){osave(o);if(!ON&&!S&&document.getElementById("host"))setupView()}
+}
 function setView(v){
   const before=ON.view&&ON.view.state?ON.view.state.turn:null;
   if(ON.view&&ON.view.state&&v.state){pushFeed(ON.view.state,v.state);announce(ON.view.state,v.state)}
-  ON.view=v;S=v.state;
+  ON.view=v;S=v.state;noteStatus(ON.id,v);
   if(S){if(S.turn!==before){peek=false;gm=null;give=[];get=null;view="market";placeBloc=null;hideOv=false;tradeOv=false}
     document.title=mine()&&!S.over?"● Your turn · Mandate":"Mandate"}
   render();
@@ -671,7 +688,7 @@ function notifyHTML(){
   return on?`<div class="row nrow"><span class="note">🔔 Notifications on for this game</span><button class="linkbtn" id="notifyoff">Turn off</button></div>`
     :`<div class="row nrow"><button class="btn" id="notifyon">🔔 Notify me when it's my turn</button></div>`;
 }
-function leaveOnline(){
+function leaveOnline(){listChecked=false;
   if(ON){clearTimeout(ON.timer);const ws=ON.ws;ON=null;try{ws&&ws.close()}catch(e){}}
   S=null;hist=[];document.title="Mandate";history.replaceState(null,"",location.pathname);setupView();
 }
@@ -693,8 +710,16 @@ function joinFromText(t){
   homeMsg="";const saved=(oload().games[id]||{}).token;
   if(k)return openGame(id,k[1]);if(saved)return openGame(id,saved);return joinView(id);
 }
+const BADGE_TXT={mine:"Your turn",waiting:"Waiting",lobby:"In lobby",over:"Finished"};
+function gamesList(o){
+  const all=Object.entries(o.games).sort((a,b)=>(b[1].status==="mine")-(a[1].status==="mine")||b[1].at-a[1].at);
+  const live=all.filter(([,g])=>g.status!=="over"),done=all.filter(([,g])=>g.status==="over");
+  const row=([id,g],over)=>`<div class="grow"><span><b>${g.host===g.name?"Your game":esc(g.host)+"'s game"}</b><span class="note"> as ${esc(g.name)}</span>${g.status?`<span class="gbadge ${g.status}">${BADGE_TXT[g.status]}</span>`:""}</span><span class="row" style="gap:6px"><button class="btn ${g.status==="mine"?"main":""}" data-resume="${esc(id)}">${over?"See result":g.status==="mine"?"Play":"Open"}</button>${over?`<button class="btn" data-forget="${esc(id)}" aria-label="Remove this game from the list">Remove</button>`:""}</span></div>`;
+  return (live.length?`<h3 class="gl">Your online games</h3>${live.map(e=>row(e,false)).join("")}`:"")
+    +(done.length?`<details class="donelist"><summary>Finished games (${done.length})</summary>${done.map(e=>row(e,true)).join("")}<div class="row" style="margin-top:8px"><button class="linkbtn" id="forgetall">Remove all finished games</button></div></details>`:"");
+}
 function onlinePanel(){
-  const o=oload(),list=Object.entries(o.games).sort((a,b)=>b[1].at-a[1].at).slice(0,6);
+  const o=oload();setTimeout(refreshGames,0);
   return `<div class="panel"><h2>Play online</h2>
   <p class="note" style="margin:10px 0 0">Each player uses their own phone or computer. Share one link; nobody needs an account. Play live or take turns whenever you like.</p>
   <label for="hn">Your name</label><input id="hn" maxlength="16" value="${esc(o.last||"")}" placeholder="Name shown to other players" autocomplete="nickname">
@@ -703,7 +728,7 @@ function onlinePanel(){
   <p class="note" style="margin:0 0 6px">Got an invite? Enter its game code, or paste the invite link.</p>
   <div class="row"><input id="jc" placeholder="Game code or link" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1 1 160px;text-transform:uppercase"><button class="btn main" id="jgo">Join</button></div>
   ${homeMsg?`<p class="err" style="margin-top:10px">${esc(homeMsg)}</p>`:""}
-  ${list.length?`<h3 class="gl">Your online games</h3>${list.map(([id,g])=>`<div class="grow"><span><b>${g.host===g.name?"Your game":esc(g.host)+"'s game"}</b><span class="note"> as ${esc(g.name)}</span></span><button class="btn" data-resume="${esc(id)}">Resume</button></div>`).join("")}`:""}</div>`;
+  ${gamesList(o)}</div>`;
 }
 function wireOnlinePanel(){
   const hb=document.getElementById("host");if(!hb)return;
@@ -713,6 +738,9 @@ function wireOnlinePanel(){
     openGame(r.data.view.id,r.data.token)};
   const jg=document.getElementById("jgo"),jc=document.getElementById("jc");
   if(jg){jg.onclick=()=>joinFromText(jc.value);jc.onkeydown=e=>{if(e.key==="Enter")joinFromText(jc.value)}}
+  const forget=ids=>{const o=oload();ids.forEach(i=>delete o.games[i]);osave(o);setupView()};
+  app.querySelectorAll("[data-forget]").forEach(b=>b.onclick=()=>forget([b.dataset.forget]));
+  const fa=document.getElementById("forgetall");if(fa)fa.onclick=()=>forget(Object.keys(oload().games).filter(i=>oload().games[i].status==="over"));
   app.querySelectorAll("[data-resume]").forEach(b=>b.onclick=()=>{homeMsg="";const g=oload().games[b.dataset.resume];if(g)openGame(b.dataset.resume,g.token)});
 }
 async function joinView(id,v){

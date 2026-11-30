@@ -285,11 +285,11 @@ const priceStrip=vc=>isPower(vc)?`<b>3</b>${tokenSVG(vc.cost[0])}<i>+</i><b>2</b
 const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
-const KEY="mandate-draft-v7";let pm=null,pp=null,thr=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
+const KEY="mandate-draft-v7";let pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
 const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function act(a){feed=[];if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
+function act(a){feed=[];peek=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
 document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
 /* the bloc to place next: keep the player's pick while they still hold it */
@@ -529,7 +529,7 @@ function setView(v){
   const before=ON.view&&ON.view.state?ON.view.state.turn:null;
   if(ON.view&&ON.view.state&&v.state)pushFeed(ON.view.state,v.state);
   ON.view=v;S=v.state;
-  if(S){if(S.turn!==before){gm=null;give=[];get=null;view="market";placeBloc=null;hideOv=false;tradeOv=false}
+  if(S){if(S.turn!==before){peek=false;gm=null;give=[];get=null;view="market";placeBloc=null;hideOv=false;tradeOv=false}
     document.title=mine()&&!S.over?"● Your turn · Mandate":"Mandate"}
   render();
 }
@@ -654,11 +654,16 @@ function render(){
   const onMap=mine()&&S.phase==="act"&&view==="map";
   const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
-  if(wide){
+  const peekBtn=`<button class="btn" id="peek" aria-label="Show the map">Map</button>`;
+  if(!wide&&peek&&mine()&&!S.over&&!onMap){
+    /* phone: a look at the map from any screen of your turn; Back returns to it */
+    bar=`<span class="who">${pawnIcon(me.color,22)}Map <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn main" id="peekx">Back</button>`;
+    main=board;
+  }else if(wide){
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}${S.over?'<span style="margin-right:auto"></span>':purse(me)}<button class="btn" id="menu">Help</button>`;
     main=deskHTML(me);
   }else if(mine()&&S.phase==="act"&&view==="market"){
-    bar=`<span class="who">${pawnIcon(me.color,22)}Win voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn" id="menu">Menu</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}Win voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}${peekBtn}<button class="btn" id="menu">Menu</button>`;
     main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Bank<button class="btn" id="tradex">Close</button></div><p>Give ${tradeCost(S,S.turn)} points, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
     bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)}</span>
@@ -666,7 +671,7 @@ function render(){
       <button class="btn ${r||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
     main=board;
   }else{
-    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span><button class="btn" id="menu">Menu</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span>${mine()&&!S.over&&!hideOv?peekBtn:""}<button class="btn" id="menu">Menu</button>`;
     main=board+(hideOv||(!mine()&&!S.over)?"":`<div class="overlay">${overlayHTML(me)}</div>`);
   }
   app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main">${main}</div></div>${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
@@ -679,7 +684,7 @@ function render(){
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
   on("end",()=>{view="market";placeBloc=null;act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
   on("tomap",()=>{view="map";render()});on("tomkt",()=>{view="market";gm=null;render()});
-  on("menu",()=>{drawer=true;render()});on("drx",()=>{drawer=false;render()});
+  on("menu",()=>{drawer=true;render()});on("peek",()=>{peek=true;render()});on("peekx",()=>{peek=false;render()});on("drx",()=>{drawer=false;render()});
   const dr=document.getElementById("dr");if(dr)dr.onclick=e=>{if(e.target===dr){drawer=false;render()}};
   on("hide",()=>{hideOv=true;render()});
   app.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{give=[...give,b.dataset.give].slice(0,tradeCost(S,S.turn));render()});

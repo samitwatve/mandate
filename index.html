@@ -259,6 +259,8 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 @keyframes bannerin{from{opacity:0;transform:translate(-50%,-18px) scale(.94)}}
 @keyframes bannerout{to{opacity:0;transform:translate(-50%,-12px)}}
 @media(prefers-reduced-motion:reduce){.banner,.banner.out{animation:none}}
+.overlay .hand>.note{display:none}
+.pwfab{position:absolute;right:10px;bottom:10px;z-index:4;min-height:40px;padding:6px 14px;border:0;border-radius:99px;background:#0c0e11;color:#e0b347;font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px #e0b347,0 6px 16px rgba(0,0,0,.4);cursor:pointer}
 .sb{pointer-events:none;position:absolute;left:8px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:1px;padding:3px 5px;border-radius:8px;background:rgba(15,26,36,.8);backdrop-filter:blur(4px);color:var(--cream);font:700 10px/1 Archivo,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:calc(100% - 100px)}
 .sb .sbt{pointer-events:auto;position:absolute;right:-22px;bottom:0;width:20px;height:24px;border:0;border-radius:0 6px 6px 0;background:rgba(15,26,36,.8);color:var(--gold);font:800 10px Archivo,sans-serif;cursor:pointer}
 .sb .sbh{font:800 9px Archivo,sans-serif;color:var(--gold);padding:1px 3px 2px;opacity:.9}
@@ -338,11 +340,11 @@ const priceStrip=vc=>isPower(vc)?`<b>${POWER_PRICE}</b><i>any policy</i>`:BLOCS[
 const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
-const KEY="mandate-draft-v7";let lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
+const KEY="mandate-draft-v7";let pwOpen=false,lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
 const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function act(a){feed=[];peek=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
+function act(a){feed=[];peek=false;pwOpen=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
 document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
 /* the bloc to place next: keep the player's pick while they still hold it */
@@ -514,6 +516,10 @@ const freeThrow=()=>has(S,S.turn,"G");
 const canThrow=me=>S.phase==="act"&&mine()&&(S.cleared||0)<(freeThrow()?2:1)&&(freeThrow()||total(me.res)>=THROW_COST)&&S.market.some(Boolean);
 const throwBtn=me=>canThrow(me)||thr?`<button class="btn ${thr?"main":""}" id="throw" title="${freeThrow()?"Signal towers: throw out up to 2 market cards per turn, free":`Once per turn, pay ${THROW_COST} policy points (taken from what you hold most of) to throw out one market card`}">${thr?"Cancel":freeThrow()?`Throw out (free, ${2-(S.cleared||0)} left)`:`Throw out (${THROW_COST} pts)`}</button>`:"";
 const fxLine=()=>{const on=Object.keys(S.fx||{}).filter(k=>S.fx[k]);return on.length?`<p class="fx">In play this turn: ${on.map(k=>`<b>${POWERS[k][0]}</b>`).join(", ")}</p>`:""};
+/* phone map: open your powers without going back to the market */
+const pwFab=()=>{const me=S.players[S.turn],n=(me.powers||[]).filter(k=>POWERS[k]).length;
+  return mine()&&S.phase==="act"&&n&&!pm&&!pp?`<button class="pwfab" id="pwfab" aria-label="Your powers">★ Powers ${n}</button>`:""};
+const pwListHTML=me=>pwOpen&&!pp?`<div class="overlay"><div class="card"><div class="who2">★ Your powers<button class="btn" id="pwx" style="margin-left:auto">Close</button></div>${handHTML(me)||`<p>No powers to play right now.</p>`}<p class="note">Tap one to see what it does and play it.</p></div></div>`:"";
 const handHTML=me=>{const h=me.powers||[];if(!h.length||!mine()||S.phase!=="act")return "";
   return `<div class="hand"><span class="note">Your powers</span>${h.filter(k=>POWERS[k]).map(k=>`<button class="pchip" data-pw="${k}" ${S.fx&&S.fx[k]?"disabled":""} title="${esc(POWERS[k][1])}">★ ${POWERS[k][0]}</button>`).join("")}</div>`};
 const ppHTML=me=>{if(!pp)return "";const [nm,txt]=POWERS[pp];let body="";
@@ -522,7 +528,7 @@ const ppHTML=me=>{if(!pp)return "";const [nm,txt]=POWERS[pp];let body="";
     :`<p class="err">${pp==="persuade"?"There are no opponent voters on the map yet.":pp==="deport"?"There are no voters on the map yet.":"No one else has Independents on the map."}</p>`;
   else body=`<div class="row"><button class="btn main" id="ppplay">Play ${nm}</button></div>`;
   return `<div class="overlay"><div class="card"><div class="who2">★ ${nm}<button class="btn" id="ppx">Close</button></div><p>${txt}</p>${body}<p class="note" style="color:#4f5a67">Single use. Its effect lasts until the end of this turn.</p></div></div>`};
-const pmLine=()=>!pm?"":pm.pw==="appeal"?"Swing appeal: tap a territory with someone else's Independents"
+const pmLine=()=>!pm?"":pm.pw==="appeal"?"Swing appeal: tap a glowing territory"
   :`${pm.pw==="persuade"?"Persuasion: tap up to 2 opponent voters":"Deport: tap up to 2 voters"} in one territory (${pm.cells.length} chosen)`;
 function marketScreen(me){
   const r=reserveTotal(me);
@@ -574,7 +580,7 @@ function drawerHTML(){
   </div></div>`;
 }
 /* which slots glow: all empty slots while placing (preferred territories of the chosen bloc glow gold); gerrymander targets otherwise */
-const pmLegal=()=>pm.pw==="appeal"?appealZones(S,S.turn).flatMap(z=>ZI[z].filter(i=>S.cells[i]!==null&&S.cells[i]!==S.turn&&S.blocs[i]==="ind"))
+const pmLegal=()=>pm.pw==="appeal"?appealZones(S,S.turn).flatMap(z=>ZI[z])
   :pm.cells.length>=2?[]:(pm.cells.length?[CELLZ[pm.cells[0]]]:Object.keys(ZI)).flatMap(z=>pm.pw==="persuade"?persuadable(S,z,S.turn):deportable(S,z)).filter(i=>!pm.cells.includes(i));
 const legalFor=(me,active)=>new Set(!active||!mine()?[]:pm?pmLegal():gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);
 const prefFor=me=>{const k=curBloc(me);if(pm||gm!==null||!k||!BLOCS[k][3].length)return null;const s=new Set(BLOCS[k][3]);s.bloc=k;return s};
@@ -818,7 +824,7 @@ function render(){
   const wide=WIDE.matches;
   if(S.phase!=="act"||!mine()){pm=null;pp=null;thr=false}
   const onMap=mine()&&S.phase==="act"&&view==="map";
-  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
+  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}${pwFab()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
   const peekBtn=`<button class="btn" id="peek" aria-label="Show the map">Map</button>`;
   if(!wide&&peek&&mine()&&!S.over&&!onMap){
@@ -841,7 +847,7 @@ function render(){
     main=board+(hideOv||(!mine()&&!S.over)?"":`<div class="overlay">${overlayHTML(me)}</div>`);
   }
   const vkey=[wide,S.over,S.turn,S.phase,view,peek,hideOv,tradeOv,!!pm,mine()].join("|"),fresh=vkey!==lastVkey;lastVkey=vkey;
-  app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main${fresh?" vin":""}">${main}</div></div>${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
+  app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main${fresh?" vin":""}">${main}</div></div>${pwListHTML(me)}${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
   if(ON)wireCommon();
   app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
@@ -859,7 +865,8 @@ function render(){
   on("trade",()=>{tradeOv=false;tradeOpen=false;act({type:"trade",give,get})});
   on("tradeopen",()=>{tradeOv=true;give=[];get=null;render()});on("tradex",()=>{tradeOv=false;give=[];get=null;render()});on("refresh",()=>act({type:"refresh"}));
   const td=document.getElementById("tdet");if(td)td.ontoggle=()=>{tradeOpen=td.open};on("clear",()=>{give=[];get=null;render()});
-  app.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{pp=b.dataset.pw;thr=false;render()});
+  app.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{pp=b.dataset.pw;pwOpen=false;thr=false;render()});
+  on("pwfab",()=>{pwOpen=true;render()});on("pwx",()=>{pwOpen=false;render()});
   on("ppx",()=>{pp=null;render()});
   on("ppplay",()=>{const k=pp;pp=null;act({type:"power",pw:k})});
   on("ppgo",()=>{pm=pp==="appeal"?{pw:"appeal"}:{pw:pp,cells:[]};pp=null;gm=null;view="map";render()});

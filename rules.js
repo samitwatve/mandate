@@ -141,13 +141,12 @@ const scarcest=(res,keys)=>keys.reduce((a,k)=>res[k]<res[a]?k:a,keys[0]);
 
 /* gerrymander: once per turn, if you hold more than half of a territory's slots, move one voter out of that
    territory into any empty slot of a neighbouring territory, into it from a neighbouring territory, or between
-   two neighbouring territories that both border it;
-   neither territory may be decided */
+   two neighbouring territories that both border it. Voters can leave full territories, which then reopen */
 const ZADJ={};Object.keys(ZI).forEach(z=>ZADJ[z]=new Set());CELLS.forEach((c,i)=>NB[i].forEach(j=>{if(CELLZ[j]!==c.z)ZADJ[c.z].add(CELLZ[j])}));
 const majorityZones=(st,p)=>Object.keys(ZI).filter(z=>ZI[z].filter(i=>st.cells[i]===p).length*2>ZI[z].length);
-const gerryTargets=(st,from,p)=>{if(st.cells[from]===null||CELLZ[from] in st.won)return[];const zf=CELLZ[from],mz=majorityZones(st,p),free=st.fx&&st.fx.redistrict;
+const gerryTargets=(st,from,p)=>{if(st.cells[from]===null)return[];const zf=CELLZ[from],mz=majorityZones(st,p),free=st.fx&&st.fx.redistrict;
   /* allowed: out of or into a majority territory of yours, or between two neighbouring territories that both border one */
-  return st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==zf&&ZADJ[zf].has(zt)&&!(zt in st.won)&&(free||mz.includes(zf)||mz.includes(zt)||mz.some(m=>ZADJ[m].has(zf)&&ZADJ[m].has(zt)))})};
+  return st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==zf&&ZADJ[zf].has(zt)&&(free||mz.includes(zf)||mz.includes(zt)||mz.some(m=>ZADJ[m].has(zf)&&ZADJ[m].has(zt)))})};
 /* Recount: any opponent voter in an undecided territory, to an empty slot next door */
 const recountTargets=(st,from,p)=>st.cells[from]===null||st.cells[from]===p||CELLZ[from] in st.won?[]:
   st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==CELLZ[from]&&ZADJ[CELLZ[from]].has(zt)&&!(zt in st.won)});
@@ -162,6 +161,9 @@ function settle(st,z){
   st.log.unshift(lead.length===1?`${st.players[lead[0]].name} wins ${ZONES[z][0]} (+${ZONES[z][1]}) and gains ${PERKS[z][0]}.`:`${ZONES[z][0]} is deadlocked. Nobody wins it.`);
   if(st.cells.every(v=>v!==null)){st.over=true;st.phase="over";st.log.unshift("Every territory is decided.")}
 }
+/* a full territory that loses a voter reopens: its points and perk are withdrawn until it fills again */
+function reopen(st,z){if(!(z in st.won))return;const w=st.won[z];delete st.won[z];
+  st.log.unshift(`${ZONES[z][0]} reopens${w>=0?`: ${st.players[w].name} loses its ${ZONES[z][1]} points and ${PERKS[z][0]}`:""}.`)}
 function scores(st){return st.players.map((_,p)=>Object.entries(st.won).reduce((s,[z,w])=>s+(w===p?ZONES[z][1]:0),0))}
 
 function apply(prev,a){
@@ -194,6 +196,7 @@ function apply(prev,a){
     if(!st.fx.redistrict&&!majorityZones(st,p).length)throw Error("You need more than half of a territory to gerrymander.");
     if(!gerryTargets(st,a.from,p).includes(a.to))throw Error("That voter can't move there.");
     const who=st.cells[a.from];st.cells[a.to]=who;st.blocs[a.to]=st.blocs[a.from];st.cells[a.from]=null;st.blocs[a.from]=null;st.gerried++;
+    reopen(st,CELLZ[a.from]);
     st.log.unshift(`${me.name} gerrymandered ${st.players[who].name}'s ${BLOCS[st.blocs[a.to]][0].toLowerCase().replace(/s$/,"")} voter from ${ZONES[CELLZ[a.from]][0]} into ${ZONES[CELLZ[a.to]][0]}.`);
     settle(st,CELLZ[a.to]);
   }else if(a.type==="end"){

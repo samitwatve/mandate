@@ -252,17 +252,17 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 @keyframes bannerin{from{opacity:0;transform:translate(-50%,-18px) scale(.94)}}
 @keyframes bannerout{to{opacity:0;transform:translate(-50%,-12px)}}
 @media(prefers-reduced-motion:reduce){.banner,.banner.out{animation:none}}
-.sb{pointer-events:none;position:absolute;left:10px;bottom:10px;z-index:3;display:flex;flex-direction:column;gap:2px;padding:5px 7px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:700 11.5px/1 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;max-width:calc(100% - 110px)}
-.sb .sbt{pointer-events:auto;position:absolute;right:-26px;bottom:0;width:24px;height:30px;border:0;border-radius:0 8px 8px 0;background:rgba(15,26,36,.82);color:var(--gold);font:800 12px Archivo,sans-serif;cursor:pointer}
-.sb .sr{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:6px;white-space:nowrap}
-.sb .sr.cur{background:rgba(242,193,78,.18);box-shadow:inset 0 0 0 1px rgba(242,193,78,.55)}
-.sb .sc{font:400 14px/1 "Alfa Slab One",Georgia,serif;min-width:18px;color:#fff}
-.sb .rs,.sb .rv{display:flex;gap:4px;align-items:center}.sb .rv{padding-left:6px;border-left:1px solid rgba(255,255,255,.2)}
-.sb .t{display:inline-flex;align-items:center;gap:1px}.sb .t.z{opacity:.4}
-.sb svg{flex:none}.sb .sr>svg{width:15px!important;height:17px!important}.sb .t svg{width:14px!important;height:14px!important}.sb .bdg{margin-right:1px}
+.sb{pointer-events:none;position:absolute;left:8px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:1px;padding:3px 5px;border-radius:8px;background:rgba(15,26,36,.8);backdrop-filter:blur(4px);color:var(--cream);font:700 10px/1 Archivo,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:calc(100% - 100px)}
+.sb .sbt{pointer-events:auto;position:absolute;right:-22px;bottom:0;width:20px;height:24px;border:0;border-radius:0 6px 6px 0;background:rgba(15,26,36,.8);color:var(--gold);font:800 10px Archivo,sans-serif;cursor:pointer}
+.sb .sr{display:flex;align-items:center;gap:4px;padding:1px 3px;border-radius:5px;white-space:nowrap}
+.sb .sr.cur{background:rgba(242,193,78,.16);box-shadow:inset 0 0 0 1px rgba(242,193,78,.5)}
+.sb .sc{font:400 12px/1 "Alfa Slab One",Georgia,serif;min-width:14px;color:#fff;text-align:right}
+.sb .rs,.sb .rv{display:flex;gap:3px;align-items:center}.sb .rv{padding-left:4px;border-left:1px solid rgba(255,255,255,.2)}
+.sb .t{display:inline-flex;align-items:center;gap:1px}.sb .t.z{opacity:.35}
+.sb svg{flex:none}.sb .sr>svg{width:11px!important;height:13px!important}.sb .t svg{width:11px!important;height:11px!important}
+.sb .bdg{margin-right:1px;width:11px!important;height:11px!important;font-size:7px!important}
 .sb .pwr{color:var(--gold)}.sb .inc{color:#8fe0a8}
-.sb.min .sr{gap:4px}
-@media(max-height:400px){.sb{font-size:10.5px;padding:4px 6px}.sb .t svg{width:12px!important;height:12px!important}.sb .sc{font-size:13px}}
+.sb .rv .t{color:#fff;opacity:1}
 .feed{position:absolute;left:10px;top:10px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
 .feed b{font:800 11px Archivo,sans-serif;color:var(--gold);margin-bottom:1px}
 .feed div{opacity:.72}.feed div:last-child{opacity:1}
@@ -409,10 +409,12 @@ function banner(title,body,color,sad=false,big=false){
 }
 let sbMin=false;
 /* phone scoreboard on the map: colour, score, policy points, reserve voters, powers, income */
-const scoreHTML=()=>{if(!S||WIDE.matches)return "";const sc=scores(S);
+/* electoral points right now: territories won, plus open territories where the player holds a majority */
+const electoral=()=>{const sc=scores(S);for(const z of Object.keys(ZI)){if(z in S.won)continue;const q=S.players.findIndex((_,q)=>ZI[z].filter(i=>S.cells[i]===q).length*2>ZI[z].length);if(q>=0)sc[q]+=ZONES[z][1]}return sc};
+const scoreHTML=()=>{if(!S||WIDE.matches)return "";const sc=electoral();
   return `<div class="sb ${sbMin?"min":""}"><button class="sbt" id="sb" aria-label="${sbMin?"Expand":"Collapse"} the scoreboard">${sbMin?"▸":"◂"}</button>${S.players.map((p,i)=>{
     const inc=incomeOf(S,i),pw=(p.powers||[]).length;
-    return `<div class="sr ${i===S.turn&&!S.over?"cur":""}" title="${esc(p.name)}">${pawnIcon(p.color,15)}<b class="sc">${sc[i]}</b>${sbMin?"":`<span class="rs">${PK.map(k=>`<span class="t ${p.res[k]?"":"z"}">${tokenSVG(k)}${p.res[k]}</span>`).join("")}</span>${BK.some(k=>p.reserve[k])?`<span class="rv">${BK.filter(k=>p.reserve[k]).map(k=>`<span class="t">${bdg(k,14)}${p.reserve[k]}</span>`).join("")}</span>`:""}${pw?`<span class="pwr" title="Sealed powers">★${pw}</span>`:""}${inc?`<span class="inc" title="Income a turn">+${inc}</span>`:""}`}</div>`}).join("")}</div>`};
+    return `<div class="sr ${i===S.turn&&!S.over?"cur":""}" title="${esc(p.name)}: electoral points, policy points, voters in reserve, powers, income">${pawnIcon(p.color,12)}<b class="sc">${sc[i]}</b>${sbMin?"":`<span class="rs">${PK.map(k=>`<span class="t ${p.res[k]?"":"z"}">${tokenSVG(k)}${p.res[k]}</span>`).join("")}</span>${BK.some(k=>p.reserve[k])?`<span class="rv">${BK.filter(k=>p.reserve[k]).map(k=>`<span class="t">${bdg(k,14)}${p.reserve[k]}</span>`).join("")}</span>`:""}${pw?`<span class="pwr" title="Sealed powers">★${pw}</span>`:""}${inc?`<span class="inc" title="Income a turn">+${inc}</span>`:""}`}</div>`}).join("")}</div>`};
 const feedHTML=()=>feed.length&&S&&!S.over?`<div class="feed" aria-live="polite">${mine()?`<b>Since your last move</b>`:""}${feed.map((l,i)=>`<div class="${i===feed.length-1&&!mine()?"new":""}">${esc(l)}</div>`).join("")}</div>`:"";
 function scheduleBot(){
   clearTimeout(botTimer);
@@ -534,10 +536,10 @@ function gmLine(){
 }
 
 function matsHTML(){
-  const sc=scores(S);
+  const sc=S.over?scores(S):electoral();
   return S.players.map((p,i)=>{const lim=limitOf(S,i),t=total(p.res),pt=p.color==="#f2f2ec"?"#17202b":"#fff",inc=incomeOf(S,i),r=reserveTotal(p);
    return `<div class="mat ${i===S.turn&&!S.over?"cur":""}" style="--p:${p.color};--pt:${pt}">
-    <div class="mh">${pawnIcon(p.color,20)}<span>${esc(p.name)}</span>${i===S.turn&&!S.over?'<span class="turn">Playing</span>':""}<span class="medal" aria-label="${sc[i]} points">${sc[i]}<small>pts</small></span></div>
+    <div class="mh">${pawnIcon(p.color,20)}<span>${esc(p.name)}</span>${i===S.turn&&!S.over?'<span class="turn">Playing</span>':""}<span class="medal" aria-label="${sc[i]} electoral points" title="Electoral points: territories won plus current majorities">${sc[i]}<small>pts</small></span></div>
     <div class="mb"><div class="stats"><span><b>${S.cells.filter(v=>v===i).length}</b>on the map</span><span><b>${inc?"+"+inc:"0"}</b>income a turn</span></div>
     <div class="row">${PK.map(k=>tok(k,p.res[k],false)).join("")}</div>
     <div class="row"><span class="meter ${t>lim?"full":""}"><i style="width:${Math.min(100,t/lim*100)}%"></i></span><span class="note">${t} of ${lim} points</span></div>

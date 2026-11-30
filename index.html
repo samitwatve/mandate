@@ -307,7 +307,7 @@ addEventListener("error",e=>{if(!/import|export|SyntaxError|module/i.test(String
 addEventListener("load",()=>setTimeout(()=>sessionStorage.removeItem("mandate-reloaded"),5000));
 </script>
 <script type="module">
-import {PERSUADE_COST,persuadable,scandalZones,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable} from "./rules.js";
+import {POWER_PRICE,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
 import {botMove,BOT_NAMES,randomFav} from "./bot.js";
 {
 /* ---- board geometry (drawn once) ---- */
@@ -334,7 +334,7 @@ const disc=()=>S&&S.fx&&S.fx.discount?2:0;
 const buyOK=(me,vc)=>canBuy(me.res,vc,disc())&&!(isPower(vc)&&(me.powers||[]).length>=POWER_MAX);
 const nowPrice=vc=>disc()&&priceOf(vc,disc())<vc.price?`<s>${vc.price}</s> <b>${priceOf(vc,disc())}</b>`:`<b>${vc.price}</b>`;
 const costParts=vc=>Object.entries(costOf(vc.cost));
-const priceStrip=vc=>isPower(vc)?costParts(vc).map(([k,n])=>`<b>${n}</b>${tokenSVG(k)}`).join("<i>+</i>"):BLOCS[vc.bloc][2].length?`${nowPrice(vc)}${tokenSVG(BLOCS[vc.bloc][2][0])}<i>or</i>${tokenSVG(BLOCS[vc.bloc][2][1])}`:`${nowPrice(vc)}<i>any policy</i>`;
+const priceStrip=vc=>isPower(vc)?`<b>${POWER_PRICE}</b><i>any policy</i>`:BLOCS[vc.bloc][2].length?`${nowPrice(vc)}${tokenSVG(BLOCS[vc.bloc][2][0])}<i>or</i>${tokenSVG(BLOCS[vc.bloc][2][1])}`:`${nowPrice(vc)}<i>any policy</i>`;
 const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
@@ -465,7 +465,7 @@ function boardSVG(legal,pref){
   </svg>`;
 }
 
-const RULES=`On your turn, choose one of two policies and gain ${PICK} points of it (later seats get a head start on their first pick). Then win over voters from the market: each card is one bloc and costs points in any mix of that bloc's two policies (1 voter for 2 points, 2 for 3, 3 for 4). Cards stay in the market until someone buys them; once per turn you may pay ${THROW_COST} policy points, taken from what you hold most of, to throw one out (Signal towers: up to 2 a turn, free). A few cards are sealed powers: each costs 3 of one policy plus 2 of another, and its power stays hidden until you buy it. Hold up to ${POWER_MAX} and play them on any of your turns; each is single use and lasts that turn. Independents are swing voters: they cost ${IND_PRICE} points each in any policy, have no home and earn no income. Place your voters anywhere. Every 3 voters of one bloc in a territory that bloc prefers earn you 1 point of that territory's own policy at the start of each of your turns, with no cap. Any time in your turn you may trade 3 points to the bank for 1 of your choice (2 for 1 with Trade port). Once per turn you may persuade: pay ${PERSUADE_COST} points of a bloc's policies to win one voter of that bloc over from a territory's majority holder, in a territory where you have a voter (a persuaded voter stays loyal). Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, into it from a neighbouring territory, or between two neighbouring territories that both border it. The voter needs an empty slot to land in; if it leaves a full territory, that territory reopens and its winner loses the points and perk until it fills again. When a territory fills, whoever has the most voters there wins its majority number as points, like an electoral college, and takes its perk; a tie means nobody does. You can hold at most ${HAND} policy points (20 with Salt stores). The moment you go over, from a pick, income or a power, you must discard or trade with the bank until you're back under, before doing anything else. Win the mandate: at the end of your turn, if the territories you hold are worth ${MANDATE} or more of the ${TOTAL_POINTS} electoral points, you win at once. Otherwise the game ends when the map is full, and the most electoral points wins.`;
+const RULES=`On your turn, choose one of two policies and gain ${PICK} points of it (later seats get a head start on their first pick). Then win over voters from the market: each card is one bloc and costs points in any mix of that bloc's two policies (1 voter for 2 points, 2 for 3, 3 for 4). Cards stay in the market until someone buys them; once per turn you may pay ${THROW_COST} policy points, taken from what you hold most of, to throw one out (Signal towers: up to 2 a turn, free). A few cards are sealed powers: each costs 3 of one policy plus 2 of another, and its power stays hidden until you buy it. Hold up to ${POWER_MAX} and play them on any of your turns; each is single use and lasts that turn. Independents are swing voters: they cost ${IND_PRICE} points each in any policy, have no home and earn no income. Place your voters anywhere. Every 3 voters of one bloc in a territory that bloc prefers earn you 1 point of that territory's own policy at the start of each of your turns, with no cap. Any time in your turn you may trade 3 points to the bank for 1 of your choice (2 for 1 with Trade port). Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, into it from a neighbouring territory, or between two neighbouring territories that both border it. The voter needs an empty slot to land in; if it leaves a full territory, that territory reopens and its winner loses the points and perk until it fills again. When a territory fills, whoever has the most voters there wins its majority number as points, like an electoral college, and takes its perk; a tie means nobody does. You can hold at most ${HAND} policy points (20 with Salt stores). The moment you go over, from a pick, income or a power, you must discard or trade with the bank until you're back under, before doing anything else. Win the mandate: at the end of your turn, if the territories you hold are worth ${MANDATE} or more of the ${TOTAL_POINTS} electoral points, you win at once. Otherwise the game ends when the map is full, and the most electoral points wins.`;
 const purse=me=>`<span class="purse" aria-label="Your policy points">${PK.map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
 const incomeLine=me=>S.income&&S.income.who===S.turn&&Object.keys(S.income.got).length?`<div class="rv"><span>Loyal voters paid</span>${plus(S.income.got)}</div>`:"";
 const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus?`<span>(including a head start of ${S.reveal.bonus})</span>`:""}</div>`:"";
@@ -483,7 +483,7 @@ const refreshBtn=()=>"";
 function overlayHTML(me){
   if(S.phase==="over"){
     const sc=scores(S),best=Math.max(...sc),w=S.players.filter((_,i)=>sc[i]===best).map(p=>esc(p.name));
-    return `<div class="card"><div class="who2">Election result</div><p class="q">${S.mandate!=null?`${esc(S.players[S.mandate].name)} wins the mandate with ${best} of ${TOTAL_POINTS} electoral points.`:w.length>1?"A tie between "+w.join(" and ")+` with ${best} points.`:w[0]+` takes the mandate with ${best} points.`}</p>
+    return `<div class="card"><div class="who2">Election result</div><p class="q">${S.timedOut?`No moves for 24 hours, so the game ended. ${w.length>1?"Tied: "+w.join(" and "):w[0]+" leads"} with ${best} points.`:S.mandate!=null?`${esc(S.players[S.mandate].name)} wins the mandate with ${best} of ${TOTAL_POINTS} electoral points.`:w.length>1?"A tie between "+w.join(" and ")+` with ${best} points.`:w[0]+` takes the mandate with ${best} points.`}</p>
     <p>${S.players.map((p,i)=>`${esc(p.name)} ${sc[i]}`).join(", ")}</p><div class="row"><button class="btn main" id="new">${ON?"Back to start":"New game"}</button><button class="btn" id="hide">See the map</button></div></div>`;
   }
   if(!mine())return waitCard();
@@ -501,7 +501,7 @@ function overlayHTML(me){
   return "";
 }
 
-const sealedHTML=(vc,i,ok,big)=>`<button class="vcard sealed" ${thr?`data-throw="${i}"`:`data-buy="${i}"`} ${ok?"":"disabled"} aria-label="Sealed power card for ${costParts(vc).map(([k,n])=>n+" "+POL[k][0]).join(" and ")}: its power is hidden until you buy it" title="A sealed power: hidden until you buy it. Hold up to ${POWER_MAX}."><span class="art"><span class="sglyph" aria-hidden="true">S</span></span><span class="price">${priceStrip(vc)}</span></button>`;
+const sealedHTML=(vc,i,ok,big)=>`<button class="vcard sealed" ${thr?`data-throw="${i}"`:`data-buy="${i}"`} ${ok?"":"disabled"} aria-label="Sealed power card for ${POWER_PRICE} points of any policy: its power is hidden until you buy it" title="A sealed power: hidden until you buy it. Hold up to ${POWER_MAX}."><span class="art"><span class="sglyph" aria-hidden="true">S</span></span><span class="price">${priceStrip(vc)}</span></button>`;
 /* a voter card, laid out like a trading card: name and count, an art window with the voters, what they prefer, the cost */
 const vcardHTML=(vc,i,ok,me,pw,big)=>{if(!vc)return `<div></div>`;if(isPower(vc))return sealedHTML(vc,i,thr||ok,big);
   const name=BLOCS[vc.bloc][0],act=thr?`data-throw="${i}"`:`data-buy="${i}" ${ok?"":"disabled"}`;
@@ -515,17 +515,15 @@ const canThrow=me=>S.phase==="act"&&mine()&&(S.cleared||0)<(freeThrow()?2:1)&&(f
 const throwBtn=me=>canThrow(me)||thr?`<button class="btn ${thr?"main":""}" id="throw" title="${freeThrow()?"Signal towers: throw out up to 2 market cards per turn, free":`Once per turn, pay ${THROW_COST} policy points (taken from what you hold most of) to throw out one market card`}">${thr?"Cancel":freeThrow()?`Throw out (free, ${2-(S.cleared||0)} left)`:`Throw out (${THROW_COST} pts)`}</button>`:"";
 const fxLine=()=>{const on=Object.keys(S.fx||{}).filter(k=>S.fx[k]);return on.length?`<p class="fx">In play this turn: ${on.map(k=>`<b>${POWERS[k][0]}</b>`).join(", ")}</p>`:""};
 const handHTML=me=>{const h=me.powers||[];if(!h.length||!mine()||S.phase!=="act")return "";
-  return `<div class="hand"><span class="note">Your powers</span>${h.map(k=>`<button class="pchip" data-pw="${k}" ${S.fx&&S.fx[k]?"disabled":""} title="${esc(POWERS[k][1])}">★ ${POWERS[k][0]}</button>`).join("")}</div>`};
+  return `<div class="hand"><span class="note">Your powers</span>${h.filter(k=>POWERS[k]).map(k=>`<button class="pchip" data-pw="${k}" ${S.fx&&S.fx[k]?"disabled":""} title="${esc(POWERS[k][1])}">★ ${POWERS[k][0]}</button>`).join("")}</div>`};
 const ppHTML=me=>{if(!pp)return "";const [nm,txt]=POWERS[pp];let body="";
-  if(pp==="appeal"){const n=S.cells.filter((v,i)=>v===S.turn&&S.blocs[i]==="ind").length;
-    body=n?`<p>You have ${n} Independent${n>1?"s":""} on the map. Turn up to 3 into:</p><div class="row">${BK.filter(k=>k!=="ind").map(k=>`<button class="btn" data-appeal="${k}">${bdg(k,18)} ${BLOCS[k][0]}</button>`).join("")}</div>`:`<p class="err">You have no Independents on the map yet, so this would do nothing.</p>`}
-  else if(pp==="recount")body=S.cells.some((v,i)=>recountTargets(S,i,S.turn).length)?`<div class="row"><button class="btn main" id="ppgo">Choose the voter on the map</button></div>`:`<p class="err">No opponent voter can be moved right now.</p>`;
-  else if(pp==="scandal")body=scandalZones(S,S.turn).length?`<div class="row"><button class="btn main" id="ppgo">Choose the territory on the map</button></div>`:`<p class="err">No opponent holds a majority anywhere right now.</p>`;
-  else if(pp==="defect")body=Object.keys(ZI).some(z=>defectable(S,z,S.turn).length)?`<div class="row"><button class="btn main" id="ppgo">Choose voters on the map</button></div>`:`<p class="err">No opponent voters can defect right now.</p>`;
+  const any=pp==="persuade"?Object.keys(ZI).some(z=>persuadable(S,z,S.turn).length):pp==="deport"?Object.keys(ZI).some(z=>deportable(S,z).length):pp==="appeal"?appealZones(S,S.turn).length>0:true;
+  if(pp==="persuade"||pp==="deport"||pp==="appeal")body=any?`<div class="row"><button class="btn main" id="ppgo">${pp==="appeal"?"Choose the territory on the map":"Choose voters on the map"}</button></div>`
+    :`<p class="err">${pp==="persuade"?"There are no opponent voters on the map yet.":pp==="deport"?"There are no voters on the map yet.":"No one else has Independents on the map."}</p>`;
   else body=`<div class="row"><button class="btn main" id="ppplay">Play ${nm}</button></div>`;
   return `<div class="overlay"><div class="card"><div class="who2">★ ${nm}<button class="btn" id="ppx">Close</button></div><p>${txt}</p>${body}<p class="note" style="color:#4f5a67">Single use. Its effect lasts until the end of this turn.</p></div></div>`};
-const pmLine=()=>!pm?"":pm.pw==="persuade"?`Persuade: tap a majority holder's voter (${PERSUADE_COST} pts)`:pm.pw==="scandal"?"Scandal: tap a voter of the majority holder you want to hit"
-  :pm.pw==="recount"?(pm.from===null?`Recount: tap an opponent voter to move (${pm.moves.length} of 2)`:"Recount: tap where it goes"):`Defection: tap up to 3 voters in one territory (${pm.cells.length} chosen)`;
+const pmLine=()=>!pm?"":pm.pw==="appeal"?"Swing appeal: tap a territory with someone else's Independents"
+  :`${pm.pw==="persuade"?"Persuasion: tap up to 2 opponent voters":"Deport: tap up to 2 voters"} in one territory (${pm.cells.length} chosen)`;
 function marketScreen(me){
   const r=reserveTotal(me);
   return `<div class="mscreen">${S.reveal||incomeLine(me)?`<div class="reveal">${revealHTML()}${incomeLine(me)}</div>`:""}
@@ -576,10 +574,8 @@ function drawerHTML(){
   </div></div>`;
 }
 /* which slots glow: all empty slots while placing (preferred territories of the chosen bloc glow gold); gerrymander targets otherwise */
-const pmUsed=()=>(pm.moves||[]).flatMap(m=>[m.from,m.to]);
-const pmLegal=()=>pm.pw==="persuade"?persuadable(S,S.turn):pm.pw==="scandal"?scandalZones(S,S.turn).flatMap(z=>ZI[z].filter(i=>S.cells[i]===holderOf(S,z)))
-  :pm.pw==="recount"?(pm.from===null?S.cells.map((v,i)=>recountTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0&&!pmUsed().includes(i)):recountTargets(S,pm.from,S.turn).filter(i=>!pmUsed().includes(i)))
-  :pm.cells.length>=3?[]:(pm.cells.length?defectable(S,CELLZ[pm.cells[0]],S.turn):Object.keys(ZI).flatMap(z=>defectable(S,z,S.turn))).filter(i=>!pm.cells.includes(i));
+const pmLegal=()=>pm.pw==="appeal"?appealZones(S,S.turn).flatMap(z=>ZI[z].filter(i=>S.cells[i]!==null&&S.cells[i]!==S.turn&&S.blocs[i]==="ind"))
+  :pm.cells.length>=2?[]:(pm.cells.length?[CELLZ[pm.cells[0]]]:Object.keys(ZI)).flatMap(z=>pm.pw==="persuade"?persuadable(S,z,S.turn):deportable(S,z)).filter(i=>!pm.cells.includes(i));
 const legalFor=(me,active)=>new Set(!active||!mine()?[]:pm?pmLegal():gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);
 const prefFor=me=>{const k=curBloc(me);if(pm||gm!==null||!k||!BLOCS[k][3].length)return null;const s=new Set(BLOCS[k][3]);s.bloc=k;return s};
 
@@ -589,8 +585,8 @@ function deskHTML(me){
     const nothingLeft=r===0&&!S.market.some(vc=>buyOK(me,vc))&&!canGerry(S,S.turn);
     const k=curBloc(me);
     const hint=pm?`<b>${esc(pmLine())}</b>`:gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?(k==="ind"?"Choose who to place, then click a slot. Independents prefer nowhere, so place them wherever a majority needs them.":`Choose who to place, then click a slot. <b>Gold</b> slots are in territories ${BLOCS[k][0]} voters prefer.`):nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
-    return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}${fxLine()}<p>${hint}</p>${pm?`<div class="row">${pm.pw==="defect"?`<button class="btn main" id="pmok" ${pm.cells.length?"":"disabled"}>Confirm defection</button>`:pm.pw==="recount"&&pm.moves.length&&pm.from===null?`<button class="btn main" id="pmok">Done (1 move)</button>`:""}<button class="btn" id="pmx">Cancel</button></div>`:handHTML(me)}${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}${pollingLine()}
-    <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button><button class="btn" id="persuade" ${!S.persuaded&&persuadable(S,S.turn).length?"":"disabled"} title="Once a turn: pay ${PERSUADE_COST} points of a bloc's policies to win over one voter of a territory's majority holder, where you have a voter">Persuade</button>`}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}${fxLine()}<p>${hint}</p>${pm?`<div class="row">${pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm (1 voter)</button>`:""}<button class="btn" id="pmx">Cancel</button></div>`:handHTML(me)}${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}${pollingLine()}
+    <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
   const live=S.phase==="act"&&mine();
   const buyable=live&&gm===null&&!pm&&(thr||S.market.some(vc=>buyOK(me,vc)));
   const canRefresh=false;
@@ -837,7 +833,7 @@ function render(){
     main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Bank<button class="btn" id="tradex">Close</button></div><p>Give ${tradeCost(S,S.turn)} points, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
     bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)}</span>
-      ${pm?`<span class="gmline"><b>${esc(pmLine())}</b></span><span style="margin-right:auto"></span>${pm.pw==="defect"?`<button class="btn main" id="pmok" ${pm.cells.length?"":"disabled"}>Confirm</button>`:pm.pw==="recount"&&pm.moves.length&&pm.from===null?`<button class="btn main" id="pmok">Done</button>`:""}<button class="btn" id="pmx">Cancel</button>`:gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><span style="margin-right:auto"></span><button class="btn" id="gmx">Cancel</button>`:`<span class="picker">${r?pickerHTML(me):`<span class="gmline">No voters in reserve</span>`}</span><button class="btn ${!r&&S.market.some(vc=>buyOK(me,vc))?"main":""}" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}">Gerrymander</button><button class="btn" id="persuade" ${!S.persuaded&&persuadable(S,S.turn).length?"":"disabled"}>Persuade</button>`}
+      ${pm?`<span class="gmline"><b>${esc(pmLine())}</b></span><span style="margin-right:auto"></span>${pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm</button>`:""}<button class="btn" id="pmx">Cancel</button>`:gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><span style="margin-right:auto"></span><button class="btn" id="gmx">Cancel</button>`:`<span class="picker">${r?pickerHTML(me):`<span class="gmline">No voters in reserve</span>`}</span><button class="btn ${!r&&S.market.some(vc=>buyOK(me,vc))?"main":""}" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}">Gerrymander</button>`}
       <button class="btn ${r||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
     main=board;
   }else{
@@ -851,7 +847,7 @@ function render(){
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
   app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>act({type:"buy",idx:+b.dataset.buy}));
   app.querySelectorAll("[data-pb]").forEach(b=>b.onclick=()=>{placeBloc=b.dataset.pb;render()});
-  app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(pm){if(pm.pw==="persuade"){pm=null;act({type:"persuade",cell:i})}else if(pm.pw==="scandal"){pm=null;act({type:"power",pw:"scandal",zone:CELLZ[i]})}else if(pm.pw==="recount"){if(pm.from===null){pm.from=i;render()}else{pm.moves.push({from:pm.from,to:i});pm.from=null;if(pm.moves.length>=2){const a={type:"power",pw:"recount",moves:pm.moves};pm=null;act(a)}else render()}}else{pm.cells.push(i);render()}return}if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i,bloc:curBloc(me)})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+  app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(pm){if(pm.pw==="appeal"){pm=null;act({type:"power",pw:"appeal",zone:CELLZ[i]})}else{pm.cells.push(i);if(pm.cells.length>=2){const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)}else render()}return}if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i,bloc:curBloc(me)})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
   on("end",()=>{view="market";placeBloc=null;act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
   on("tomap",()=>{view="map";render()});on("tomkt",()=>{view="market";gm=null;render()});
@@ -866,11 +862,9 @@ function render(){
   app.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{pp=b.dataset.pw;thr=false;render()});
   on("ppx",()=>{pp=null;render()});
   on("ppplay",()=>{const k=pp;pp=null;act({type:"power",pw:k})});
-  app.querySelectorAll("[data-appeal]").forEach(b=>b.onclick=()=>{pp=null;act({type:"power",pw:"appeal",bloc:b.dataset.appeal})});
-  on("ppgo",()=>{pm=pp==="recount"?{pw:"recount",from:null,moves:[]}:pp==="scandal"?{pw:"scandal"}:{pw:"defect",cells:[]};pp=null;gm=null;view="map";render()});
+  on("ppgo",()=>{pm=pp==="appeal"?{pw:"appeal"}:{pw:pp,cells:[]};pp=null;gm=null;view="map";render()});
   on("pmx",()=>{pm=null;render()});
-  on("pmok",()=>{const a=pm.pw==="recount"?{type:"power",pw:"recount",moves:pm.moves}:{type:"power",pw:"defect",cells:pm.cells};pm=null;act(a)});
-  on("persuade",()=>{pm={pw:"persuade"};gm=null;view="map";render()});
+  on("pmok",()=>{const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)});
   on("throw",()=>{thr=!thr;render()});
   app.querySelectorAll("[data-throw]").forEach(b=>b.onclick=()=>{thr=false;act({type:"clear",idx:+b.dataset.throw,pay:PK.reduce((a,k)=>me.res[k]>me.res[a]?k:a)})});
   on("zin",()=>zoom(.7));on("zout",()=>zoom(1/.7));

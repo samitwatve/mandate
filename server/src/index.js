@@ -44,6 +44,25 @@ export class GameRoom extends DurableObject {
   async load() { return (this.room ??= await this.ctx.storage.get("room")) || null; }
   async save() { await this.ctx.storage.put("room", this.room); }
 
+  /* a game ends after a day without a move (IDLE_MS can shorten it for local testing) */
+  idleMs() { return Number(this.env && this.env.IDLE_MS) || 24 * 3600 * 1000; }
+  async touch() { this.room.last = Date.now(); await this.save(); await this.ctx.storage.setAlarm(this.room.last + this.idleMs()); }
+  async alarm() {
+    const r = await this.load(); if (!r) return;
+    const due = (r.last || r.created) + this.idleMs();
+    if (Date.now() < due - 1000) { await this.ctx.storage.setAlarm(due); return; }
+    if (!r.started) {                       /* a lobby nobody started: forget it */
+      for (const ws of this.ctx.getWebSockets()) { try { ws.close(1000, "expired"); } catch (e) {} }
+      this.room = null; await this.ctx.storage.deleteAll(); return;
+    }
+    if (r.state && !r.state.over) {        /* end the game where it stands */
+      const prev = { turn: r.state.turn, over: false };
+      r.state.over = true; r.state.phase = "over"; r.state.timedOut = true;
+      r.state.log.unshift("The game ended after 24 hours without a move.");
+      r.version++; await this.save(); this.broadcast(); this.notify(prev, -1);
+    }
+  }
+
   /* the push signing keys: made once, kept in the key room */
   async vapidKeys(withPrivate) {
     let k = await this.ctx.storage.get("vapid");
@@ -61,7 +80,7 @@ export class GameRoom extends DurableObject {
     const host = r.seats[r.host] ? r.seats[r.host].name : "the host", url = `${APP_URL}?game=${r.id}`, tag = `mandate-${r.id}`;
     const out = [];
     if (st.over && !(prev && prev.over)) {
-      r.seats.forEach((s, q) => { if (q !== actor) out.push([q, { title: "Mandate: game over", body: st.mandate != null ? `${r.seats[st.mandate].name} won the mandate in ${host}'s game.` : `The map of ${host}'s game is full. See who took the mandate.`, url, tag }]); });
+      r.seats.forEach((s, q) => { if (q !== actor) out.push([q, { title: "Mandate: game over", body: st.timedOut ? `${host}'s game ended after 24 hours without a move.` : st.mandate != null ? `${r.seats[st.mandate].name} won the mandate in ${host}'s game.` : `The map of ${host}'s game is full. See who took the mandate.`, url, tag }]); });
     } else if (!prev || st.turn !== prev.turn) {
       const q = st.turn;
       if (q !== actor) out.push([q, { title: "Your turn in Mandate", body: `${r.seats[actor] ? r.seats[actor].name + " has played. " : ""}It's your move in ${host}'s game (round ${st.round}).`, url, tag }]);
@@ -83,7 +102,7 @@ export class GameRoom extends DurableObject {
       st.deckCount = st.deck.length; st.vdeckCount = st.vdeck.length;
       delete st.seed; delete st.deck; delete st.vdeck; delete st.discard; delete st.vdisc;
       /* power cards stay sealed: market powers show only their price, and other players' held powers only their count */
-      st.market = st.market.map(c => c && c.pw ? { pw: "sealed", cost: c.cost } : c);
+      st.market = st.market.map(c => c && c.pw ? { pw: "sealed", price: c.price } : c);
       st.players.forEach((pl, q) => { if (q !== seat && pl.powers) pl.powers = pl.powers.map(() => "sealed"); });
     }
     return { id: r.id, version: r.version, started: r.started, host: r.host, you: seat >= 0 ? seat : null,
@@ -112,7 +131,7 @@ export class GameRoom extends DurableObject {
       const t = crypto.randomUUID();
       this.room = { id: url.searchParams.get("id"), created: Date.now(), host: 0, started: false, version: 0, state: null,
         seats: [{ name, token: t }] };
-      await this.save();
+      await this.touch();
       return json(req, { token: t, seat: 0, view: this.view(0) }, 201);
     }
 
@@ -149,7 +168,7 @@ export class GameRoom extends DurableObject {
       if (r.seats.some(s => s.name.toLowerCase() === name.toLowerCase())) return json(req, { error: "That name is taken in this game." }, 409);
       const t = crypto.randomUUID();
       r.seats.push({ name, token: t }); r.version++;
-      await this.save(); this.broadcast();
+      await this.touch(); this.broadcast();
       return json(req, { token: t, seat: r.seats.length - 1, view: this.view(r.seats.length - 1) }, 201);
     }
 
@@ -159,7 +178,7 @@ export class GameRoom extends DurableObject {
       const i = Number(body.seat);
       if (!(i > 0 && i < r.seats.length)) return json(req, { error: "No player in that seat." }, 400);
       r.seats.splice(i, 1); r.version++;
-      await this.save(); this.broadcast();
+      await this.touch(); this.broadcast();
       return json(req, this.view(seat));
     }
 
@@ -169,7 +188,7 @@ export class GameRoom extends DurableObject {
       if (r.seats.length < 2) return json(req, { error: "Wait for at least one more player." }, 409);
       const seed = crypto.getRandomValues(new Int32Array(1))[0];
       r.state = newGame(r.seats.map(s => s.name), seed); r.started = true; r.version++;
-      await this.save(); this.broadcast(); this.notify(null, seat);
+      await this.touch(); this.broadcast(); this.notify(null, seat);
       return json(req, this.view(seat));
     }
 
@@ -183,7 +202,7 @@ export class GameRoom extends DurableObject {
       try { r.state = apply(r.state, body.action || {}); }
       catch (e) { return json(req, { error: e.message, view: this.view(seat) }, 400); }
       r.version++;
-      await this.save(); this.broadcast(); this.notify(prev, seat);
+      await this.touch(); this.broadcast(); this.notify(prev, seat);
       return json(req, this.view(seat));
     }
 

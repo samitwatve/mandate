@@ -92,29 +92,28 @@ const PRICE={1:2,2:3,3:4};
 /* ---- power cards: dealt face down into the voter market; bought with exact policy points, held (max 3) and
    played on any of your turns; single use, and the effect lasts for that turn ---- */
 const POWERS={
-  appeal:["Swing appeal","Turn up to 3 of your Independents on the map into one bloc of your choice."],
-  redistrict:["Redistricting","2 extra gerrymanders this turn, and you don't need a majority for any gerrymander."],
-  recount:["Recount","Move up to 2 opponent voters out of a territory into empty slots of neighbouring territories."],
-  scandal:["Scandal","A majority holder of your choice loses 2 voters in that territory: they go back to their reserve."],
-  defect:["Defection","Up to 3 opponent voters in one territory become yours, even a majority holder's."],
-  discount:["Cut-price campaign","Voter cards cost 2 less this turn (minimum 1)."],
+  redistrict:["Redistricting","2 extra gerrymanders this turn, from any territory: no majority needed."],
+  persuade:["Persuasion","Any 2 opponent voters in one territory switch to your side."],
+  appeal:["Swing appeal","Every Independent in one territory joins your side, whoever held them."],
+  deport:["Deport","Remove 2 voters from one territory for good."],
   payday:["Double payday","Collect your income again right now."]};
-const POWER_COPIES=2,POWER_MAX=3,THROW_COST=3;
+const POWER_COPIES=3,POWER_MAX=3,THROW_COST=3,POWER_PRICE=5;
 const isPower=vc=>!!(vc&&vc.pw);
 /* a sealed power's price is random (3 of one policy + 2 of another), so the price never gives the power away */
-function powerCard(st,k){const a=PK[Math.floor(rand(st)*6)];let b=a;while(b===a)b=PK[Math.floor(rand(st)*6)];return{pw:k,cost:a+a+b+b}}
+/* every power costs the same (5 points of any policies), so a sealed card's price gives nothing away */
+function powerCard(st,k){return{pw:k,price:POWER_PRICE}}
 function voterDeck(st){const out=[];
   for(const k of BK){if(k==="ind")continue;for(let i=0;i<3;i++)out.push({bloc:k,n:1,price:PRICE[1]});for(let i=0;i<3;i++)out.push({bloc:k,n:2,price:PRICE[2]});for(let i=0;i<2;i++)out.push({bloc:k,n:3,price:PRICE[3]})}
   for(let i=0;i<IND_CARDS;i++)out.push(i<3?{bloc:"ind",n:1,price:IND_PRICE}:{bloc:"ind",n:2,price:IND_PRICE*2});
   for(const k of Object.keys(POWERS))for(let i=0;i<POWER_COPIES;i++)out.push(powerCard(st,k));
   return shuffle(st,out)}
 /* the policies a card can be paid with: the bloc's two, or any policy for Independents */
-const payWith=vc=>isPower(vc)?[...new Set(vc.cost)]:BLOCS[vc.bloc][2].length?BLOCS[vc.bloc][2]:PK;
+const payWith=vc=>isPower(vc)?PK:BLOCS[vc.bloc][2].length?BLOCS[vc.bloc][2]:PK;
 /* a voter card's price this turn (Cut-price campaign takes 2 off) */
 const priceOf=(vc,disc=0)=>Math.max(1,vc.price-disc);
-const canBuy=(res,vc,disc=0)=>!!vc&&(isPower(vc)?affordable(res,vc.cost):payWith(vc).reduce((s,k)=>s+res[k],0)>=priceOf(vc,disc));
+const canBuy=(res,vc,disc=0)=>!!vc&&(isPower(vc)?total(res)>=POWER_PRICE:payWith(vc).reduce((s,k)=>s+res[k],0)>=priceOf(vc,disc));
 /* pay from the policy you hold most of first */
-function payFor(res,vc,disc=0){if(isPower(vc)){for(const k of vc.cost)res[k]--;return costOf(vc.cost)}
+function payFor(res,vc,disc=0){if(isPower(vc)){for(let i=0;i<POWER_PRICE;i++){const k=PK.reduce((a,b)=>res[b]>res[a]?b:a);res[k]--}return}
   const pol=payWith(vc),out={};for(let i=0;i<priceOf(vc,disc);i++){const k=pol.reduce((a,b)=>res[b]>res[a]?b:a);res[k]--;out[k]=(out[k]||0)+1}return out}
 /* at most POWER_SLOTS power cards show in the market at once: a surplus one goes back under the deck */
 const POWER_SLOTS=2;
@@ -160,18 +159,13 @@ const majorityZones=(st,p)=>Object.keys(ZI).filter(z=>ZI[z].filter(i=>st.cells[i
 const gerryTargets=(st,from,p)=>{if(st.cells[from]===null)return[];const zf=CELLZ[from],mz=majorityZones(st,p),free=st.fx&&st.fx.redistrict;
   /* allowed: out of or into a majority territory of yours, or between two neighbouring territories that both border one */
   return st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==zf&&ZADJ[zf].has(zt)&&(free||mz.includes(zf)||mz.includes(zt)||mz.some(m=>ZADJ[m].has(zf)&&ZADJ[m].has(zt)))})};
-/* Recount: any opponent voter in an undecided territory, to an empty slot next door */
-const recountTargets=(st,from,p)=>st.cells[from]===null||st.cells[from]===p?[]:
-  st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==CELLZ[from]&&ZADJ[CELLZ[from]].has(zt)&&!(zt in st.won)});
 /* Defection: opponent voters in an undecided territory whose owner doesn't hold its majority */
-/* Defection: any opponent voters in one territory, majority holders included */
-const defectable=(st,z,p)=>!ZI[z]?[]:ZI[z].filter(i=>st.cells[i]!==null&&st.cells[i]!==p);
-/* Scandal: territories whose majority belongs to an opponent */
-const scandalZones=(st,p)=>Object.keys(ZI).filter(z=>{const h=holderOf(st,z);return h>=0&&h!==p&&ZI[z].some(i=>st.cells[i]===h)});
-/* Persuasion: the majority holder's voters, in a territory where you have a voter, priced 3 in that bloc's policies */
-const PERSUADE_COST=3;
-const persuadable=(st,p)=>st.cells.map((v,i)=>i).filter(i=>{const o=st.cells[i];if(o===null||o===p||(st.loyal||[]).includes(i))return false;const z=CELLZ[i];
-  return holderOf(st,z)===o&&ZI[z].some(j=>st.cells[j]===p)&&canBuy(st.players[p].res,{bloc:st.blocs[i],price:PERSUADE_COST})});
+/* Persuasion: opponent voters (any) in one territory */
+const persuadable=(st,z,p)=>!ZI[z]?[]:ZI[z].filter(i=>st.cells[i]!==null&&st.cells[i]!==p);
+/* Swing appeal: territories holding someone else's Independents */
+const appealZones=(st,p)=>Object.keys(ZI).filter(z=>ZI[z].some(i=>st.cells[i]!==null&&st.cells[i]!==p&&st.blocs[i]==="ind"));
+/* Deport: any voters in one territory */
+const deportable=(st,z)=>!ZI[z]?[]:ZI[z].filter(i=>st.cells[i]!==null);
 /* after voters change hands in a full territory, decide it again */
 function resettle(st,z){if(z in st.won){delete st.won[z];settle(st,z)}}
 const canGerry=(st,p)=>st.phase==="act"&&st.gerried<gerryMax(st,p)&&st.cells.some((_,i)=>gerryTargets(st,i,p).length>0);
@@ -245,51 +239,25 @@ function apply(prev,a){
     const k=a.pw,i=me.powers.indexOf(k);if(i<0)throw Error("You don't hold that power.");
     if(st.fx[k])throw Error("That power is already in play this turn.");
     const name=POWERS[k][0];
-    if(k==="appeal"){
-      if(!BLOCS[a.bloc]||a.bloc==="ind")throw Error("Pick a bloc to turn your Independents into.");
-      /* prefer Independents standing in that bloc's home territories */
-      const mine=st.cells.map((v,j)=>j).filter(j=>st.cells[j]===p&&st.blocs[j]==="ind");
-      if(!mine.length)throw Error("You have no Independents on the map.");
-      mine.sort((x,y)=>likes(a.bloc,CELLZ[y])-likes(a.bloc,CELLZ[x]));
-      const turned=mine.slice(0,3);turned.forEach(j=>st.blocs[j]=a.bloc);
-      st.log.unshift(`${me.name} played ${name}: ${turned.length} Independent${turned.length>1?"s":""} became ${BLOCS[a.bloc][0]}.`);
-    }else if(k==="recount"){
-      const moves=(a.moves||[{from:a.from,to:a.to}]).slice(0,2);if(!moves.length)throw Error("Pick a voter to move.");
-      for(const mv of moves){
-        if(!recountTargets(st,mv.from,p).includes(mv.to))throw Error("That voter can't be moved there.");
-        const who=st.cells[mv.from],zf=CELLZ[mv.from];st.cells[mv.to]=who;st.blocs[mv.to]=st.blocs[mv.from];st.cells[mv.from]=null;st.blocs[mv.from]=null;
-        st.log.unshift(`${me.name} played ${name}: ${st.players[who].name}'s voter moved from ${ZONES[zf][0]} to ${ZONES[CELLZ[mv.to]][0]}.`);
-        reopen(st,zf);settle(st,CELLZ[mv.to]);
-      }
-    }else if(k==="defect"){
-      const cells=[...new Set(a.cells||[])];if(!cells.length||cells.length>3)throw Error("Pick 1 to 3 voters.");
-      const z=CELLZ[cells[0]],ok=defectable(st,z,p);
-      if(cells.some(j=>CELLZ[j]!==z||!ok.includes(j)))throw Error("Pick up to 3 opponent voters from one territory.");
-      cells.forEach(j=>st.cells[j]=p);resettle(st,z);
-      st.log.unshift(`${me.name} played ${name}: ${cells.length} voter${cells.length>1?"s":""} in ${ZONES[z][0]} defected.`);
-    }else if(k==="scandal"){
-      const z=a.zone;if(!scandalZones(st,p).includes(z))throw Error("Pick a territory whose majority belongs to an opponent.");
-      const h=holderOf(st,z),gone=ZI[z].filter(i=>st.cells[i]===h).slice(-2);
-      gone.forEach(i=>{st.players[h].reserve[st.blocs[i]]++;st.cells[i]=null;st.blocs[i]=null});
-      reopen(st,z);
-      st.log.unshift(`${me.name} played ${name}: ${st.players[h].name} loses ${gone.length} voters in ${ZONES[z][0]}.`);
+    if(k==="persuade"||k==="deport"){
+      const cells=[...new Set(a.cells||[])];if(!cells.length||cells.length>2)throw Error("Pick 1 or 2 voters.");
+      const z=CELLZ[cells[0]],ok=k==="persuade"?persuadable(st,z,p):deportable(st,z);
+      if(cells.some(j=>CELLZ[j]!==z||!ok.includes(j)))throw Error(k==="persuade"?"Pick 1 or 2 opponent voters in one territory.":"Pick 1 or 2 voters in one territory.");
+      if(k==="persuade"){const was=cells.map(j=>st.players[st.cells[j]].name);cells.forEach(j=>st.cells[j]=p);resettle(st,z);
+        st.log.unshift(`${me.name} played ${name}: ${cells.length} voter${cells.length>1?"s":""} in ${ZONES[z][0]} switched sides (from ${[...new Set(was)].join(" and ")}).`)}
+      else{const was=cells.map(j=>st.players[st.cells[j]].name);cells.forEach(j=>{st.cells[j]=null;st.blocs[j]=null});reopen(st,z);
+        st.log.unshift(`${me.name} played ${name}: ${cells.length} voter${cells.length>1?"s":""} removed from ${ZONES[z][0]} (${[...new Set(was)].join(" and ")}).`)}
+    }else if(k==="appeal"){
+      const z=a.zone;if(!appealZones(st,p).includes(z))throw Error("Pick a territory with someone else's Independents.");
+      const turned=ZI[z].filter(i=>st.cells[i]!==null&&st.cells[i]!==p&&st.blocs[i]==="ind");turned.forEach(i=>st.cells[i]=p);resettle(st,z);
+      st.log.unshift(`${me.name} played ${name}: ${turned.length} Independent${turned.length>1?"s":""} in ${ZONES[z][0]} joined them.`);
     }else if(k==="payday"){
       const got=payIncome(st,p),n=Object.values(got).reduce((x,y)=>x+y,0);
       st.log.unshift(`${me.name} played ${name} and collects ${n} more point${n===1?"":"s"}.`);
-    }else if(k==="redistrict"||k==="discount"){st.log.unshift(`${me.name} played ${name}.`)}
+    }else if(k==="redistrict"){st.log.unshift(`${me.name} played ${name}.`)}
     else throw Error("Unknown power.");
     me.powers.splice(i,1);st.fx[k]=true;if(k==="payday")enforceLimit(st,p,"act");st.vdisc.push(powerCard(st,k));
     if(st.cells.every(v=>v!==null)&&!st.over){st.over=true;st.phase="over"}
-  }else if(a.type==="persuade"){
-    /* once per turn: pay 3 of a bloc's policies to win one opponent voter of that bloc to your side,
-       in a territory where you already have a voter */
-    if(st.phase!=="act")throw Error("Choose a policy first.");
-    if(st.persuaded)throw Error("You've already persuaded a voter this turn.");
-    if(!persuadable(st,p).includes(a.cell))throw Error("You can persuade an opponent voter in a territory where you have a voter, if you have 3 points of the policies that bloc likes.");
-    const k=st.blocs[a.cell],who=st.cells[a.cell],z=CELLZ[a.cell];
-    /* a persuaded voter stays loyal: it can't be persuaded again (so nobody can win it straight back) */
-    payFor(me.res,{bloc:k,price:PERSUADE_COST});st.cells[a.cell]=p;st.persuaded=true;st.loyal=[...(st.loyal||[]),a.cell];resettle(st,z);
-    st.log.unshift(`${me.name} persuaded ${st.players[who].name}'s ${BLOCS[k][0]} voter in ${ZONES[z][0]} to switch sides.`);
   }else if(a.type==="clear"){
     /* once per turn, pay THROW_COST points (any mix, taken from what you hold most of) to throw out one market card */
     if(st.phase!=="act")throw Error("Choose a policy first.");
@@ -310,7 +278,7 @@ function apply(prev,a){
 function payIncome(st,q){const pl=st.players[q],got={};
   for(const src of incomeSources(st,q)){const k=ZONE_PAY[src.z];pl.res[k]+=src.pts;got[k]=(got[k]||0)+src.pts}
   return got}
-function next(st){st.persuaded=false;if(st.loyal)st.loyal=st.loyal.filter(i=>st.cells[i]!==null);
+function next(st){
   {const p=st.turn,sc=scores(st);
    if(sc[p]>=MANDATE){st.over=true;st.phase="over";st.mandate=p;st.log.unshift(`${st.players[p].name} wins the mandate with ${sc[p]} of ${TOTAL_POINTS} electoral points.`);return}}
   st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};
@@ -328,4 +296,4 @@ function next(st){st.persuaded=false;if(st.loyal)st.loyal=st.loyal.filter(i=>st.
   enforceLimit(st,q,"answer");
   draw(st)}
 
-export {PERSUADE_COST,persuadable,scandalZones,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {POWER_PRICE,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

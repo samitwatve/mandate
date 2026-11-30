@@ -140,12 +140,14 @@ const incomeOf=(st,p)=>Math.min(INCOME_CAP,incomeSources(st,p).reduce((s,o)=>s+o
 const scarcest=(res,keys)=>keys.reduce((a,k)=>res[k]<res[a]?k:a,keys[0]);
 
 /* gerrymander: once per turn, if you hold more than half of a territory's slots, move one voter out of that
-   territory into any empty slot of a neighbouring territory, or into it from a neighbouring territory;
+   territory into any empty slot of a neighbouring territory, into it from a neighbouring territory, or between
+   two neighbouring territories that both border it;
    neither territory may be decided */
 const ZADJ={};Object.keys(ZI).forEach(z=>ZADJ[z]=new Set());CELLS.forEach((c,i)=>NB[i].forEach(j=>{if(CELLZ[j]!==c.z)ZADJ[c.z].add(CELLZ[j])}));
 const majorityZones=(st,p)=>Object.keys(ZI).filter(z=>ZI[z].filter(i=>st.cells[i]===p).length*2>ZI[z].length);
 const gerryTargets=(st,from,p)=>{if(st.cells[from]===null||CELLZ[from] in st.won)return[];const zf=CELLZ[from],mz=majorityZones(st,p),free=st.fx&&st.fx.redistrict;
-  return st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==zf&&ZADJ[zf].has(zt)&&!(zt in st.won)&&(free||mz.includes(zf)||mz.includes(zt))})};
+  /* allowed: out of or into a majority territory of yours, or between two neighbouring territories that both border one */
+  return st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==zf&&ZADJ[zf].has(zt)&&!(zt in st.won)&&(free||mz.includes(zf)||mz.includes(zt)||mz.some(m=>ZADJ[m].has(zf)&&ZADJ[m].has(zt)))})};
 /* Recount: any opponent voter in an undecided territory, to an empty slot next door */
 const recountTargets=(st,from,p)=>st.cells[from]===null||st.cells[from]===p||CELLZ[from] in st.won?[]:
   st.cells.map((v,j)=>j).filter(j=>{const zt=CELLZ[j];return st.cells[j]===null&&zt!==CELLZ[from]&&ZADJ[CELLZ[from]].has(zt)&&!(zt in st.won)});

@@ -109,50 +109,41 @@ body.play{height:100dvh;overflow:hidden}
 
 /* voter cards: playing cards with a corner index and a price strip */
 .vc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-/* market cards: a bloc-coloured header with a watermark initial; pawns stand on its edge */
-.vcard{--bc:#7d8590;--hd:52px;position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px 12px 10px;min-height:122px;color:var(--ink);border:0;border-radius:12px;cursor:pointer;text-align:left;overflow:hidden;isolation:isolate;
- background:var(--paper);
- box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 0 rgba(0,0,0,.35),0 12px 24px -10px rgba(0,0,0,.6);transition:transform .15s,box-shadow .15s}
-.vcard::after{content:attr(data-mark);position:absolute;right:6px;top:-10px;z-index:-1;font:400 64px/1 "Alfa Slab One",Georgia,serif;color:rgba(255,255,255,.2);pointer-events:none}
-.vcard .ix{display:none}
-.vcard .bn{font:800 13px/1.2 Archivo,sans-serif;color:#fff;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vcard .pw{position:relative;display:flex;gap:2px;justify-content:flex-start;align-items:flex-end;height:34px;margin-top:2px}
-.vcard .pw svg{filter:drop-shadow(0 2px 1px rgba(0,0,0,.3))}
-/* the header: runs from the card top down to the pawns' feet */
-.vcard .pw::before{content:"";position:absolute;left:-60px;right:-400px;bottom:7px;height:600px;z-index:-2;
- background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 2px,transparent 2px 7px),linear-gradient(170deg,color-mix(in srgb,var(--bc) 68%,#fff),var(--bc) 60%)}
-.vcard.sealed .pw::before{content:none}
-.vcard .pw svg{width:24px;height:auto}
-.vcard .lbl{font:600 12px/1.3 Archivo,sans-serif;color:var(--pmute)}
-.vcard .price{margin-top:auto;display:flex;align-items:center;gap:4px;padding-top:7px;border-top:1px dashed var(--line);color:var(--ink)}
-.vcard .price b{font:400 17px/1 "Alfa Slab One",Georgia,serif;margin-right:2px}.vcard .price i{font:600 11px Archivo,sans-serif;font-style:normal;color:var(--pmute)}
-.vcard .price svg{width:18px;height:18px}
+/* market cards, laid out like trading cards: a frame in the bloc's colour, a title bar, an art window, a text box, a cost row */
+.vcard{--bc:#7d8590;position:relative;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:7px;min-height:150px;border:0;border-radius:12px;cursor:pointer;text-align:left;color:var(--ink);
+ background:linear-gradient(160deg,color-mix(in srgb,var(--bc) 62%,#fff),var(--bc) 45%,color-mix(in srgb,var(--bc) 72%,#000));
+ box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45),0 0 0 1px rgba(0,0,0,.4),0 1px 0 rgba(0,0,0,.35),0 12px 24px -10px rgba(0,0,0,.65);transition:transform .15s,box-shadow .15s}
+.vcard .tt{display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:0 3px;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.vcard .bn{font:800 11.5px/1.15 Archivo,sans-serif;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vcard .cnt{font:400 13px/1 "Alfa Slab One",Georgia,serif;flex:none}
+.vcard .art{flex:1;min-height:48px;display:flex;align-items:flex-end;justify-content:center;padding:6px 4px 5px;border-radius:6px;
+ background:radial-gradient(ellipse 60% 22% at 50% 94%,rgba(0,0,0,.22),transparent 70%),repeating-linear-gradient(120deg,rgba(255,255,255,.12) 0 2px,transparent 2px 9px),linear-gradient(180deg,color-mix(in srgb,var(--bc) 45%,#fff) 0%,color-mix(in srgb,var(--bc) 12%,#fbf7ec) 72%,#f3eddc 100%);
+ box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.4),inset 0 3px 8px rgba(0,0,0,.12),0 0 0 2px rgba(255,255,255,.5)}
+.vcard .pw{display:flex;gap:2px;align-items:flex-end}
+.vcard .pw svg{width:28px;height:auto;filter:drop-shadow(0 2px 1px rgba(0,0,0,.3))}
+.vcard .lbl{padding:4px 7px;border-radius:5px;background:rgba(255,253,248,.93);font:600 11.5px/1.3 Archivo,sans-serif;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.vcard .price{display:flex;align-items:center;gap:4px;padding:4px 7px;border-radius:5px;background:rgba(255,253,248,.93);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.vcard .price b{font:400 15px/1 "Alfa Slab One",Georgia,serif;margin-right:2px}.vcard .price i{font:600 11px Archivo,sans-serif;font-style:normal;color:var(--pmute)}
+.vcard .price svg{width:17px;height:17px}
 .vcard s{opacity:.55;font:500 12px Archivo,sans-serif}
-.vcard:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 0 3px color-mix(in srgb,var(--bc) 55%,transparent),0 18px 30px -10px rgba(0,0,0,.7)}
+.vcard:hover:not(:disabled){transform:translateY(-4px) rotate(-.4deg);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 0 0 1px rgba(0,0,0,.4),0 20px 32px -10px rgba(0,0,0,.75)}
 .vcard:active:not(:disabled){transform:translateY(0)}
-.vcard:disabled{cursor:not-allowed;opacity:.45;filter:grayscale(.55);transform:none}
+.vcard:disabled{cursor:not-allowed;opacity:.45;filter:grayscale(.6);transform:none}
 .vcard:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.big .vcard{--hd:clamp(70px,15vh,118px);padding:clamp(12px,2vh,18px) clamp(12px,1.6vw,18px) clamp(10px,1.6vh,14px);border-radius:16px;gap:clamp(4px,1vh,8px)}
-.big .vcard::after{font-size:clamp(70px,11vw,130px);top:clamp(-14px,-1.5vh,-8px);right:8px}
-.big .vcard .bn{font-size:clamp(14px,1.7vw,19px)}
-.big .vcard .pw{height:auto;margin-top:auto}.big .vcard .pw svg{width:clamp(28px,4vw,48px)}
-.big .vcard .lbl{font-size:clamp(12px,1.3vw,14px);margin-top:2px}
-.big .vcard .price{margin-top:clamp(8px,3vh,28px)}
-.big .vcard .price b{font-size:clamp(17px,2.2vw,24px)}.big .vcard .price svg{width:clamp(18px,2.4vw,28px);height:clamp(18px,2.4vw,28px)}
-/* sealed power: ink and gold, a fine pattern and a ringed seal */
-.vcard.sealed,.big .vcard.sealed{color:var(--cream);
- background:repeating-linear-gradient(45deg,rgba(242,193,78,.07) 0 1px,transparent 1px 9px),repeating-linear-gradient(-45deg,rgba(242,193,78,.07) 0 1px,transparent 1px 9px),radial-gradient(circle at 50% 42%,#2a3d4c,#121a23 70%);
- box-shadow:inset 0 0 0 1px rgba(242,193,78,.7),inset 0 0 0 5px #121a23,inset 0 0 0 6px rgba(242,193,78,.35),0 1px 0 rgba(0,0,0,.35),0 12px 24px -10px rgba(0,0,0,.6)}
-.vcard.sealed::after{content:none}
-.vcard.sealed:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--gold),inset 0 0 0 5px #121a23,inset 0 0 0 6px rgba(242,193,78,.6),0 0 22px -4px rgba(242,193,78,.45),0 18px 30px -10px rgba(0,0,0,.7)}
-.vcard.sealed .ix{display:block;position:absolute;right:13px;top:11px;font:400 13px/1 Archivo,sans-serif;color:var(--gold)}
-.vcard.sealed .bn{color:var(--gold);text-shadow:none;padding-right:18px;white-space:normal}
-.vcard.sealed .seal{align-self:center;margin:auto 0;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font:400 24px/1 "Alfa Slab One",Georgia,serif;color:var(--gold);
- background:radial-gradient(circle,rgba(242,193,78,.18),transparent 70%);box-shadow:inset 0 0 0 1.5px var(--gold),0 0 0 4px rgba(18,26,35,.9),0 0 0 5px rgba(242,193,78,.45)}
-.big .vcard.sealed .seal{width:clamp(44px,7vw,84px);height:clamp(44px,7vw,84px);font-size:clamp(24px,3.6vw,44px)}
-.vcard.sealed .lbl{color:var(--mute);text-align:center}
-.vcard.sealed .price{border-top:1px dashed rgba(242,193,78,.3);color:var(--cream)}.vcard.sealed .price i{color:var(--mute)}
-@media(max-height:520px){.big{padding-top:0}.big .vcard{--hd:58px;padding:9px 10px 8px;gap:2px}.big .vcard::after{font-size:66px}.big .vcard .pw svg{width:26px}.big .vcard .lbl{font-size:11px}.big .vcard .price{padding-top:5px}.big .vcard .price b{font-size:15px}.big .vcard .price svg{width:18px;height:18px}.big .vcard.sealed .seal{width:40px;height:40px;font-size:22px}.mscreen{gap:8px}.mscreen .reveal{padding:4px 12px}.mscreen .reveal .rv{margin:0}}
+.big .vcard{padding:clamp(7px,1.2vh,10px);gap:clamp(5px,1vh,8px);border-radius:16px}
+.big .vcard .bn{font-size:clamp(13px,1.6vw,18px)}.big .vcard .cnt{font-size:clamp(15px,2vw,22px)}
+.big .vcard .pw svg{width:clamp(34px,5vw,62px)}
+.big .vcard .lbl{font-size:clamp(11px,1.25vw,14px)}
+.big .vcard .price b{font-size:clamp(15px,2vw,22px)}.big .vcard .price svg{width:clamp(17px,2.2vw,26px);height:clamp(17px,2.2vw,26px)}
+/* sealed power: a gold S on black, gold trim */
+.vcard.sealed,.big .vcard.sealed{background:#0c0e11;color:var(--gold);
+ box-shadow:inset 0 0 0 2px #e0b347,inset 0 0 0 6px #0c0e11,inset 0 0 0 7px rgba(224,179,71,.55),0 0 0 1px rgba(0,0,0,.5),0 12px 24px -10px rgba(0,0,0,.7)}
+.vcard.sealed:hover:not(:disabled){box-shadow:inset 0 0 0 2px #f6d27a,inset 0 0 0 6px #0c0e11,inset 0 0 0 7px rgba(246,210,122,.8),0 0 26px -4px rgba(242,193,78,.5),0 20px 32px -10px rgba(0,0,0,.75)}
+.vcard.sealed .art{background:radial-gradient(circle at 50% 45%,rgba(242,193,78,.14),transparent 62%);box-shadow:none;align-items:center;padding:4px}
+.vcard.sealed .sglyph{font:400 56px/1 "Alfa Slab One",Georgia,serif;background:linear-gradient(170deg,#fff1b8,#f2c14e 38%,#b8851f 62%,#f6d27a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.big .vcard.sealed .sglyph{font-size:clamp(64px,12vw,140px)}
+.vcard.sealed .price{background:transparent;box-shadow:none;justify-content:center;color:var(--gold);padding-bottom:6px}.vcard.sealed .price i{color:#b9a16a}
+@media(max-height:520px){.big{padding-top:0}.big .vcard{padding:6px;gap:4px}.big .vcard .pw svg{width:32px}.big .vcard .lbl{font-size:10.5px;padding:3px 6px}.big .vcard .price{padding:3px 6px}.big .vcard .price b{font-size:15px}.big .vcard .price svg{width:17px;height:17px}.big .vcard.sealed .sglyph{font-size:72px}.mscreen{gap:8px}.mscreen .reveal{padding:4px 12px}.mscreen .reveal .rv{margin:0}}
 .hand{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
 .pchip{font:800 13px Archivo,sans-serif;padding:7px 12px;border-radius:99px;border:2px solid #17202b;background:#f2c14e;color:#17202b;cursor:pointer;box-shadow:0 3px 0 #17202b}
 .pchip:disabled{opacity:.5;cursor:not-allowed}
@@ -269,15 +260,16 @@ const coast=[],borders=[];Object.values(edges).forEach(e=>{if(e.cells.length===1
 const seg=e=>`M${e.a[0].toFixed(1)} ${e.a[1].toFixed(1)}L${e.b[0].toFixed(1)} ${e.b[1].toFixed(1)}`;
 const PAD=26,minX=Math.min(...CELLS.map(c=>c.x))-HX-PAD,minY=Math.min(...CELLS.map(c=>c.y))-HX-PAD,maxX=Math.max(...CELLS.map(c=>c.x))+HX+PAD,maxY=Math.max(...CELLS.map(c=>c.y))+HX+PAD;
 const BADGE={};Object.keys(ZONES).forEach(z=>{const ix=CELLZ.map((v,i)=>v===z?i:-1).filter(i=>i>=0);const mx=ix.reduce((s,i)=>s+CELLS[i].x,0)/ix.length,my=ix.reduce((s,i)=>s+CELLS[i].y,0)/ix.length;BADGE[z]=ix.reduce((b,i)=>Math.hypot(CELLS[i].x-mx,CELLS[i].y-my)<Math.hypot(CELLS[b].x-mx,CELLS[b].y-my)?i:b,ix[0])});
-const pawn=(x,y,col,fresh,bloc)=>{const s=HX,dark=col==="#f2f2ec"?"#5a5f68":"rgba(0,0,0,.55)";return `<g class="pawn${fresh?" new":""}"><ellipse cx="${x}" cy="${y+s*.42}" rx="${s*.36}" ry="${s*.11}" fill="rgba(0,0,0,.3)"/><path d="M${x-s*.32} ${y+s*.4}Q${x-s*.3} ${y-s*.02} ${x} ${y-s*.06}Q${x+s*.3} ${y-s*.02} ${x+s*.32} ${y+s*.4}Z" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x}" cy="${y-s*.26}" r="${s*.21}" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x-s*.07}" cy="${y-s*.33}" r="${s*.06}" fill="#fff" opacity=".55"/>${bloc?`<circle cx="${x}" cy="${y+s*.2}" r="${s*.16}" fill="${BLOCS[bloc][1]}" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+s*.2+s*.075}" text-anchor="middle" font-family="Archivo,system-ui,sans-serif" font-weight="800" font-size="${s*.21}" fill="#fff">${BLOCS[bloc][0][0]}</text>`:""}</g>`};
+const pawn=(x,y,col,fresh,bloc)=>{const s=HX,dark=col==="#f2f2ec"?"#5a5f68":"rgba(0,0,0,.55)";return `<g class="pawn${fresh?" new":""}"><ellipse cx="${x}" cy="${y+s*.42}" rx="${s*.36}" ry="${s*.11}" fill="rgba(0,0,0,.3)"/><path d="M${x-s*.32} ${y+s*.4}Q${x-s*.3} ${y-s*.02} ${x} ${y-s*.06}Q${x+s*.3} ${y-s*.02} ${x+s*.32} ${y+s*.4}Z" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x}" cy="${y-s*.26}" r="${s*.21}" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x-s*.07}" cy="${y-s*.33}" r="${s*.06}" fill="#fff" opacity=".55"/>${bloc?`<circle cx="${x}" cy="${y+s*.2}" r="${s*.16}" fill="${BLOCS[bloc][1]}" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+s*.2+s*.075}" text-anchor="middle" font-family="Archivo,system-ui,sans-serif" font-weight="800" font-size="${s*.21}" fill="#fff"${MARK[bloc].length>1?` font-size="${s*.17}" letter-spacing="-.5"`:""}>${MARK[bloc]}</text>`:""}</g>`};
 const pawnIcon=(col,w=20,bloc)=>`<svg width="${w}" height="${w*1.15}" viewBox="${-HX*.5} ${-HX*.55} ${HX} ${HX*1.1}" aria-hidden="true">${pawn(0,0,col,false,bloc)}</svg>`;
 function tokenSVG(k){const [,col,d]=POL[k];return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${col}"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
 const tok=(k,n,label=true)=>`<span class="tok" title="${POL[k][0]}">${tokenSVG(k)}${n!==undefined?n:""}${label?` <span style="font-weight:600">${POL[k][0]}</span>`:""}</span>`;
 const plus=o=>Object.entries(o).map(([k,n])=>`<span class="tok" title="${POL[k][0]}">+${n}${tokenSVG(k)}</span>`).join("");
-const bdg=(k,sz=20)=>`<span class="bdg" style="--b:${BLOCS[k][1]};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.55)}px" title="${BLOCS[k][0]}">${BLOCS[k][0][0]}</span>`;
+const MARK={lib:"L",bus:"B",wrk:"Lb",con:"C",ind:"I"};
+const bdg=(k,sz=20)=>`<span class="bdg" style="--b:${BLOCS[k][1]};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.55)}px" title="${BLOCS[k][0]}">${MARK[k]}</span>`;
 const blocLine=k=>`${bdg(k)}<b>${BLOCS[k][0]}</b>`;
 const likedBy=pk=>BK.filter(k=>BLOCS[k][2].includes(pk));
-const homeText=k=>BLOCS[k][3].length?`Home: ${BLOCS[k][3].map(z=>ZONES[z][0].replace(/^The /,"")).join(", ")}`:"Swing voters: no home, no income";
+const homeText=k=>BLOCS[k][3].length?`Prefers: ${BLOCS[k][3].map(z=>ZONES[z][0].replace(/^The /,"")).join(", ")}`:"Swing voter: prefers nowhere, no income";
 const disc=()=>S&&S.fx&&S.fx.discount?2:0;
 const buyOK=(me,vc)=>canBuy(me.res,vc,disc())&&!(isPower(vc)&&(me.powers||[]).length>=POWER_MAX);
 const nowPrice=vc=>disc()&&priceOf(vc,disc())<vc.price?`<s>${vc.price}</s> <b>${priceOf(vc,disc())}</b>`:`<b>${vc.price}</b>`;
@@ -307,7 +299,7 @@ function islandSVG(){
 function setupView(){
   document.body.classList.remove("play");
   app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
-  <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberals, Business, Workers, Conservatives and swing voters, and place them where they feel at home. Like the electoral college, a majority takes the whole territory.</p>
+  <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberal, Pro-Business, Labour, Conservative and Independent voters, and place them in the territories they prefer. Like the electoral college, a majority takes the whole territory.</p>
   <div class="panel"><h2>Play solo</h2>
   <label for="sn">Your name</label><input id="sn" maxlength="16" value="${esc(soloPrefs().name)}" placeholder="Your name" autocomplete="nickname">
   <div class="row" style="gap:16px;align-items:flex-end"><span><label for="nb">Bots</label><select id="nb">${[1,2,3].map(n=>`<option ${n===soloPrefs().bots?"selected":""}>${n}</option>`).join("")}</select></span>
@@ -348,7 +340,7 @@ function boardSVG(legal,pref){
     /* income chips: one per player earning here */
     const inc=S.players.map((pl,q)=>({q,n:incomeSources(S,q).filter(o=>o.z===z).reduce((s,o)=>s+o.pts,0)})).filter(o=>o.n);
     const chips=inc.map((o,j)=>{const x=(j-(inc.length-1)/2)*30,col=S.players[o.q].color,dark=col==="#f2f2ec";return `<g transform="translate(${x} 28)"><rect x="-14" y="-9" width="28" height="18" rx="9" fill="${col}" stroke="#17202b" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="${dark?"#17202b":"#fff"}" stroke="none">+${o.n}</text></g>`}).join("");
-    const pb=pref&&pref.has(z)&&pref.bloc,home=pb?`<g transform="translate(0 -30)"><rect x="${-(22+BLOCS[pb][0].length*4.2)}" y="-11" width="${44+BLOCS[pb][0].length*8.4}" height="22" rx="11" fill="${BLOCS[pb][1]}" stroke="#17202b" stroke-width="1.5"/><text y="5" font-size="12.5" font-weight="800" fill="#fff" stroke="none">★ ${BLOCS[pb][0]} home</text></g>`:"";
+    const pb=pref&&pref.has(z)&&pref.bloc,home=pb?`<g transform="translate(0 -30)"><rect x="${-(44+BLOCS[pb][0].length*4.2)}" y="-11" width="${88+BLOCS[pb][0].length*8.4}" height="22" rx="11" fill="${BLOCS[pb][1]}" stroke="#17202b" stroke-width="1.5"/><text y="5" font-size="12.5" font-weight="800" fill="#fff" stroke="none">★ ${BLOCS[pb][0]} preferred</text></g>`:"";
     return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="translate(${c.x} ${c.y})" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text>${chips}${home}</g>`}).join("");
   const v=vb||FULL;
   return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
@@ -399,8 +391,14 @@ function overlayHTML(me){
   return "";
 }
 
-const sealedHTML=(vc,i,ok,big)=>`<button class="vcard sealed" ${thr?`data-throw="${i}"`:`data-buy="${i}"`} ${ok?"":"disabled"} aria-label="Sealed power card for 3 ${POL[vc.cost[0]][0]} and 2 ${POL[vc.cost[3]][0]}: its power is hidden until you buy it" title="A power you can play on any turn. Hidden until you buy it."><span class="ix">★</span><span class="bn">Sealed power</span><span class="seal" aria-hidden="true">?</span>${big?`<span class="lbl">Hidden until bought</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`;
-const vcardHTML=(vc,i,ok,me,pw,big)=>thr&&vc?(isPower(vc)?sealedHTML(vc,i,true,big):`<button class="vcard" data-mark="${BLOCS[vc.bloc][0][0]}" data-throw="${i}" style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Throw out this card"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">Tap to throw out</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`):isPower(vc)?sealedHTML(vc,i,ok,big):vc?`<button class="vcard" data-mark="${BLOCS[vc.bloc][0][0]}" data-buy="${i}" ${ok?"":"disabled"} style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Win over ${vc.n} ${BLOCS[vc.bloc][0]} voter${vc.n>1?"s":""} for ${vc.price} points of ${payWith(vc).length===PK.length?"any policy":payWith(vc).map(k=>POL[k][0]).join(" or ")}" title="${esc(homeText(vc.bloc))}"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">${homeText(vc.bloc)}</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`:`<div></div>`;
+const sealedHTML=(vc,i,ok,big)=>`<button class="vcard sealed" ${thr?`data-throw="${i}"`:`data-buy="${i}"`} ${ok?"":"disabled"} aria-label="Sealed power card for 3 ${POL[vc.cost[0]][0]} and 2 ${POL[vc.cost[3]][0]}: its power is hidden until you buy it" title="A sealed power: hidden until you buy it. Hold up to ${POWER_MAX}."><span class="art"><span class="sglyph" aria-hidden="true">S</span></span><span class="price">${priceStrip(vc)}</span></button>`;
+/* a voter card, laid out like a trading card: name and count, an art window with the voters, what they prefer, the cost */
+const vcardHTML=(vc,i,ok,me,pw,big)=>{if(!vc)return `<div></div>`;if(isPower(vc))return sealedHTML(vc,i,thr||ok,big);
+  const name=BLOCS[vc.bloc][0],act=thr?`data-throw="${i}"`:`data-buy="${i}" ${ok?"":"disabled"}`;
+  return `<button class="vcard" ${act} style="--bc:${BLOCS[vc.bloc][1]}" aria-label="${thr?"Throw out: ":""}${vc.n} ${name} voter${vc.n>1?"s":""} for ${vc.price} points of ${payWith(vc).length===PK.length?"any policy":payWith(vc).map(k=>POL[k][0]).join(" or ")}" title="${esc(homeText(vc.bloc))}">
+   <span class="tt"><span class="bn">${name}</span><span class="cnt">×${vc.n}</span></span>
+   <span class="art"><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span></span>
+   ${big?`<span class="lbl">${thr?"Tap to throw out":homeText(vc.bloc)}</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`};
 /* ---- power cards: your hand, the throw-out valve, and the play panel ---- */
 const freeThrow=()=>has(S,S.turn,"G");
 const canThrow=me=>S.phase==="act"&&mine()&&(S.cleared||0)<(freeThrow()?2:1)&&(freeThrow()||total(me.res)>=THROW_COST)&&S.market.some(Boolean);
@@ -476,7 +474,7 @@ function deskHTML(me){
   const actCard=()=>{
     const nothingLeft=r===0&&!S.market.some(vc=>buyOK(me,vc))&&!canGerry(S,S.turn);
     const k=curBloc(me);
-    const hint=pm?`<b>${esc(pmLine())}</b>`:gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?(k==="ind"?"Choose who to place, then click a slot. Independents have no home, so place them wherever a majority needs them.":`Choose who to place, then click a slot. <b>Gold</b> slots are where ${BLOCS[k][0]} feel at home.`):nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
+    const hint=pm?`<b>${esc(pmLine())}</b>`:gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?(k==="ind"?"Choose who to place, then click a slot. Independents prefer nowhere, so place them wherever a majority needs them.":`Choose who to place, then click a slot. <b>Gold</b> slots are in territories ${BLOCS[k][0]} voters prefer.`):nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
     return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}${fxLine()}<p>${hint}</p>${pm?`<div class="row">${pm.pw==="defect"?`<button class="btn main" id="pmok" ${pm.cells.length?"":"disabled"}>Confirm defection</button>`:""}<button class="btn" id="pmx">Cancel</button></div>`:handHTML(me)}${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}${pollingLine()}
     <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
   const live=S.phase==="act"&&mine();
@@ -484,7 +482,7 @@ function deskHTML(me){
   const canRefresh=false;
   const boardLive=S.over||(live&&(gm!==null||pm||r>0));
   const market=S.over?"":`<div class="${buyable||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3><span class="row" style="gap:6px">${live?throwBtn(me):""}${refreshBtn()}</span></div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&buyOK(me,vc),me,22,false)).join("")}</div>
-    <p class="note" style="margin:6px 0 0">${live?"Pay with the policies shown, in any mix. Hover a card to see where that bloc feels at home.":mine()?"Choose a policy first.":"Prices shown for the player whose turn it is."}</p></div>`;
+    <p class="note" style="margin:6px 0 0">${live?"Pay with the policies shown, in any mix. Hover a card to see which territories its voters prefer.":mine()?"Choose a policy first.":"Prices shown for the player whose turn it is."}</p></div>`;
   return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
    <div class="side">${!S.over&&!mine()?waitCard():S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
    <div class="quiet"><details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div></div>`;

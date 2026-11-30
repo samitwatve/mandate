@@ -15,13 +15,13 @@ const POL={
 const PK=Object.keys(POL);
 /* four voter blocs: [name, colour, [two policies they like], [two territories they prefer]] */
 const BLOCS={
-  lib:["Liberals","#3a8fd6",["f","o"],["E","B"]],
-  bus:["Business","#2f8f8a",["f","c"],["E","A"]],
-  wrk:["Workers","#c99a2e",["t","s"],["D","C"]],
-  con:["Conservatives","#b5542e",["t","b"],["F","G"]],
+  lib:["Liberal","#3a8fd6",["f","o"],["E","B"]],
+  bus:["Pro-Business","#2f8f8a",["f","c"],["E","A"]],
+  wrk:["Labour","#c99a2e",["t","s"],["D","C"]],
+  con:["Conservative","#b5542e",["t","b"],["F","G"]],
   /* Independents: swing voters. Bought with any policy at 3 points each, no home, no income.
      They stay marked as Independents on the board so a later power can convert them. */
-  ind:["Independents","#7d8590",[],[]]
+  ind:["Independent","#7d8590",[],[]]
 };
 const BK=Object.keys(BLOCS);
 const IND_PRICE=3,IND_CARDS=4;

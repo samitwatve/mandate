@@ -220,6 +220,14 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .opt .om .tok{font-weight:800}.opt .lk{display:inline-flex;align-items:center;gap:4px;color:var(--pmute)}
 .slot.legal.pref .ring{stroke:var(--gold);stroke-width:4;fill:rgba(242,193,78,.35)}
 .btn.sq{padding:6px 8px;min-width:52px}
+.recap{margin:0 0 6px;font:600 13px Archivo,sans-serif;color:var(--pmute)}.recap summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.recap ol{margin:4px 0 0;padding-left:20px;max-height:120px;overflow:auto;color:var(--ink);font-weight:500}
+.feed{position:absolute;left:10px;top:10px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
+.feed b{font:800 11px Archivo,sans-serif;color:var(--gold);margin-bottom:1px}
+.feed div{opacity:.72}.feed div:last-child{opacity:1}
+.feed div.new{color:#fff;animation:feedin .35s ease-out}
+@keyframes feedin{from{opacity:0;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.feed div.new{animation:none}}
+@media(max-height:520px){.feed{font-size:11.5px;padding:6px 9px;max-width:55%}}
 .toast.ok{background:var(--rim2)!important;box-shadow:0 3px 0 var(--edge),0 10px 20px rgba(0,0,0,.4)!important}
 .live{font:800 11px Archivo,sans-serif;padding:3px 9px;border-radius:99px;background:#6b4f1d;color:#ffe3a3;white-space:nowrap}.live.on{background:#1f5a3a;color:#b8f2cf}
 .panel h2 .live{font-size:11px;margin-left:8px;vertical-align:middle}
@@ -265,7 +273,7 @@ const pawnIcon=(col,w=20,bloc)=>`<svg width="${w}" height="${w*1.15}" viewBox="$
 function tokenSVG(k){const [,col,d]=POL[k];return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${col}"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
 const tok=(k,n,label=true)=>`<span class="tok" title="${POL[k][0]}">${tokenSVG(k)}${n!==undefined?n:""}${label?` <span style="font-weight:600">${POL[k][0]}</span>`:""}</span>`;
 const plus=o=>Object.entries(o).map(([k,n])=>`<span class="tok" title="${POL[k][0]}">+${n}${tokenSVG(k)}</span>`).join("");
-const MARK={lib:"L",bus:"B",wrk:"Lb",con:"C",ind:"I"};
+const MARK={lib:"L",bus:"B",wrk:"W",con:"C",ind:"I"};
 const bdg=(k,sz=20)=>`<span class="bdg" style="--b:${BLOCS[k][1]};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.55)}px" title="${BLOCS[k][0]}">${MARK[k]}</span>`;
 const blocLine=k=>`${bdg(k)}<b>${BLOCS[k][0]}</b>`;
 const likedBy=pk=>BK.filter(k=>BLOCS[k][2].includes(pk));
@@ -281,7 +289,7 @@ const KEY="mandate-draft-v7";let pm=null,pp=null,thr=false,ON=null,busy=false,ho
 const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function act(a){if(ON)return sendMove(a);try{const n=apply(S,a);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
+function act(a){feed=[];if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
 document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
 /* the bloc to place next: keep the player's pick while they still hold it */
@@ -299,7 +307,7 @@ function islandSVG(){
 function setupView(){
   document.body.classList.remove("play");
   app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
-  <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberal, Pro-Business, Labour, Conservative and Independent voters, and place them in the territories they prefer. Like the electoral college, a majority takes the whole territory.</p>
+  <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberal, Pro-Business, Worker, Conservative and Independent voters, and place them in the territories they prefer. Like the electoral college, a majority takes the whole territory.</p>
   <div class="panel"><h2>Play solo</h2>
   <label for="sn">Your name</label><input id="sn" maxlength="16" value="${esc(soloPrefs().name)}" placeholder="Your name" autocomplete="nickname">
   <div class="row" style="gap:16px;align-items:flex-end"><span><label for="nb">Bots</label><select id="nb">${[1,2,3].map(n=>`<option ${n===soloPrefs().bots?"selected":""}>${n}</option>`).join("")}</select></span>
@@ -318,13 +326,24 @@ function setupView(){
 const soloPrefs=()=>{try{return{name:"",bots:2,level:"hard",...JSON.parse(localStorage.getItem("mandate-solo")||"{}")}}catch(e){return{name:"",bots:2,level:"hard"}}};
 /* bots take their turns one action at a time, so you can watch */
 let botTimer=null;
+/* the move feed: what opponents (bots or people) did since your last move, read from new log lines */
+let feed=[];
+function newLines(prev,next){
+  if(!prev||!next||!next.log)return [];
+  const a=prev.log||[];let k=next.log.length;
+  for(let i=0;i<next.log.length;i++){if(next.log[i]===a[0]&&next.log[i+1]===a[1]){k=i;break}}
+  const me=ON&&ON.view?((ON.view.seats||[])[ON.view.you]||{}).name:next.solo?next.players[next.solo.human].name:null;
+  return next.log.slice(0,k).reverse().filter(l=>!me||!l.startsWith(me+" ")).map(l=>l.replace(/: “.*”$/,"."));
+}
+function pushFeed(prev,next){const add=newLines(prev,next);if(add.length)feed=[...feed,...add].slice(-8)}
+const feedHTML=()=>feed.length&&S&&!S.over?`<div class="feed" aria-live="polite">${mine()?`<b>Since your last move</b>`:""}${feed.map((l,i)=>`<div class="${i===feed.length-1&&!mine()?"new":""}">${esc(l)}</div>`).join("")}</div>`:"";
 function scheduleBot(){
   clearTimeout(botTimer);
   if(ON||!S||!S.solo||S.over||S.turn===S.solo.human)return;
-  const delay=S.phase==="answer"?900:S.phase==="act"?420:300;
+  const delay=S.phase==="answer"?1300:S.phase==="act"?850:500;
   botTimer=setTimeout(()=>{if(!S||!S.solo||S.over||S.turn===S.solo.human)return;
     let n;try{n=apply(S,botMove(S,S.solo.level,S.solo.fav[S.turn]))}catch(e){try{n=apply(S,{type:"end"})}catch(x){return}}
-    S=n;save();render()},delay);
+    pushFeed(S,n);S=n;save();render()},delay);
 }
 function goFull(){try{const r=document.documentElement.requestFullscreen?.();r?.then(()=>screen.orientation?.lock?.("landscape").catch(()=>{})).catch(()=>{})}catch(e){}}
 
@@ -379,7 +398,7 @@ function overlayHTML(me){
   if(!mine())return waitCard();
   if(S.phase==="answer"){
     const c=CHOICES[S.card],gain=PICK+(me.bonus||0);
-    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}${esc(me.name)}'s turn</div>${incomeLine(me)}<p class="q">${esc(c[0])}</p>
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}${esc(me.name)}'s turn</div>${incomeLine(me)}${feed.length&&!WIDE.matches?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}<p class="q">${esc(c[0])}</p>
     ${[1,2].map(k=>{const pk=c[k][1];return `<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span class="ot"><span>${esc(c[k][0])}</span><span class="om">${tok(pk,undefined)}<b>+${gain}</b><span class="lk">liked by ${likedBy(pk).map(b=>bdg(b,16)+BLOCS[b][0]).join(" ")}</span></span></span></button>`}).join("")}</div>`;
   }
   if(S.phase==="discard"){
@@ -480,10 +499,10 @@ function deskHTML(me){
   const live=S.phase==="act"&&mine();
   const buyable=live&&gm===null&&!pm&&(thr||S.market.some(vc=>buyOK(me,vc)));
   const canRefresh=false;
-  const boardLive=S.over||(live&&(gm!==null||pm||r>0));
+  const boardLive=S.over||!mine()||(live&&(gm!==null||pm||r>0));
   const market=S.over?"":`<div class="${buyable||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3><span class="row" style="gap:6px">${live?throwBtn(me):""}${refreshBtn()}</span></div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&buyOK(me,vc),me,22,false)).join("")}</div>
     <p class="note" style="margin:6px 0 0">${live?"Pay with the policies shown, in any mix. Hover a card to see which territories its voters prefer.":mine()?"Choose a policy first.":"Prices shown for the player whose turn it is."}</p></div>`;
-  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
+  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
    <div class="side">${!S.over&&!mine()?waitCard():S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
    <div class="quiet"><details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div></div>`;
 }
@@ -508,6 +527,7 @@ async function api(path,body){
 }
 function setView(v){
   const before=ON.view&&ON.view.state?ON.view.state.turn:null;
+  if(ON.view&&ON.view.state&&v.state)pushFeed(ON.view.state,v.state);
   ON.view=v;S=v.state;
   if(S){if(S.turn!==before){gm=null;give=[];get=null;view="market";placeBloc=null;hideOv=false;tradeOv=false}
     document.title=mine()&&!S.over?"● Your turn · Mandate":"Mandate"}
@@ -632,7 +652,7 @@ function render(){
   const wide=WIDE.matches;
   if(S.phase!=="act"||!mine()){pm=null;pp=null;thr=false}
   const onMap=mine()&&S.phase==="act"&&view==="map";
-  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
+  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
   if(wide){
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}${S.over?'<span style="margin-right:auto"></span>':purse(me)}<button class="btn" id="menu">Help</button>`;
@@ -647,7 +667,7 @@ function render(){
     main=board;
   }else{
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span><button class="btn" id="menu">Menu</button>`;
-    main=board+(hideOv?"":`<div class="overlay">${overlayHTML(me)}</div>`);
+    main=board+(hideOv||(!mine()&&!S.over)?"":`<div class="overlay">${overlayHTML(me)}</div>`);
   }
   app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main">${main}</div></div>${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
   if(ON)wireCommon();

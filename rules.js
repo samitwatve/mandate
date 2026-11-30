@@ -17,7 +17,7 @@ const PK=Object.keys(POL);
 const BLOCS={
   lib:["Liberal","#3a8fd6",["f","o"],["E","B"]],
   bus:["Pro-Business","#2f8f8a",["f","c"],["E","A"]],
-  wrk:["Labour","#c99a2e",["t","s"],["D","C"]],
+  wrk:["Worker","#c99a2e",["t","s"],["D","C"]],
   con:["Conservative","#b5542e",["t","b"],["F","G"]],
   /* Independents: swing voters. Bought with any policy at 3 points each, no home, no income.
      They stay marked as Independents on the board so a later power can convert them. */
@@ -177,7 +177,7 @@ function apply(prev,a){
     if(st.phase!=="answer")throw Error("Already chose a policy.");
     const o=CHOICES[st.card][a.opt+1];if(!o)throw Error("Pick one of the two policies.");
     const gain=PICK+(me.bonus||0);me.res[o[1]]+=gain;
-    st.log.unshift(`${me.name} backed ${POL[o[1]][0].toLowerCase()}: “${o[0]}”${me.bonus?` (with a head start of ${me.bonus})`:""}.`);
+    st.log.unshift(`${me.name} backed ${POL[o[1]][0]} (+${gain}): “${o[0]}”`);
     st.reveal={pol:o[1],n:gain,bonus:me.bonus||0};me.bonus=0;st.discard.push(st.card);st.card=null;st.phase="act";
   }else if(a.type==="buy"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
@@ -187,12 +187,13 @@ function apply(prev,a){
     if(isPower(vc)){if(me.powers.length>=POWER_MAX)throw Error(`You can hold at most ${POWER_MAX} power cards.`);
       payFor(me.res,vc);me.powers.push(vc.pw);st.market[a.idx]=null;st.market[a.idx]=drawV(st);st.log.unshift(`${me.name} bought a sealed power card.`);
     }else{payFor(me.res,vc,disc);me.reserve[vc.bloc]+=vc.n;st.vdisc.push(vc);st.market[a.idx]=null;st.market[a.idx]=drawV(st);
-    st.log.unshift(`${me.name} won over ${vc.n} ${BLOCS[vc.bloc][0].toLowerCase()} voter${vc.n>1?"s":""}.`)}
+    st.log.unshift(`${me.name} won over ${vc.n} ${BLOCS[vc.bloc][0]} voter${vc.n>1?"s":""}.`)}
   }else if(a.type==="place"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
     if(!BLOCS[a.bloc]||me.reserve[a.bloc]<1)throw Error("You have no voters of that kind to place.");
     if(st.cells[a.cell]!==null||st.cells[a.cell]===undefined)throw Error("That slot is taken.");
-    me.reserve[a.bloc]--;st.cells[a.cell]=p;st.blocs[a.cell]=a.bloc;settle(st,CELLZ[a.cell]);
+    me.reserve[a.bloc]--;st.cells[a.cell]=p;st.blocs[a.cell]=a.bloc;
+    st.log.unshift(`${me.name} placed a ${BLOCS[a.bloc][0]} voter in ${ZONES[CELLZ[a.cell]][0]}.`);settle(st,CELLZ[a.cell]);
   }else if(a.type==="gerry"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
     if(st.gerried>=gerryMax(st,p))throw Error("No gerrymanders left this turn.");

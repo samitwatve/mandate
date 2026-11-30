@@ -199,6 +199,26 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 /* pop-ups, menu drawer, toast */
 .overlay{position:absolute;inset:0;z-index:3;display:flex;padding:14px;overflow:auto;background:rgba(8,14,20,.55);backdrop-filter:blur(2px);border-radius:18px}
 .overlay .card{width:min(560px,100%);margin:auto}
+@media(max-width:760px){.tb .who small{display:none}.purse .note{display:none}.purse{gap:5px;padding:4px 9px}}
+.recap summary::before{content:"▸";margin-right:6px;transition:transform .15s}.recap[open] summary::before{transform:rotate(90deg)}
+.who2 .whosub{font:600 13px Archivo,sans-serif;color:#a9c3cc;margin-left:8px}
+.who2 #peek{min-height:36px;padding:4px 12px;font-size:13px}
+/* transitions: a screen fades and rises in when the view changes; cards and pop-ups scale in */
+@media(prefers-reduced-motion:no-preference){
+ .main.vin>*{animation:vin .26s cubic-bezier(.2,.8,.2,1) both}
+ .main.vin .overlay{animation:fadein .22s ease-out both}
+ .main.vin .overlay .card{animation:popin .3s cubic-bezier(.2,.9,.25,1.15) both}
+ .main.vin .big .vcard{animation:dealin .34s cubic-bezier(.2,.8,.2,1) both}
+ .main.vin .big .vcard:nth-child(2){animation-delay:.04s}.main.vin .big .vcard:nth-child(3){animation-delay:.08s}.main.vin .big .vcard:nth-child(4){animation-delay:.12s}
+ .drawer{animation:fadein .2s ease-out}.drawer>div{animation:slidein .28s cubic-bezier(.2,.8,.2,1)}
+ body>.overlay .card,#app>.overlay .card{animation:popin .26s cubic-bezier(.2,.9,.25,1.15)}
+ .toast{animation:fadein .2s ease-out}
+}
+@keyframes vin{from{opacity:0;transform:translateY(8px)}}
+@keyframes fadein{from{opacity:0}}
+@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes dealin{from{opacity:0;transform:translateY(14px) rotate(-1.5deg)}}
+@keyframes slidein{from{transform:translateX(24px);opacity:0}}
 .drawer{position:fixed;inset:0;z-index:8;display:flex;justify-content:flex-end;background:rgba(8,14,20,.5)}
 .drawer>div{width:min(460px,94vw);height:100%;overflow:auto;background:var(--paper);padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:-10px 0 30px rgba(0,0,0,.45)}
 .drawer>div>.row:first-child{margin:0 -16px;padding:10px 16px;background:linear-gradient(#174a57,var(--rim))}
@@ -285,7 +305,7 @@ const priceStrip=vc=>isPower(vc)?`<b>3</b>${tokenSVG(vc.cost[0])}<i>+</i><b>2</b
 const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
-const KEY="mandate-draft-v7";let pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
+const KEY="mandate-draft-v7";let lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
 const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -398,7 +418,7 @@ function overlayHTML(me){
   if(!mine())return waitCard();
   if(S.phase==="answer"){
     const c=CHOICES[S.card],gain=PICK+(me.bonus||0);
-    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}${esc(me.name)}'s turn</div>${incomeLine(me)}${feed.length&&!WIDE.matches?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}<p class="q">${esc(c[0])}</p>
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small>${!WIDE.matches?`<button class="btn" id="peek" style="margin-left:auto">View map</button>`:""}</div>${incomeLine(me)}${feed.length&&!WIDE.matches?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}<p class="q">${esc(c[0])}</p>
     ${[1,2].map(k=>{const pk=c[k][1];return `<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span class="ot"><span>${esc(c[k][0])}</span><span class="om">${tok(pk,undefined)}<b>+${gain}</b><span class="lk">liked by ${likedBy(pk).map(b=>bdg(b,16)+BLOCS[b][0]).join(" ")}</span></span></span></button>`}).join("")}</div>`;
   }
   if(S.phase==="discard"){
@@ -671,10 +691,11 @@ function render(){
       <button class="btn ${r||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
     main=board;
   }else{
-    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span>${mine()&&!S.over&&!hideOv?peekBtn:""}<button class="btn" id="menu">Menu</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span>${mine()&&!S.over&&!hideOv&&S.phase!=="answer"?peekBtn:""}<button class="btn" id="menu">Menu</button>`;
     main=board+(hideOv||(!mine()&&!S.over)?"":`<div class="overlay">${overlayHTML(me)}</div>`);
   }
-  app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main">${main}</div></div>${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
+  const vkey=[wide,S.over,S.turn,S.phase,view,peek,hideOv,tradeOv,!!pm,mine()].join("|"),fresh=vkey!==lastVkey;lastVkey=vkey;
+  app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main${fresh?" vin":""}">${main}</div></div>${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
   if(ON)wireCommon();
   app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
@@ -731,5 +752,11 @@ function panInit(){const svg=document.querySelector("#bb svg");if(!svg)return;le
 document.addEventListener("fullscreenchange",()=>S&&render());
 boot();
 }
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator){
+  const had=!!navigator.serviceWorker.controller;let reloading=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!reloading){reloading=true;location.reload()}});
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(reg=>{
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})});
+    setInterval(()=>reg.update().catch(()=>{}),15*60*1000)}).catch(()=>{}));
+}
 </script></body></html>

@@ -203,6 +203,9 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
  .tb .gmline{font-size:12px}.tb .gmline:not(:has(b)){display:none}.tb{gap:6px}.tb .btn{min-height:38px;padding:4px 10px;font-size:13px}
  .mscreen .foot>.note{display:none}.mscreen .foot{gap:6px}.mscreen .foot .btn{min-height:38px;padding:4px 10px;font-size:13px}}
 .recap summary::before{content:"▸";margin-right:6px;transition:transform .15s}.recap[open] summary::before{transform:rotate(90deg)}
+.iosnote{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#eef4f6;box-shadow:inset 0 0 0 1px #c9dbe1;font:500 13px/1.45 Archivo,sans-serif;color:var(--ink)}
+.gc{font:400 17px/1 "Alfa Slab One",Georgia,serif;letter-spacing:.06em;color:var(--rim)}
+.gcline{margin:12px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.gcline .gc{font-size:22px}
 .who2 .whosub{font:600 13px Archivo,sans-serif;color:#a9c3cc;margin-left:8px}
 .who2 #peek{min-height:36px;padding:4px 12px;font-size:13px}
 /* transitions: a screen fades and rises in when the view changes; cards and pop-ups scale in */
@@ -554,7 +557,7 @@ const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies th
 const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;
 const powerTable=()=>`<table class="ttab"><thead><tr><th>Power</th><th>What it does</th></tr></thead><tbody>${Object.values(POWERS).map(([n,t])=>`<tr><td style="white-space:nowrap"><b>${n}</b></td><td>${t}</td></tr>`).join("")}</tbody></table>`;
 const helpHTML=()=>`<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Voter blocs</h2>${blocTable()}<h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<h2 style="margin:6px 0 0">Power cards</h2><p class="note" style="margin:0">Two copies of each are shuffled into the voter deck, and at most one shows in the market at a time.</p>${powerTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
-const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">Leave game</button></div><p class="note" style="margin:6px 0 0">Leaving keeps your seat; resume from the start screen. Your rejoin link opens your seat on any device, so keep it private.</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
+const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">Leave game</button></div><p class="note" style="margin:6px 0 0">Leaving keeps your seat; resume from the start screen. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
 function drawerHTML(){
   const wide=WIDE.matches;
   return `<div class="drawer" id="dr"><div role="dialog" aria-label="${wide?"Help":"Menu"}">
@@ -647,12 +650,27 @@ async function sendMove(a){
   busy=false;
   if(r.ok)setView(r.data);else{err=r.data.error||"That move didn't go through.";if(r.data.view)setView(r.data.view);else render()}
 }
+/* iPhones open links in Safari, never in a Home Screen app, and the two keep separate storage: offer codes */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const gcode=id=>String(id||"").toUpperCase();
+/* accepts a game code, an invite link or a personal rejoin link */
+function joinFromText(t){
+  t=String(t||"").trim();const m=t.match(/game=([a-z0-9]{6,16})/i),k=t.match(/key=([\w-]+)/);
+  const id=(m?m[1]:t.replace(/[^a-z0-9]/gi,"")).toLowerCase();
+  if(!/^[a-z0-9]{6,16}$/.test(id)){homeMsg="That doesn't look like a game code or invite link.";return setupView()}
+  homeMsg="";const saved=(oload().games[id]||{}).token;
+  if(k)return openGame(id,k[1]);if(saved)return openGame(id,saved);return joinView(id);
+}
 function onlinePanel(){
   const o=oload(),list=Object.entries(o.games).sort((a,b)=>b[1].at-a[1].at).slice(0,6);
   return `<div class="panel"><h2>Play online</h2>
   <p class="note" style="margin:10px 0 0">Each player uses their own phone or computer. Share one link; nobody needs an account. Play live or take turns whenever you like.</p>
   <label for="hn">Your name</label><input id="hn" maxlength="16" value="${esc(o.last||"")}" placeholder="Name shown to other players" autocomplete="nickname">
   <div class="row" style="margin-top:12px"><button class="btn main" id="host">Host online game</button></div>
+  <h3 class="gl">Join a game</h3>
+  <p class="note" style="margin:0 0 6px">Got an invite? Enter its game code, or paste the invite link.</p>
+  <div class="row"><input id="jc" placeholder="Game code or link" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1 1 160px;text-transform:uppercase"><button class="btn main" id="jgo">Join</button></div>
   ${homeMsg?`<p class="err" style="margin-top:10px">${esc(homeMsg)}</p>`:""}
   ${list.length?`<h3 class="gl">Your online games</h3>${list.map(([id,g])=>`<div class="grow"><span><b>${g.host===g.name?"Your game":esc(g.host)+"'s game"}</b><span class="note"> as ${esc(g.name)}</span></span><button class="btn" data-resume="${esc(id)}">Resume</button></div>`).join("")}`:""}</div>`;
 }
@@ -662,6 +680,8 @@ function wireOnlinePanel(){
     hb.disabled=true;const r=await api("/games",{name});homeMsg="";
     if(!r.ok){homeMsg=r.data.error||"Couldn't create the game.";return setupView()}
     openGame(r.data.view.id,r.data.token)};
+  const jg=document.getElementById("jgo"),jc=document.getElementById("jc");
+  if(jg){jg.onclick=()=>joinFromText(jc.value);jc.onkeydown=e=>{if(e.key==="Enter")joinFromText(jc.value)}}
   app.querySelectorAll("[data-resume]").forEach(b=>b.onclick=()=>{homeMsg="";const g=oload().games[b.dataset.resume];if(g)openGame(b.dataset.resume,g.token)});
 }
 async function joinView(id,v){
@@ -672,7 +692,8 @@ async function joinView(id,v){
    <div class="panel"><h2>Join ${esc(host)}'s game</h2>
    <p style="margin:10px 0 0">Players so far: <b>${v.seats.map(s=>esc(s.name)).join(", ")}</b></p>
    ${full?`<p class="err" style="margin-top:10px">${v.started?"This game has already started.":"This game is full."} If you're one of its players, open your personal rejoin link instead.</p><div class="row" style="margin-top:12px"><button class="btn" id="home">Back to start</button></div>`:
-   `<label for="jn">Your name</label><input id="jn" maxlength="16" value="${esc(o.last||"")}" placeholder="Name shown to other players" autocomplete="nickname">
+   `${IOS&&!STANDALONE?`<div class="iosnote"><b>Playing from the Mandate app on your Home Screen?</b> Join there instead, so your seat lives in the app: open it, tap <b>Join a game</b> and enter code <b class="gc">${gcode(id)}</b>.</div>`:""}
+   <label for="jn">Your name</label><input id="jn" maxlength="16" value="${esc(o.last||"")}" placeholder="Name shown to other players" autocomplete="nickname">
    ${homeMsg?`<p class="err" style="margin-top:10px">${esc(homeMsg)}</p>`:""}
    <div class="row" style="margin-top:12px"><button class="btn main" id="join">Join game</button><button class="btn" id="home">Not now</button></div>
    <p class="note" style="margin-top:12px">No account needed. This device remembers your seat.</p>`}</div></div><div class="preview">${islandSVG()}</div></div>`;
@@ -689,6 +710,7 @@ function lobbyView(){
    <div class="panel"><h2>${isHost?"Your game lobby":esc(v.seats[v.host].name)+"'s game lobby"} ${statusPill()}</h2>
    <p style="margin:10px 0 4px"><b>Invite link</b>: send it to up to ${4-v.seats.length} more player${4-v.seats.length===1?"":"s"}.</p>
    <div class="row"><input id="inv" readonly value="${esc(link)}" style="flex:1 1 220px"><button class="btn" id="copyinv">Copy</button>${navigator.share?`<button class="btn" id="shareinv">Share</button>`:""}</div>
+   <p class="gcline">Game code <b class="gc">${gcode(ON.id)}</b> <span class="note">Friends with the app on their iPhone Home Screen can tap Join a game and enter this code.</span></p>
    <h3 class="gl">Players</h3>
    ${v.seats.map((s,i)=>`<div class="grow"><span>${pawnIcon(COLORS[i][0],20)} <b>${esc(s.name)}</b>${i===v.host?' <span class="note">host</span>':""}${i===v.you?' <span class="note">(you)</span>':""}</span>${isHost&&i!==v.host?`<button class="btn" data-rm="${i}">Remove</button>`:""}</div>`).join("")}
    ${isHost?`<div class="row" style="margin-top:14px"><button class="btn main" id="start" ${v.seats.length<2?"disabled":""}>Start game</button><button class="btn" id="leave">Back to start</button></div>
@@ -698,7 +720,7 @@ function lobbyView(){
   wireCommon();
   const st=document.getElementById("start");if(st)st.onclick=async()=>{st.disabled=true;const r=await api(`/games/${ON.id}/start`,{token:ON.token});if(r.ok)setView(r.data);else{err=r.data.error;render()}};
   app.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{const r=await api(`/games/${ON.id}/remove`,{token:ON.token,seat:+b.dataset.rm});if(r.ok)setView(r.data);else{err=r.data.error;render()}});
-  const sh=document.getElementById("shareinv");if(sh)sh.onclick=()=>navigator.share({title:"Play Mandate with me",text:"Join my Mandate game",url:link}).catch(()=>{});
+  const sh=document.getElementById("shareinv");if(sh)sh.onclick=()=>navigator.share({title:"Play Mandate with me",text:`Join my Mandate game. Game code: ${gcode(ON.id)}`,url:link}).catch(()=>{});
   flash();
 }
 /* copy buttons, leave, toasts: shared by lobby and game */

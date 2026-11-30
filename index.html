@@ -395,10 +395,10 @@ function announce(prev,next){
   next.players.forEach((pl,q)=>{
     const was=new Set(majorityZones(prev,q).filter(z=>!(z in prev.won))),now=majorityZones(next,q).filter(z=>!(z in next.won));
     for(const z of now)if(!was.has(z)){
-      if(q===me)banner("Majority in "+ZONES[z][0],`You hold more than half its slots. Gerrymandering unlocked: once a turn, move a voter in or out of ${ZONES[z][0]}, or between its neighbours. You score its ${ZONES[z][1]} points if you still lead when it fills.`,pl.color);
+      if(q===me)banner("Majority in "+ZONES[z][0],`You hold more than half its slots: its perk, ${PERKS[z][0]} (${PERKS[z][1].replace(/\.$/,"").toLowerCase()}), is yours while you keep it, and gerrymandering is unlocked. Its ${ZONES[z][1]} points count for you while you hold it.`,pl.color);
       else lines.push(`${pl.name} took a majority in ${ZONES[z][0]}.`);
     }
-    for(const z of was)if(!now.includes(z)&&!(z in next.won)&&q===me)banner("Majority lost in "+ZONES[z][0],"You no longer hold more than half its slots.",pl.color,true);
+    for(const z of was)if(!now.includes(z)&&!(z in next.won)&&q===me)banner("Majority lost in "+ZONES[z][0],`You no longer hold more than half its slots, so ${PERKS[z][0]} is no longer yours.`,pl.color,true);
   });
   for(const z of Object.keys(next.won))if(!(z in prev.won)&&next.won[z]===me&&me!==null)
     banner(`You win ${ZONES[z][0]}!`,`+${ZONES[z][1]} points and ${PERKS[z][0]}: ${PERKS[z][1]}.`,next.players[me].color,false,true);
@@ -552,7 +552,7 @@ function matsHTML(){
     <div class="row"><span class="meter ${t>lim?"full":""}"><i style="width:${Math.min(100,t/lim*100)}%"></i></span><span class="note">${t} of ${lim} points</span></div>
     ${(p.powers||[]).length?`<div class="row"><span class="note">Powers</span>${(ON?ON.view.you===i:S.solo?i===S.solo.human:i===S.turn)?p.powers.map(k=>`<span class="perk pw">★ ${POWERS[k]?POWERS[k][0]:"Sealed"}</span>`).join(""):`<span class="perk pw">★ ${p.powers.length} sealed</span>`}</div>`:""}
     ${r?`<div class="row"><span class="note">Reserve</span>${BK.filter(k=>p.reserve[k]).map(k=>`<span class="tok">${bdg(k,18)}${p.reserve[k]}</span>`).join("")}</div>`:""}
-    ${Object.keys(PERKS).some(z=>S.won[z]===i)?`<div class="row">${Object.keys(PERKS).filter(z=>S.won[z]===i).map(z=>`<span class="perk" title="${PERKS[z][1]}">${PERKS[z][0]}</span>`).join("")}</div>`:""}</div></div>`}).join("");
+    ${Object.keys(PERKS).some(z=>has(S,i,z))?`<div class="row">${Object.keys(PERKS).filter(z=>has(S,i,z)).map(z=>`<span class="perk" title="${PERKS[z][1]}">${PERKS[z][0]}</span>`).join("")}</div>`:""}</div></div>`}).join("");
 }
 const zoneStatus=z=>{const w=S.won[z];return z in S.won?(w>=0?`won by ${esc(S.players[w].name)}`:"deadlocked"):`${ZI[z].filter(i=>S.cells[i]===null).length} of ${ZI[z].length} open`};
 const zoneTip=z=>`<b>${ZONES[z][0]}</b> <span class="m">· ${ZONES[z][1]} points</span><br><span class="m">${ZI[z].length} slots, so ${ZONES[z][1]} voters is a majority · ${zoneStatus(z)}</span><br>Preferred by ${prefBy(z).map(k=>BLOCS[k][0]).join(" and ")} · income paid in ${POL[ZONE_PAY[z]][0]}<br><b style="font-size:13px">${PERKS[z][0]}:</b> ${PERKS[z][1]}`;

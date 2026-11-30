@@ -234,6 +234,14 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 </style></head><body>
 <div id="app"></div>
 <div class="rotate" role="dialog" aria-label="Rotate your phone"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="51" r="2.5" fill="#fff"/></svg><p class="slab" style="font-size:22px;margin:0">Turn your phone sideways</p><p style="margin:0;opacity:.85">Mandate is laid out for landscape.</p><button class="btn" id="anyway">Play upright anyway</button></div>
+<script>
+/* if an old cached file breaks the new page during an update, fetch fresh files and reload once */
+addEventListener("error",e=>{if(!/import|export|SyntaxError|module/i.test(String(e.message||"")))return;
+  if(sessionStorage.getItem("mandate-reloaded"))return;sessionStorage.setItem("mandate-reloaded","1");
+  const go=()=>location.reload();
+  (navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.update()))):Promise.resolve()).then(()=>setTimeout(go,400),go)});
+addEventListener("load",()=>setTimeout(()=>sessionStorage.removeItem("mandate-reloaded"),5000));
+</script>
 <script type="module">
 import {ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable} from "./rules.js";
 import {botMove,BOT_NAMES,randomFav} from "./bot.js";

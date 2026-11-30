@@ -1,6 +1,6 @@
 // Mandate service worker: lets the game install and run offline.
 // Bump VERSION whenever files change so phones pick up the new build.
-const VERSION = "mandate-v18";
+const VERSION = "mandate-v19";
 const SHELL = ["./", "index.html", "rules.js","bot.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -29,6 +29,12 @@ self.addEventListener("fetch", e => {
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put("index.html", copy)); return r; })
       .catch(() => caches.match("index.html")));
+    return;
+  }
+  // Code (rules.js, bot.js): network first, so it always matches the page; saved copy offline
+  if (/\.js$/.test(url.pathname)) {
+    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; })
+      .catch(() => caches.match(req)));
     return;
   }
   // Everything else (icons, manifest): saved copy first

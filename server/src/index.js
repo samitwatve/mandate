@@ -5,9 +5,13 @@
    moves, so play can be asynchronous. */
 import { DurableObject } from "cloudflare:workers";
 import { newGame, apply, has, peekChoice } from "../../rules.js";
+import { makeVapidKeys, sendPush, okEndpoint } from "./push.js";
 
 const ORIGINS = ["https://samitwatve.github.io", "http://localhost:8766"];
 const MAX_SEATS = 4, NAME_MAX = 16;
+const APP_URL = "https://samitwatve.github.io/mandate/";
+/* one special room keeps the server's push signing keys; it is never a game */
+const KEYROOM = "__vapid";
 
 const corsHeaders = req => {
   const o = req.headers.get("Origin");
@@ -25,11 +29,12 @@ export default {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
     if (url.pathname === "/api/health") return json(req, { ok: true });
+    if (url.pathname === "/api/push/key") return env.GAMES.get(env.GAMES.idFromName(KEYROOM)).fetch(new Request("https://room/vapid", req));
     if (url.pathname === "/api/games" && req.method === "POST") {
       const id = newId();
       return env.GAMES.get(env.GAMES.idFromName(id)).fetch(new Request(`https://room/create?id=${id}`, req));
     }
-    const m = url.pathname.match(/^\/api\/games\/([a-z0-9]{6,16})\/(view|join|start|move|remove|ws)$/);
+    const m = url.pathname.match(/^\/api\/games\/([a-z0-9]{6,16})\/(view|join|start|move|remove|ws|push)$/);
     if (!m) return json(req, { error: "Not found." }, 404);
     return env.GAMES.get(env.GAMES.idFromName(m[1])).fetch(new Request(`https://room/${m[2]}${url.search}`, req));
   }
@@ -38,6 +43,35 @@ export default {
 export class GameRoom extends DurableObject {
   async load() { return (this.room ??= await this.ctx.storage.get("room")) || null; }
   async save() { await this.ctx.storage.put("room", this.room); }
+
+  /* the push signing keys: made once, kept in the key room */
+  async vapidKeys(withPrivate) {
+    let k = await this.ctx.storage.get("vapid");
+    if (!k) { k = await makeVapidKeys(); await this.ctx.storage.put("vapid", k); }
+    return withPrivate ? k : { key: k.pub };
+  }
+  async signingKeys() {
+    if (this.keys) return this.keys;
+    const r = await this.env.GAMES.get(this.env.GAMES.idFromName(KEYROOM)).fetch("https://room/vapid-private");
+    return (this.keys = await r.json());
+  }
+  /* tell players about the game without blocking the move: next player on a turn change, everyone at the end */
+  notify(prev, actor) {
+    const r = this.room, st = r.state; if (!st) return;
+    const host = r.seats[r.host] ? r.seats[r.host].name : "the host", url = `${APP_URL}?game=${r.id}`, tag = `mandate-${r.id}`;
+    const out = [];
+    if (st.over && !(prev && prev.over)) {
+      r.seats.forEach((s, q) => { if (q !== actor) out.push([q, { title: "Mandate: game over", body: `The map of ${host}'s game is full. See who took the mandate.`, url, tag }]); });
+    } else if (!prev || st.turn !== prev.turn) {
+      const q = st.turn;
+      if (q !== actor) out.push([q, { title: "Your turn in Mandate", body: `${r.seats[actor] ? r.seats[actor].name + " has played. " : ""}It's your move in ${host}'s game (round ${st.round}).`, url, tag }]);
+    }
+    const jobs = out.filter(([q]) => r.seats[q] && r.seats[q].push).map(async ([q, data]) => {
+      const res = await sendPush(await this.signingKeys(), r.seats[q].push, data);
+      if (res === "gone") { delete r.seats[q].push; await this.save(); }
+    });
+    if (jobs.length) this.ctx.waitUntil(Promise.all(jobs).catch(() => {}));
+  }
 
   seatOf(token) { return token ? this.room.seats.findIndex(s => s.token === token) : -1; }
 
@@ -68,6 +102,9 @@ export class GameRoom extends DurableObject {
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
     const token = body.token || url.searchParams.get("token");
 
+    if (action === "vapid") return json(req, await this.vapidKeys(false));
+    if (action === "vapid-private") return new Response(JSON.stringify(await this.vapidKeys(true)), { headers: { "Content-Type": "application/json" } });
+
     if (action === "create") {
       if (await this.load()) return json(req, { error: "Game already exists." }, 409);
       const name = cleanName(body.name);
@@ -92,6 +129,16 @@ export class GameRoom extends DurableObject {
     }
 
     if (action === "view") return json(req, this.view(seat));
+
+    if (action === "push") {
+      if (seat < 0) return json(req, { error: "You're not a player in this game." }, 403);
+      const sub = body.sub;
+      if (sub === null) { delete r.seats[seat].push; await this.save(); return json(req, { ok: true, on: false }); }
+      if (!sub || !okEndpoint(sub.endpoint) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return json(req, { error: "That notification subscription isn't valid." }, 400);
+      r.seats[seat].push = { endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } };
+      await this.save();
+      return json(req, { ok: true, on: true });
+    }
 
     if (action === "join") {
       if (seat >= 0) return json(req, { token, seat, view: this.view(seat) });
@@ -122,7 +169,7 @@ export class GameRoom extends DurableObject {
       if (r.seats.length < 2) return json(req, { error: "Wait for at least one more player." }, 409);
       const seed = crypto.getRandomValues(new Int32Array(1))[0];
       r.state = newGame(r.seats.map(s => s.name), seed); r.started = true; r.version++;
-      await this.save(); this.broadcast();
+      await this.save(); this.broadcast(); this.notify(null, seat);
       return json(req, this.view(seat));
     }
 
@@ -132,10 +179,11 @@ export class GameRoom extends DurableObject {
       if (r.state.over) return json(req, { error: "The game is over." }, 409);
       if (seat !== r.state.turn) return json(req, { error: `It's ${r.seats[r.state.turn].name}'s turn.` }, 403);
       if (body.version !== r.version) return json(req, { error: "The game moved on; here's the latest.", view: this.view(seat) }, 409);
+      const prev = { turn: r.state.turn, over: r.state.over };
       try { r.state = apply(r.state, body.action || {}); }
       catch (e) { return json(req, { error: e.message, view: this.view(seat) }, 400); }
       r.version++;
-      await this.save(); this.broadcast();
+      await this.save(); this.broadcast(); this.notify(prev, seat);
       return json(req, this.view(seat));
     }
 

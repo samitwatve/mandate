@@ -206,6 +206,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .iosnote{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#eef4f6;box-shadow:inset 0 0 0 1px #c9dbe1;font:500 13px/1.45 Archivo,sans-serif;color:var(--ink)}
 .gc{font:400 17px/1 "Alfa Slab One",Georgia,serif;letter-spacing:.06em;color:var(--rim)}
 .gcline{margin:12px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.gcline .gc{font-size:22px}
+.nrow{margin-top:10px;align-items:center;gap:10px}
 .who2 .whosub{font:600 13px Archivo,sans-serif;color:#a9c3cc;margin-left:8px}
 .who2 #peek{min-height:36px;padding:4px 12px;font-size:13px}
 /* transitions: a screen fades and rises in when the view changes; cards and pop-ups scale in */
@@ -557,7 +558,7 @@ const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies th
 const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;
 const powerTable=()=>`<table class="ttab"><thead><tr><th>Power</th><th>What it does</th></tr></thead><tbody>${Object.values(POWERS).map(([n,t])=>`<tr><td style="white-space:nowrap"><b>${n}</b></td><td>${t}</td></tr>`).join("")}</tbody></table>`;
 const helpHTML=()=>`<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Voter blocs</h2>${blocTable()}<h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<h2 style="margin:6px 0 0">Power cards</h2><p class="note" style="margin:0">Two copies of each are shuffled into the voter deck, and at most one shows in the market at a time.</p>${powerTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
-const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">Leave game</button></div><p class="note" style="margin:6px 0 0">Leaving keeps your seat; resume from the start screen. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
+const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">Leave game</button></div>${notifyHTML()}<p class="note" style="margin:6px 0 0">Leaving keeps your seat; resume from the start screen. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
 function drawerHTML(){
   const wide=WIDE.matches;
   return `<div class="drawer" id="dr"><div role="dialog" aria-label="${wide?"Help":"Menu"}">
@@ -636,9 +637,39 @@ async function openGame(id,token){
   const o=oload();
   if(!r.ok){ON=null;homeMsg=r.data.error||"Couldn't open that game.";return setupView()}
   if(r.data.you===null){delete o.games[id];osave(o);ON=null;return joinView(id,r.data)}
-  o.games[id]={token,seat:r.data.you,name:r.data.seats[r.data.you].name,host:r.data.seats[r.data.host].name,at:Date.now()};o.last=o.games[id].name;osave(o);
+  o.games[id]={...(o.games[id]||{}),token,seat:r.data.you,name:r.data.seats[r.data.you].name,host:r.data.seats[r.data.host].name,at:Date.now()};o.last=o.games[id].name;osave(o);
   history.replaceState(null,"",location.pathname+"?game="+id);
   setView(r.data);connect();
+  /* already allowed notifications on this device? make sure this game knows where to send them */
+  if(pushSupported()&&Notification.permission==="granted")subscribeGame(false).then(ok=>{if(ok&&ON)render()});
+}
+/* ---- turn notifications (web push). iPhones allow them only in the Home Screen app. ---- */
+const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const fromB64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function subscribeGame(ask){
+  if(!ON||!pushSupported())return false;
+  try{
+    if(Notification.permission!=="granted"){if(!ask)return false;if(await Notification.requestPermission()!=="granted")return false}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){const k=await fetch(API+"/push/key").then(r=>r.json());sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:fromB64u(k.key)})}
+    const r=await api(`/games/${ON.id}/push`,{token:ON.token,sub:sub.toJSON()});
+    if(!r.ok)return false;
+    const o=oload();if(o.games[ON.id]){o.games[ON.id].notify=true;osave(o)}return true;
+  }catch(e){return false}
+}
+async function notifyOn(){const ok=await subscribeGame(true);
+  if(ok)info="Notifications on: you'll hear when it's your turn.";else err=Notification.permission==="denied"?"Notifications are blocked for Mandate in your phone's settings.":"Couldn't turn notifications on.";render()}
+async function notifyOff(){const r=await api(`/games/${ON.id}/push`,{token:ON.token,sub:null});
+  const o=oload();if(o.games[ON.id]){o.games[ON.id].notify=false;osave(o)}info=r.ok?"Notifications off for this game.":"";render()}
+function notifyHTML(){
+  if(!ON)return "";
+  if(IOS&&!STANDALONE)return `<p class="note">For turn notifications on iPhone, add Mandate to your Home Screen (Share, then Add to Home Screen) and play from there.</p>`;
+  if(!pushSupported())return "";
+  if(Notification.permission==="denied")return `<p class="note">Turn notifications are blocked for Mandate in your settings.</p>`;
+  const on=Notification.permission==="granted"&&(oload().games[ON.id]||{}).notify;
+  return on?`<div class="row nrow"><span class="note">🔔 Notifications on for this game</span><button class="linkbtn" id="notifyoff">Turn off</button></div>`
+    :`<div class="row nrow"><button class="btn" id="notifyon">🔔 Notify me when it's my turn</button></div>`;
 }
 function leaveOnline(){
   if(ON){clearTimeout(ON.timer);const ws=ON.ws;ON=null;try{ws&&ws.close()}catch(e){}}
@@ -716,6 +747,7 @@ function lobbyView(){
    ${isHost?`<div class="row" style="margin-top:14px"><button class="btn main" id="start" ${v.seats.length<2?"disabled":""}>Start game</button><button class="btn" id="leave">Back to start</button></div>
      <p class="note" style="margin-top:8px">${v.seats.length<2?"Waiting for at least one more player.":"Start when everyone's in. Seats are taken in the order shown."}</p>`
    :`<p style="margin-top:14px">Waiting for ${esc(v.seats[v.host].name)} to start the game.</p><div class="row"><button class="btn" id="leave">Back to start</button></div>`}
+   ${notifyHTML()}
    <p class="note" style="margin-top:12px">To play on another device, use your <button class="linkbtn" id="copykey">personal rejoin link</button>.</p></div></div><div class="preview">${islandSVG()}</div></div>${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
   wireCommon();
   const st=document.getElementById("start");if(st)st.onclick=async()=>{st.disabled=true;const r=await api(`/games/${ON.id}/start`,{token:ON.token});if(r.ok)setView(r.data);else{err=r.data.error;render()}};
@@ -729,7 +761,7 @@ function wireCommon(){
   const copy=(t,msg)=>navigator.clipboard.writeText(t).then(()=>{info=msg;render()},()=>{info="";err="Couldn't copy. Long-press the link to copy it.";render()});
   on("copyinv",()=>copy(gameURL(ON.id),"Invite link copied"));
   on("copykey",()=>copy(rejoinURL(),"Your rejoin link is copied. Keep it private: it is your seat."));
-  on("leave",leaveOnline);
+  on("leave",leaveOnline);on("notifyon",notifyOn);on("notifyoff",notifyOff);
 }
 function flash(){if(err||info)setTimeout(()=>{err="";info="";document.querySelectorAll(".toast").forEach(t=>t.remove())},2800)}
 function waitCard(){
@@ -737,7 +769,7 @@ function waitCard(){
   return `<div class="card"><div class="who2">${pawnIcon(cur.color,24)}${esc(cur.name)}'s turn</div>
   <p>Waiting for ${esc(cur.name)} to ${S.phase==="answer"?"choose a policy":S.phase==="discard"?"get back under the points limit":"place voters"}.</p>
   <p class="note" style="color:#4f5a67">${!ON?"Bot moves play out on the map as they happen.":ON.status==="live"?"Their moves appear here live. You can close the app and come back any time.":"Reconnecting to the game…"}</p>
-  ${WIDE.matches?"":`<div class="row"><button class="btn" id="hide">Watch the map</button></div>`}</div>`;
+  ${WIDE.matches?"":`<div class="row"><button class="btn" id="hide">Watch the map</button></div>`}${ON?notifyHTML():""}</div>`;
 }
 function boot(){
   const q=new URLSearchParams(location.search),id=q.get("game"),m=location.hash.match(/key=([\w-]+)/);

@@ -1,6 +1,6 @@
 // Mandate service worker: lets the game install and run offline.
 // Bump VERSION whenever files change so phones pick up the new build.
-const VERSION = "mandate-v33";
+const VERSION = "mandate-v34";
 const SHELL = ["./", "index.html", "rules.js","bot.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -39,4 +39,21 @@ self.addEventListener("fetch", e => {
   }
   // Everything else (icons, manifest): saved copy first
   e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
+});
+
+// Turn notifications: show what the game server sends; a tap opens (or focuses) the game
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.title || "Mandate", {
+    body: d.body || "It's your turn.", tag: d.tag || "mandate", renotify: true,
+    icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: d.url || "./" } }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "./";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    for (const c of cs) if ("focus" in c) return (c.navigate ? c.navigate(url) : Promise.resolve(c)).then(w => (w || c).focus()).catch(() => c.focus());
+    return self.clients.openWindow(url);
+  }));
 });

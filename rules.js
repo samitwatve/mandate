@@ -29,9 +29,11 @@ const COLORS=[["#c62f3b","Crimson"],["#1d4fa3","Cobalt"],["#f2f2ec","Ivory"],["#
 /* hex island, odd rows shifted right; letters are territories, dots are sea */
 const MAP=["......ABB........","...AAAABBBBBCC...",".DAAAAABBBBBCCC..",".DAAAAAEEEBBCCCCC",".DDDAAAAEEEBCCCCC","DDDDDDEEEEGGGGG..","..DDDDDFFEGGGGGG.",".DDDDDFFFFFGGGG..","...DDDDFFFFFGG...","......FFFFF......"];
 const ZONES={A:["Northreach",0,"#8fb8de"],B:["Old Harbor",0,"#b9a3d6"],C:["Saltmarsh",0,"#93cdb6"],D:["Ironvale",0,"#d9a87d"],E:["The Capital",0,"#ea969c"],F:["Southplains",0,"#e9d07c"],G:["Highmoor",0,"#b4c0cc"]};
-const HAND=10,HX=34,MARKET=4,PICK=3,INCOME_CAP=3,START_EACH=1;
+const HAND=10,HX=34,MARKET=4,PICK=3,INCOME_CAP=Infinity,START_EACH=1;
+/* each territory's income is paid in one themed policy, liked by a bloc that calls it home */
+const ZONE_PAY={A:"c",B:"o",C:"s",D:"t",E:"f",F:"t",G:"b"};
 /* territory perks: whoever wins a territory keeps its perk for the rest of the game */
-const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Trade port","Bank trades cost 2 for 1, any time in your turn"],C:["Salt stores","Keep up to 13 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Harvest","+1 point of your scarcest policy each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
+const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Trade port","Bank trades cost 2 for 1 instead of 3"],C:["Salt stores","Keep up to 13 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Harvest","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
 const has=(st,p,z)=>st.won[z]===p;
 const limitOf=(st,p)=>has(st,p,"C")?13:HAND;
 const tradeCost=(st,p)=>has(st,p,"B")?2:3;
@@ -130,13 +132,14 @@ const peekChoice=st=>st.deck.length?st.deck[st.deck.length-1]:null;
 /* voters can go anywhere */
 const legalCells=st=>st.cells.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
 
-/* income: every 3 voters of one bloc in a territory that bloc prefers earn 1 point a turn, up to INCOME_CAP;
+/* income: every 3 voters of one bloc in a territory that bloc prefers earn 1 point a turn, no cap,
+   paid in that territory's own policy (ZONE_PAY); older note:
    each point goes to whichever of that bloc's two policies the player holds fewer of */
 function incomeSources(st,p){const out=[];
   for(const z of Object.keys(ZI))for(const k of BK){if(!likes(k,z))continue; /* Independents like nowhere, so never pay */
     const n=ZI[z].filter(i=>st.cells[i]===p&&st.blocs[i]===k).length;if(n>=3)out.push({z,k,n,pts:Math.floor(n/3)})}
   return out}
-const incomeOf=(st,p)=>Math.min(INCOME_CAP,incomeSources(st,p).reduce((s,o)=>s+o.pts,0));
+const incomeOf=(st,p)=>incomeSources(st,p).reduce((s,o)=>s+o.pts,0);
 const scarcest=(res,keys)=>keys.reduce((a,k)=>res[k]<res[a]?k:a,keys[0]);
 
 /* gerrymander: once per turn, if you hold more than half of a territory's slots, move one voter out of that
@@ -206,7 +209,7 @@ function apply(prev,a){
     next(st);
   }else if(a.type==="trade"){
     const cost=tradeCost(st,p);
-    if(!(st.phase==="discard"||(st.phase==="act"&&has(st,p,"B"))))throw Error("You can only trade with the bank when you're over the limit.");
+    if(!(st.phase==="discard"||st.phase==="act"))throw Error("Choose a policy first.");
     if(!Array.isArray(a.give)||a.give.length!==cost||!POL[a.get])throw Error(`Trade ${cost} points for 1.`);
     if(a.give.some(k=>!POL[k])||!affordable(me.res,a.give.join("")))throw Error("You don't have those points.");
     for(const k of a.give)me.res[k]--;me.res[a.get]++;
@@ -260,8 +263,8 @@ function apply(prev,a){
   if(st.log.length>40)st.log.length=40;
   return st;
 }
-function payIncome(st,q){const pl=st.players[q],got={};let left=INCOME_CAP;
-  for(const src of incomeSources(st,q)){for(let i=0;i<src.pts&&left>0;i++,left--){const k=scarcest(pl.res,BLOCS[src.k][2]);pl.res[k]++;got[k]=(got[k]||0)+1}}
+function payIncome(st,q){const pl=st.players[q],got={};
+  for(const src of incomeSources(st,q)){const k=ZONE_PAY[src.z];pl.res[k]+=src.pts;got[k]=(got[k]||0)+src.pts}
   return got}
 function next(st){st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};
   /* the market persists: unbought cards wait for the next player */
@@ -270,10 +273,11 @@ function next(st){st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};
   /* income from like-minded voters in places they like */
   const got=payIncome(st,q);
   /* Industry and Harvest perks */
-  for(const z of ["D","F"])if(has(st,q,z)){const k=scarcest(pl.res,PK);pl.res[k]++;got[k]=(got[k]||0)+1}
+  if(has(st,q,"D")){const k=scarcest(pl.res,PK);pl.res[k]++;got[k]=(got[k]||0)+1}
+  if(has(st,q,"F")){pl.reserve.con++;st.log.unshift(`${pl.name} gains a Conservative voter from the Harvest.`)}
   const n=Object.values(got).reduce((a,b)=>a+b,0);
   if(n)st.log.unshift(`${pl.name} collects ${n} policy point${n>1?"s":""} from loyal voters and holdings.`);
   st.income={who:q,got};
   draw(st)}
 
-export {THROW_COST,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

@@ -176,7 +176,10 @@ function settle(st,z){
 /* a full territory that loses a voter reopens: its points and perk are withdrawn until it fills again */
 function reopen(st,z){if(!(z in st.won))return;const w=st.won[z];delete st.won[z];
   st.log.unshift(`${ZONES[z][0]} reopens${w>=0?`: ${st.players[w].name} loses its ${ZONES[z][1]} points and ${PERKS[z][0]}`:""}.`)}
-function scores(st){return st.players.map((_,p)=>Object.entries(st.won).reduce((s,[z,w])=>s+(w===p?ZONES[z][1]:0),0))}
+/* electoral points: every territory counts for its holder, the winner once it's full or whoever holds its majority before that */
+function scores(st){const sc=st.players.map(()=>0);for(const z of Object.keys(ZI)){const h=holderOf(st,z);if(h>=0)sc[h]+=ZONES[z][1]}return sc}
+/* the mandate: more than half of all electoral points ends the game at the end of that player's turn */
+const TOTAL_POINTS=Object.keys(ZONES).reduce((s,z)=>s+ZONES[z][1],0),MANDATE=Math.floor(TOTAL_POINTS/2)+1;
 
 function apply(prev,a){
   const st=structuredClone(prev),p=st.turn,me=st.players[p];
@@ -278,7 +281,10 @@ function apply(prev,a){
 function payIncome(st,q){const pl=st.players[q],got={};
   for(const src of incomeSources(st,q)){const k=ZONE_PAY[src.z];pl.res[k]+=src.pts;got[k]=(got[k]||0)+src.pts}
   return got}
-function next(st){st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};
+function next(st){
+  {const p=st.turn,sc=scores(st);
+   if(sc[p]>=MANDATE){st.over=true;st.phase="over";st.mandate=p;st.log.unshift(`${st.players[p].name} wins the mandate with ${sc[p]} of ${TOTAL_POINTS} electoral points.`);return}}
+  st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};
   /* the market persists: unbought cards wait for the next player */
   st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";
   const q=st.turn,pl=st.players[q];
@@ -293,4 +299,4 @@ function next(st){st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};
   enforceLimit(st,q,"answer");
   draw(st)}
 
-export {holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

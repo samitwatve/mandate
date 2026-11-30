@@ -1,6 +1,6 @@
 /* Mandate bots: choose one action at a time for the player whose turn it is.
    Hard bots look one move ahead with a position score; Easy bots play loosely. */
-import {BK,BLOCS,CHOICES,PK,ZI,ZONES,CELLZ,ZONE_PAY,POWER_MAX,THROW_COST,
+import {holderOf,BK,BLOCS,CHOICES,PK,ZI,ZONES,CELLZ,ZONE_PAY,POWER_MAX,THROW_COST,
   apply,canBuy,canGerry,gerryTargets,incomeOf,isPower,legalCells,limitOf,likes,recountTargets,
   defectable,reserveTotal,scores,total,tradeCost} from "./rules.js";
 
@@ -14,7 +14,7 @@ function evaluate(st,p){
   for(let q=0;q<n;q++)val[q]+=won[q];
   const empty=st.cells.filter(v=>v===null).length;
   for(const z of Object.keys(ZI)){
-    if(z in st.won)continue;
+    if(holderOf(st,z)>=0)continue;/* already counted in scores() */
     const cells=ZI[z],e=cells.filter(i=>st.cells[i]===null).length,k=1.6/Math.sqrt(e+1);
     const w=st.players.map((_,q)=>Math.exp(k*cells.filter(i=>st.cells[i]===q).length));
     const sum=w.reduce((a,b)=>a+b,0)+Math.exp(0);/* the "+1" stands for a deadlock or a late arrival */

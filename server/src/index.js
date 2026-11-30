@@ -61,7 +61,7 @@ export class GameRoom extends DurableObject {
     const host = r.seats[r.host] ? r.seats[r.host].name : "the host", url = `${APP_URL}?game=${r.id}`, tag = `mandate-${r.id}`;
     const out = [];
     if (st.over && !(prev && prev.over)) {
-      r.seats.forEach((s, q) => { if (q !== actor) out.push([q, { title: "Mandate: game over", body: `The map of ${host}'s game is full. See who took the mandate.`, url, tag }]); });
+      r.seats.forEach((s, q) => { if (q !== actor) out.push([q, { title: "Mandate: game over", body: st.mandate != null ? `${r.seats[st.mandate].name} won the mandate in ${host}'s game.` : `The map of ${host}'s game is full. See who took the mandate.`, url, tag }]); });
     } else if (!prev || st.turn !== prev.turn) {
       const q = st.turn;
       if (q !== actor) out.push([q, { title: "Your turn in Mandate", body: `${r.seats[actor] ? r.seats[actor].name + " has played. " : ""}It's your move in ${host}'s game (round ${st.round}).`, url, tag }]);

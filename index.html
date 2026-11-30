@@ -109,37 +109,50 @@ body.play{height:100dvh;overflow:hidden}
 
 /* voter cards: playing cards with a corner index and a price strip */
 .vc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-/* market cards: flat paper, a thin bloc-coloured band, quiet type */
-.vcard{--bc:#7d8590;position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:14px 12px 10px;min-height:118px;background:var(--paper);color:var(--ink);border:0;border-radius:10px;cursor:pointer;text-align:left;
- box-shadow:inset 0 4px 0 var(--bc),0 1px 0 rgba(0,0,0,.35),0 12px 24px -10px rgba(0,0,0,.6);transition:transform .15s,box-shadow .15s}
+/* market cards: a bloc-coloured header with a watermark initial; pawns stand on its edge */
+.vcard{--bc:#7d8590;--hd:52px;position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px 12px 10px;min-height:122px;color:var(--ink);border:0;border-radius:12px;cursor:pointer;text-align:left;overflow:hidden;isolation:isolate;
+ background:var(--paper);
+ box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 0 rgba(0,0,0,.35),0 12px 24px -10px rgba(0,0,0,.6);transition:transform .15s,box-shadow .15s}
+.vcard::after{content:attr(data-mark);position:absolute;right:6px;top:-10px;z-index:-1;font:400 64px/1 "Alfa Slab One",Georgia,serif;color:rgba(255,255,255,.2);pointer-events:none}
 .vcard .ix{display:none}
-.vcard .bn{font:700 13px/1.2 Archivo,sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vcard .pw{display:flex;gap:2px;justify-content:flex-start;align-items:flex-end;height:30px;margin-top:2px}
-.vcard .pw svg{width:22px;height:auto}
-.vcard .lbl{font:500 12px/1.3 Archivo,sans-serif;color:var(--pmute)}
-.vcard .price{margin-top:auto;display:flex;align-items:center;gap:4px;padding-top:8px;border-top:1px solid var(--line);color:var(--ink)}
-.vcard .price b{font:700 15px Archivo,sans-serif;margin-right:1px}.vcard .price i{font:500 11px Archivo,sans-serif;font-style:normal;color:var(--pmute)}
+.vcard .bn{font:800 13px/1.2 Archivo,sans-serif;color:#fff;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vcard .pw{position:relative;display:flex;gap:2px;justify-content:flex-start;align-items:flex-end;height:34px;margin-top:2px}
+.vcard .pw svg{filter:drop-shadow(0 2px 1px rgba(0,0,0,.3))}
+/* the header: runs from the card top down to the pawns' feet */
+.vcard .pw::before{content:"";position:absolute;left:-60px;right:-400px;bottom:7px;height:600px;z-index:-2;
+ background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 2px,transparent 2px 7px),linear-gradient(170deg,color-mix(in srgb,var(--bc) 68%,#fff),var(--bc) 60%)}
+.vcard.sealed .pw::before{content:none}
+.vcard .pw svg{width:24px;height:auto}
+.vcard .lbl{font:600 12px/1.3 Archivo,sans-serif;color:var(--pmute)}
+.vcard .price{margin-top:auto;display:flex;align-items:center;gap:4px;padding-top:7px;border-top:1px dashed var(--line);color:var(--ink)}
+.vcard .price b{font:400 17px/1 "Alfa Slab One",Georgia,serif;margin-right:2px}.vcard .price i{font:600 11px Archivo,sans-serif;font-style:normal;color:var(--pmute)}
 .vcard .price svg{width:18px;height:18px}
-.vcard s{opacity:.55;font-weight:500}
-.vcard:hover:not(:disabled){transform:translateY(-3px);box-shadow:inset 0 4px 0 var(--bc),0 1px 0 rgba(0,0,0,.35),0 18px 30px -10px rgba(0,0,0,.7)}
+.vcard s{opacity:.55;font:500 12px Archivo,sans-serif}
+.vcard:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 0 3px color-mix(in srgb,var(--bc) 55%,transparent),0 18px 30px -10px rgba(0,0,0,.7)}
 .vcard:active:not(:disabled){transform:translateY(0)}
-.vcard:disabled{cursor:not-allowed;opacity:.42;filter:grayscale(.5);transform:none}
+.vcard:disabled{cursor:not-allowed;opacity:.45;filter:grayscale(.55);transform:none}
 .vcard:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.big .vcard{padding:clamp(16px,2.6vh,24px) clamp(12px,1.6vw,18px) clamp(10px,1.6vh,14px);border-radius:14px;gap:clamp(4px,1vh,8px);box-shadow:inset 0 6px 0 var(--bc),0 1px 0 rgba(0,0,0,.35),0 14px 28px -10px rgba(0,0,0,.6)}
-.big .vcard .bn{font-size:clamp(14px,1.6vw,18px)}
+.big .vcard{--hd:clamp(70px,15vh,118px);padding:clamp(12px,2vh,18px) clamp(12px,1.6vw,18px) clamp(10px,1.6vh,14px);border-radius:16px;gap:clamp(4px,1vh,8px)}
+.big .vcard::after{font-size:clamp(70px,11vw,130px);top:clamp(-14px,-1.5vh,-8px);right:8px}
+.big .vcard .bn{font-size:clamp(14px,1.7vw,19px)}
 .big .vcard .pw{height:auto;margin-top:auto}.big .vcard .pw svg{width:clamp(28px,4vw,48px)}
-.big .vcard .lbl{font-size:clamp(12px,1.3vw,14px)}
-.big .vcard .price b{font-size:clamp(15px,2vw,22px)}.big .vcard .price svg{width:clamp(18px,2.4vw,28px);height:clamp(18px,2.4vw,28px)}
-/* sealed power: a dark card with a fine gold edge */
-.vcard.sealed,.big .vcard.sealed{background:var(--ink);color:var(--cream);box-shadow:inset 0 0 0 1px rgba(242,193,78,.6),0 1px 0 rgba(0,0,0,.35),0 12px 24px -10px rgba(0,0,0,.6)}
-.vcard.sealed:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--gold),0 1px 0 rgba(0,0,0,.35),0 18px 30px -10px rgba(0,0,0,.7)}
-.vcard.sealed .ix{display:block;position:absolute;right:12px;top:12px;font:400 14px/1 Archivo,sans-serif;color:var(--gold)}
-.vcard.sealed .bn{color:var(--gold);padding-right:18px;white-space:normal}
-.vcard.sealed .seal{align-self:center;margin:auto 0;font:400 30px/1 "Alfa Slab One",Georgia,serif;color:var(--gold)}
-.big .vcard.sealed .seal{font-size:clamp(32px,5vw,56px)}
-.vcard.sealed .lbl{color:var(--mute)}
-.vcard.sealed .price{border-top-color:rgba(242,193,78,.25);color:var(--cream)}.vcard.sealed .price i{color:var(--mute)}
-@media(max-height:520px){.big{padding-top:0}.big .vcard{padding:12px 10px 8px;gap:2px}.big .vcard .pw svg{width:26px}.big .vcard .lbl{font-size:11px}.big .vcard .price{padding-top:5px}.big .vcard .price b{font-size:15px}.big .vcard .price svg{width:18px;height:18px}.big .vcard.sealed .seal{font-size:28px}.mscreen{gap:8px}.mscreen .reveal{padding:4px 12px}.mscreen .reveal .rv{margin:0}}
+.big .vcard .lbl{font-size:clamp(12px,1.3vw,14px);margin-top:2px}
+.big .vcard .price{margin-top:clamp(8px,3vh,28px)}
+.big .vcard .price b{font-size:clamp(17px,2.2vw,24px)}.big .vcard .price svg{width:clamp(18px,2.4vw,28px);height:clamp(18px,2.4vw,28px)}
+/* sealed power: ink and gold, a fine pattern and a ringed seal */
+.vcard.sealed,.big .vcard.sealed{color:var(--cream);
+ background:repeating-linear-gradient(45deg,rgba(242,193,78,.07) 0 1px,transparent 1px 9px),repeating-linear-gradient(-45deg,rgba(242,193,78,.07) 0 1px,transparent 1px 9px),radial-gradient(circle at 50% 42%,#2a3d4c,#121a23 70%);
+ box-shadow:inset 0 0 0 1px rgba(242,193,78,.7),inset 0 0 0 5px #121a23,inset 0 0 0 6px rgba(242,193,78,.35),0 1px 0 rgba(0,0,0,.35),0 12px 24px -10px rgba(0,0,0,.6)}
+.vcard.sealed::after{content:none}
+.vcard.sealed:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--gold),inset 0 0 0 5px #121a23,inset 0 0 0 6px rgba(242,193,78,.6),0 0 22px -4px rgba(242,193,78,.45),0 18px 30px -10px rgba(0,0,0,.7)}
+.vcard.sealed .ix{display:block;position:absolute;right:13px;top:11px;font:400 13px/1 Archivo,sans-serif;color:var(--gold)}
+.vcard.sealed .bn{color:var(--gold);text-shadow:none;padding-right:18px;white-space:normal}
+.vcard.sealed .seal{align-self:center;margin:auto 0;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font:400 24px/1 "Alfa Slab One",Georgia,serif;color:var(--gold);
+ background:radial-gradient(circle,rgba(242,193,78,.18),transparent 70%);box-shadow:inset 0 0 0 1.5px var(--gold),0 0 0 4px rgba(18,26,35,.9),0 0 0 5px rgba(242,193,78,.45)}
+.big .vcard.sealed .seal{width:clamp(44px,7vw,84px);height:clamp(44px,7vw,84px);font-size:clamp(24px,3.6vw,44px)}
+.vcard.sealed .lbl{color:var(--mute);text-align:center}
+.vcard.sealed .price{border-top:1px dashed rgba(242,193,78,.3);color:var(--cream)}.vcard.sealed .price i{color:var(--mute)}
+@media(max-height:520px){.big{padding-top:0}.big .vcard{--hd:58px;padding:9px 10px 8px;gap:2px}.big .vcard::after{font-size:66px}.big .vcard .pw svg{width:26px}.big .vcard .lbl{font-size:11px}.big .vcard .price{padding-top:5px}.big .vcard .price b{font-size:15px}.big .vcard .price svg{width:18px;height:18px}.big .vcard.sealed .seal{width:40px;height:40px;font-size:22px}.mscreen{gap:8px}.mscreen .reveal{padding:4px 12px}.mscreen .reveal .rv{margin:0}}
 .hand{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
 .pchip{font:800 13px Archivo,sans-serif;padding:7px 12px;border-radius:99px;border:2px solid #17202b;background:#f2c14e;color:#17202b;cursor:pointer;box-shadow:0 3px 0 #17202b}
 .pchip:disabled{opacity:.5;cursor:not-allowed}
@@ -386,8 +399,8 @@ function overlayHTML(me){
   return "";
 }
 
-const sealedHTML=(vc,i,ok,big)=>`<button class="vcard sealed" ${thr?`data-throw="${i}"`:`data-buy="${i}"`} ${ok?"":"disabled"} aria-label="Sealed power card for 3 ${POL[vc.cost[0]][0]} and 2 ${POL[vc.cost[3]][0]}: its power is hidden until you buy it" title="A power you can play on any turn. Hidden until you buy it."><span class="ix">★</span><span class="bn">Sealed power</span><span class="seal" aria-hidden="true">?</span>${big?`<span class="lbl">Hidden until bought · hold up to ${POWER_MAX}</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`;
-const vcardHTML=(vc,i,ok,me,pw,big)=>thr&&vc?(isPower(vc)?sealedHTML(vc,i,true,big):`<button class="vcard" data-throw="${i}" style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Throw out this card"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">Tap to throw out</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`):isPower(vc)?sealedHTML(vc,i,ok,big):vc?`<button class="vcard" data-buy="${i}" ${ok?"":"disabled"} style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Win over ${vc.n} ${BLOCS[vc.bloc][0]} voter${vc.n>1?"s":""} for ${vc.price} points of ${payWith(vc).length===PK.length?"any policy":payWith(vc).map(k=>POL[k][0]).join(" or ")}" title="${esc(homeText(vc.bloc))}"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">${homeText(vc.bloc)}</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`:`<div></div>`;
+const sealedHTML=(vc,i,ok,big)=>`<button class="vcard sealed" ${thr?`data-throw="${i}"`:`data-buy="${i}"`} ${ok?"":"disabled"} aria-label="Sealed power card for 3 ${POL[vc.cost[0]][0]} and 2 ${POL[vc.cost[3]][0]}: its power is hidden until you buy it" title="A power you can play on any turn. Hidden until you buy it."><span class="ix">★</span><span class="bn">Sealed power</span><span class="seal" aria-hidden="true">?</span>${big?`<span class="lbl">Hidden until bought</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`;
+const vcardHTML=(vc,i,ok,me,pw,big)=>thr&&vc?(isPower(vc)?sealedHTML(vc,i,true,big):`<button class="vcard" data-mark="${BLOCS[vc.bloc][0][0]}" data-throw="${i}" style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Throw out this card"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">Tap to throw out</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`):isPower(vc)?sealedHTML(vc,i,ok,big):vc?`<button class="vcard" data-mark="${BLOCS[vc.bloc][0][0]}" data-buy="${i}" ${ok?"":"disabled"} style="--bc:${BLOCS[vc.bloc][1]}" aria-label="Win over ${vc.n} ${BLOCS[vc.bloc][0]} voter${vc.n>1?"s":""} for ${vc.price} points of ${payWith(vc).length===PK.length?"any policy":payWith(vc).map(k=>POL[k][0]).join(" or ")}" title="${esc(homeText(vc.bloc))}"><span class="ix">${vc.n}</span><span class="bn">${BLOCS[vc.bloc][0]}</span><span class="pw">${Array.from({length:vc.n},()=>pawnIcon(me.color,pw,vc.bloc)).join("")}</span>${big?`<span class="lbl">${homeText(vc.bloc)}</span>`:""}<span class="price">${priceStrip(vc)}</span></button>`:`<div></div>`;
 /* ---- power cards: your hand, the throw-out valve, and the play panel ---- */
 const freeThrow=()=>has(S,S.turn,"G");
 const canThrow=me=>S.phase==="act"&&mine()&&(S.cleared||0)<(freeThrow()?2:1)&&(freeThrow()||total(me.res)>=THROW_COST)&&S.market.some(Boolean);

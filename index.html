@@ -236,6 +236,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 <div class="rotate" role="dialog" aria-label="Rotate your phone"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="51" r="2.5" fill="#fff"/></svg><p class="slab" style="font-size:22px;margin:0">Turn your phone sideways</p><p style="margin:0;opacity:.85">Mandate is laid out for landscape.</p><button class="btn" id="anyway">Play upright anyway</button></div>
 <script type="module">
 import {ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf,recountTargets,defectable} from "./rules.js";
+import {botMove,BOT_NAMES,randomFav} from "./bot.js";
 {
 /* ---- board geometry (drawn once) ---- */
 const corner=(c,k,s=HX)=>{const a=Math.PI/180*(60*k-30);return[c.x+s*Math.cos(a),c.y+s*Math.sin(a)]};
@@ -284,14 +285,31 @@ function setupView(){
   document.body.classList.remove("play");
   app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
   <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberals, Business, Workers, Conservatives and swing voters, and place them where they feel at home. Like the electoral college, a majority takes the whole territory.</p>
-  <div class="panel"><h2>Play on one device</h2>
-  <label for="n">Players</label><select id="n">${[2,3,4].map(n=>`<option ${n===3?"selected":""}>${n}</option>`).join("")}</select>
-  <div id="names"></div><div class="row" style="margin-top:14px"><button class="btn main" id="go">Start campaign</button></div>
-  <p class="note">Pass the device around. Best played with your phone sideways.</p></div>${onlinePanel()}</div><div class="preview">${islandSVG()}</div></div>`;
-  const nm=document.getElementById("names"),n=document.getElementById("n");
-  const fill=()=>{nm.innerHTML=Array.from({length:+n.value},(_,i)=>`<label for="p${i}">${pawnIcon(COLORS[i][0])} ${COLORS[i][1]}${i?` <span class="note" style="font-weight:600">· head start +${i}</span>`:""}</label><input id="p${i}" maxlength="16" value="${["Asha","Ben","Chen","Dara"][i]}">`).join("")};
-  n.onchange=fill;fill();wireOnlinePanel();homeMsg="";
-  document.getElementById("go").onclick=()=>{const names=Array.from({length:+n.value},(_,i)=>document.getElementById("p"+i).value.trim()||"Player "+(i+1));S=newGame(names,(Math.random()*2**31)|0);hist=[];placeBloc=null;save();goFull();render()};
+  <div class="panel"><h2>Play solo</h2>
+  <label for="sn">Your name</label><input id="sn" maxlength="16" value="${esc(soloPrefs().name)}" placeholder="Your name" autocomplete="nickname">
+  <div class="row" style="gap:16px;align-items:flex-end"><span><label for="nb">Bots</label><select id="nb">${[1,2,3].map(n=>`<option ${n===soloPrefs().bots?"selected":""}>${n}</option>`).join("")}</select></span>
+  <span><label for="lv">Bot level</label><select id="lv"><option value="easy" ${soloPrefs().level==="easy"?"selected":""}>Easy</option><option value="hard" ${soloPrefs().level==="hard"?"selected":""}>Hard</option></select></span></div>
+  <div class="row" style="margin-top:14px"><button class="btn main" id="go">Start campaign</button></div>
+  <p class="note">Your seat is drawn at random. Best played with your phone sideways.</p></div>${onlinePanel()}</div><div class="preview">${islandSVG()}</div></div>`;
+  wireOnlinePanel();homeMsg="";
+  document.getElementById("go").onclick=()=>{
+    const name=document.getElementById("sn").value.trim()||"You",nb=+document.getElementById("nb").value,level=document.getElementById("lv").value;
+    try{localStorage.setItem("mandate-solo",JSON.stringify({name,bots:nb,level}))}catch(e){}
+    const n=nb+1,human=Math.floor(Math.random()*n),bots=[...BOT_NAMES].slice(0,nb);
+    const names=Array.from({length:n},(_,i)=>i===human?name:bots.shift());
+    S=newGame(names,(Math.random()*2**31)|0);S.solo={human,level,fav:names.map(()=>randomFav())};
+    hist=[];placeBloc=null;save();goFull();render()};
+}
+const soloPrefs=()=>{try{return{name:"",bots:2,level:"hard",...JSON.parse(localStorage.getItem("mandate-solo")||"{}")}}catch(e){return{name:"",bots:2,level:"hard"}}};
+/* bots take their turns one action at a time, so you can watch */
+let botTimer=null;
+function scheduleBot(){
+  clearTimeout(botTimer);
+  if(ON||!S||!S.solo||S.over||S.turn===S.solo.human)return;
+  const delay=S.phase==="answer"?900:S.phase==="act"?420:300;
+  botTimer=setTimeout(()=>{if(!S||!S.solo||S.over||S.turn===S.solo.human)return;
+    let n;try{n=apply(S,botMove(S,S.solo.level,S.solo.fav[S.turn]))}catch(e){try{n=apply(S,{type:"end"})}catch(x){return}}
+    S=n;save();render()},delay);
 }
 function goFull(){try{const r=document.documentElement.requestFullscreen?.();r?.then(()=>screen.orientation?.lock?.("landscape").catch(()=>{})).catch(()=>{})}catch(e){}}
 
@@ -403,7 +421,7 @@ function matsHTML(){
     <div class="mb"><div class="stats"><span><b>${S.cells.filter(v=>v===i).length}</b>on the map</span><span><b>${inc?"+"+inc:"0"}</b>income a turn</span></div>
     <div class="row">${PK.map(k=>tok(k,p.res[k],false)).join("")}</div>
     <div class="row"><span class="meter ${t>lim?"full":""}"><i style="width:${Math.min(100,t/lim*100)}%"></i></span><span class="note">${t} of ${lim} points</span></div>
-    ${(p.powers||[]).length?`<div class="row"><span class="note">Powers</span>${(ON?ON.view.you===i:i===S.turn)?p.powers.map(k=>`<span class="perk pw">★ ${POWERS[k]?POWERS[k][0]:"Sealed"}</span>`).join(""):`<span class="perk pw">★ ${p.powers.length} sealed</span>`}</div>`:""}
+    ${(p.powers||[]).length?`<div class="row"><span class="note">Powers</span>${(ON?ON.view.you===i:S.solo?i===S.solo.human:i===S.turn)?p.powers.map(k=>`<span class="perk pw">★ ${POWERS[k]?POWERS[k][0]:"Sealed"}</span>`).join(""):`<span class="perk pw">★ ${p.powers.length} sealed</span>`}</div>`:""}
     ${r?`<div class="row"><span class="note">Reserve</span>${BK.filter(k=>p.reserve[k]).map(k=>`<span class="tok">${bdg(k,18)}${p.reserve[k]}</span>`).join("")}</div>`:""}
     ${Object.keys(PERKS).some(z=>S.won[z]===i)?`<div class="row">${Object.keys(PERKS).filter(z=>S.won[z]===i).map(z=>`<span class="perk" title="${PERKS[z][1]}">${PERKS[z][0]}</span>`).join("")}</div>`:""}</div></div>`}).join("");
 }
@@ -457,8 +475,8 @@ const API=LOCALDEV?"http://127.0.0.1:8787/api":"https://mandate-server.samitwatv
 const OKEY="mandate-online-v1";
 const oload=()=>{try{const o=JSON.parse(localStorage.getItem(OKEY));return o&&o.games?o:{games:{}}}catch(e){return{games:{}}}};
 const osave=o=>{try{localStorage.setItem(OKEY,JSON.stringify(o))}catch(e){}};
-const mine=()=>!ON||!S||ON.view.you===S.turn;
-const turnLabel=me=>ON&&mine()?"Your turn":esc(me.name)+"'s turn";
+const mine=()=>!S||(ON?ON.view.you===S.turn:!(S.solo&&S.turn!==S.solo.human));
+const turnLabel=me=>(ON||S.solo)&&mine()?"Your turn":esc(me.name)+"'s turn";
 const gameURL=id=>location.origin+location.pathname+"?game="+id;
 const rejoinURL=()=>gameURL(ON.id)+"#key="+ON.token;
 const statusPill=()=>ON?`<span class="live ${ON.status==="live"?"on":""}">${ON.status==="live"?"Live":"Reconnecting…"}</span>`:"";
@@ -573,7 +591,7 @@ function waitCard(){
   const cur=S.players[S.turn];
   return `<div class="card"><div class="who2">${pawnIcon(cur.color,24)}${esc(cur.name)}'s turn</div>
   <p>Waiting for ${esc(cur.name)} to ${S.phase==="answer"?"choose a policy":S.phase==="discard"?"finish their turn":"place voters"}.</p>
-  <p class="note" style="color:#4f5a67">${ON.status==="live"?"Their moves appear here live. You can close the app and come back any time.":"Reconnecting to the game…"}</p>
+  <p class="note" style="color:#4f5a67">${!ON?"Bot moves play out on the map as they happen.":ON.status==="live"?"Their moves appear here live. You can close the app and come back any time.":"Reconnecting to the game…"}</p>
   ${WIDE.matches?"":`<div class="row"><button class="btn" id="hide">Watch the map</button></div>`}</div>`;
 }
 function boot(){
@@ -642,7 +660,7 @@ function render(){
   on("reset",()=>{S=null;hist=[];drawer=false;hideOv=false;save();render()});
   on("undo",()=>{S=hist.pop();err="";gm=null;give=[];get=null;drawer=false;save();render()});
   on("fs",()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else goFull();setTimeout(render,300)});
-  flash();
+  flash();scheduleBot();
 }
 function clampVB(v){const w=Math.min(FULL.w,Math.max(FULL.w*.25,v.w)),h=w*FULL.h/FULL.w;return{w,h,x:Math.min(FULL.x+FULL.w-w,Math.max(FULL.x,v.x)),y:Math.min(FULL.y+FULL.h-h,Math.max(FULL.y,v.y))}}
 function zoom(f){const v=vb||FULL,cx=v.x+v.w/2,cy=v.y+v.h/2,w=v.w*f,h=v.h*f;vb=clampVB({x:cx-w/2,y:cy-h/2,w,h});if(vb.w>=FULL.w-.5)vb=null;setVB()}

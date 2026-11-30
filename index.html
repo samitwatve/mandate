@@ -260,6 +260,9 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 @keyframes bannerout{to{opacity:0;transform:translate(-50%,-12px)}}
 @media(prefers-reduced-motion:reduce){.banner,.banner.out{animation:none}}
 .overlay .hand>.note{display:none}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:50;transform:translateX(-50%);max-width:min(440px,90vw);padding:10px 16px;border-radius:12px;background:#17202b;color:#fff;font:700 14px/1.35 Archivo,sans-serif;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.4);pointer-events:none;animation:toast 2.6s ease both}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,12px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
 .pwfab{position:absolute;right:10px;bottom:10px;z-index:4;min-height:40px;padding:6px 14px;border:0;border-radius:99px;background:#0c0e11;color:#e0b347;font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px #e0b347,0 6px 16px rgba(0,0,0,.4);cursor:pointer}
 .sb{pointer-events:none;position:absolute;left:8px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:1px;padding:3px 5px;border-radius:8px;background:rgba(15,26,36,.8);backdrop-filter:blur(4px);color:var(--cream);font:700 10px/1 Archivo,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:calc(100% - 100px)}
 .sb .sbt{pointer-events:auto;position:absolute;right:-22px;bottom:0;width:20px;height:24px;border:0;border-radius:0 6px 6px 0;background:rgba(15,26,36,.8);color:var(--gold);font:800 10px Archivo,sans-serif;cursor:pointer}
@@ -273,7 +276,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .sb .bdg{margin-right:1px;width:11px!important;height:11px!important;font-size:7px!important}
 .sb .pwr{color:var(--gold)}.sb .inc{color:#8fe0a8}
 .sb .rv .t{color:#fff;opacity:1;font:700 10px/1 Archivo,sans-serif}.sb .rv .t svg{width:9px!important;height:11px!important}
-.feed{position:absolute;left:10px;top:10px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
+.feed{pointer-events:none;position:absolute;left:10px;top:10px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
 .feed b{font:800 11px Archivo,sans-serif;color:var(--gold);margin-bottom:1px}
 .feed div{opacity:.72}.feed div:last-child{opacity:1}
 .feed div.new{color:#fff;animation:feedin .35s ease-out}
@@ -529,7 +532,8 @@ const ppHTML=me=>{if(!pp)return "";const [nm,txt]=POWERS[pp];let body="";
   else body=`<div class="row"><button class="btn main" id="ppplay">Play ${nm}</button></div>`;
   return `<div class="overlay"><div class="card"><div class="who2">★ ${nm}<button class="btn" id="ppx">Close</button></div><p>${txt}</p>${body}<p class="note" style="color:#4f5a67">Single use. Its effect lasts until the end of this turn.</p></div></div>`};
 const pmLine=()=>!pm?"":pm.pw==="appeal"?"Swing appeal: tap a glowing territory"
-  :`${pm.pw==="persuade"?"Persuasion: tap up to 2 opponent voters":"Deport: tap up to 2 voters"} in one territory (${pm.cells.length} chosen)`;
+  :!pmZone()?`${pm.pw==="persuade"?"Persuasion":"Deport"}: tap a glowing territory`
+  :`${pm.pw==="persuade"?"Persuasion":"Deport"} in ${ZONES[pmZone()][0]}: tap up to 2 ${pm.pw==="persuade"?"opponent ":""}voters (${pm.cells.length} chosen)`;
 function marketScreen(me){
   const r=reserveTotal(me);
   return `<div class="mscreen">${S.reveal||incomeLine(me)?`<div class="reveal">${revealHTML()}${incomeLine(me)}</div>`:""}
@@ -581,7 +585,17 @@ function drawerHTML(){
 }
 /* which slots glow: all empty slots while placing (preferred territories of the chosen bloc glow gold); gerrymander targets otherwise */
 const pmLegal=()=>pm.pw==="appeal"?appealZones(S,S.turn).flatMap(z=>ZI[z])
-  :pm.cells.length>=2?[]:(pm.cells.length?[CELLZ[pm.cells[0]]]:Object.keys(ZI)).flatMap(z=>pm.pw==="persuade"?persuadable(S,z,S.turn):deportable(S,z)).filter(i=>!pm.cells.includes(i));
+  :pm.cells.length>=2?[]:pmZone()?pmCand(pmZone()).filter(i=>!pm.cells.includes(i))
+  :Object.keys(ZI).filter(z=>pmCand(z).length).flatMap(z=>ZI[z]);
+const pmCand=z=>pm.pw==="persuade"?persuadable(S,z,S.turn):deportable(S,z);
+const pmZone=()=>pm.zone||(pm.cells&&pm.cells.length?CELLZ[pm.cells[0]]:null);
+/* why a tap during power targeting did nothing */
+const pmWhy=i=>{const z=CELLZ[i],nm=ZONES[z][0],pz=pmZone();
+  if(pm.pw==="appeal")return `No opponent Independents in ${nm}.`;
+  if(pz&&z!==pz)return `Both voters must come from ${ZONES[pz][0]}. Cancel to pick another territory.`;
+  if(pz)return pm.pw==="persuade"?"Tap one of your opponents' voters.":"Tap a voter.";
+  return pm.pw==="persuade"?`No opponent voters in ${nm}.`:`No voters in ${nm}.`};
+function toast(msg){document.querySelectorAll(".toast").forEach(t=>t.remove());const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 const legalFor=(me,active)=>new Set(!active||!mine()?[]:pm?pmLegal():gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);
 const prefFor=me=>{const k=curBloc(me);if(pm||gm!==null||!k||!BLOCS[k][3].length)return null;const s=new Set(BLOCS[k][3]);s.bloc=k;return s};
 
@@ -853,7 +867,7 @@ function render(){
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
   app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>act({type:"buy",idx:+b.dataset.buy}));
   app.querySelectorAll("[data-pb]").forEach(b=>b.onclick=()=>{placeBloc=b.dataset.pb;render()});
-  app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(pm){if(pm.pw==="appeal"){pm=null;act({type:"power",pw:"appeal",zone:CELLZ[i]})}else{pm.cells.push(i);if(pm.cells.length>=2){const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)}else render()}return}if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i,bloc:curBloc(me)})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+  app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(pm){if(pm.pw==="appeal"){pm=null;act({type:"power",pw:"appeal",zone:CELLZ[i]})}else if(!pmZone()&&!pmCand(CELLZ[i]).includes(i)){pm.zone=CELLZ[i];render()}else{pm.cells.push(i);if(pm.cells.length>=2){const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)}else render()}return}if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i,bloc:curBloc(me)})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
   on("end",()=>{view="market";placeBloc=null;act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
   on("tomap",()=>{view="map";render()});on("tomkt",()=>{view="market";gm=null;render()});
@@ -890,7 +904,7 @@ function tipInit(){const bb=document.getElementById("bb"),svg=bb&&bb.querySelect
   const hide=()=>{tip.hidden=true};
   svg.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const g=e.target.closest(".slot");g?show(g,e.clientX,e.clientY):hide()});
   svg.addEventListener("pointerleave",hide);
-  svg.addEventListener("click",e=>{const g=e.target.closest(".slot");if(dragged)return;if(!g||g.classList.contains("legal")){hide();return}show(g,e.clientX,e.clientY)});
+  svg.addEventListener("click",e=>{const g=e.target.closest(".slot");if(dragged)return;if(!g||g.classList.contains("legal")){hide();return}if(pm&&mine()){hide();toast(pmWhy(+g.dataset.i));return}show(g,e.clientX,e.clientY)});
 }
 function fitLabels(){const svg=document.querySelector("#bb svg.map");if(!svg||!svg.clientWidth)return;const v=vb||FULL,k=Math.min(svg.clientWidth/v.w,svg.clientHeight/v.h),sc=Math.max(1,0.72/k);
   svg.querySelectorAll(".tlab").forEach(g=>g.setAttribute("transform",`translate(${g.dataset.x} ${g.dataset.y}) scale(${sc.toFixed(2)})`))}

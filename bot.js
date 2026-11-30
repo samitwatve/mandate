@@ -1,6 +1,6 @@
 /* Mandate bots: choose one action at a time for the player whose turn it is.
    Hard bots look one move ahead with a position score; Easy bots play loosely. */
-import {holderOf,BK,BLOCS,CHOICES,PK,ZI,ZONES,CELLZ,ZONE_PAY,POWER_MAX,THROW_COST,
+import {persuadable,scandalZones,holderOf,BK,BLOCS,CHOICES,PK,ZI,ZONES,CELLZ,ZONE_PAY,POWER_MAX,THROW_COST,
   apply,canBuy,canGerry,gerryTargets,incomeOf,isPower,legalCells,limitOf,likes,recountTargets,
   defectable,reserveTotal,scores,total,tradeCost} from "./rules.js";
 
@@ -63,10 +63,13 @@ function bestBoardMove(st,p,fav,hard){
     if(k==="appeal"){if(st.cells.some((v,i)=>v===p&&st.blocs[i]==="ind"))for(const b of VOTER_BLOCS)moves.push({type:"power",pw:k,bloc:b})}
     else if(k==="recount"){st.cells.forEach((v,i)=>{const t=recountTargets(st,i,p);if(t.length)moves.push({type:"power",pw:k,from:i,to:t[0]})})}
     else if(k==="defect"){for(const z of Object.keys(ZI)){const d=defectable(st,z,p);if(d.length)moves.push({type:"power",pw:k,cells:d.slice(0,3)})}}
+    else if(k==="scandal"){for(const z of scandalZones(st,p))moves.push({type:"power",pw:k,zone:z})}
     else if(k==="payday"){if(incomeOf(st,p)>=2)moves.push({type:"power",pw:k})}
     else if(k==="redistrict"){if(st.cells.some(v=>v===null))moves.push({type:"power",pw:k})}
     else if(k==="discount"){if(st.market.filter(v=>v&&!isPower(v)).length>=2)moves.push({type:"power",pw:k})}
   }
+  /* persuasion: one opponent voter a turn, where we already have a voter */
+  if(!st.persuaded)for(const i of persuadable(st,p).slice(0,40))moves.push({type:"persuade",cell:i});
   if(!moves.length)return null;
   if(!hard){/* easy: mostly random placements, the odd sensible move */
     const places=moves.filter(m=>m.type==="place");
@@ -76,6 +79,7 @@ function bestBoardMove(st,p,fav,hard){
   for(const m of moves){const n=tryApply(st,m);if(!n)continue;
     let v=evaluate(n,p);
     if(m.type==="power"&&(m.pw==="redistrict"||m.pw==="discount"))v=base+.3;/* enabling powers: worth playing when held */
+    if(m.type==="persuade")v-=1.2;/* it costs 3 points: only worth it when it really changes a territory */
     if(m.type==="place"){if(v>bestPlaceV){bestPlaceV=v;bestPlace=m}continue}
     if(v>bestV){bestV=v;best=m}}
   /* a gerrymander or power must clearly beat the best placement (or standing still); otherwise place */
@@ -104,7 +108,7 @@ export function botMove(st,level="hard",fav="con"){
   if(st.phase==="answer")return answer(st,p,fav,hard);
   if(st.phase==="discard")return discard(st,p,fav);
   /* act: board moves first (placements, gerrymanders, powers), then shopping, then end */
-  if(reserveTotal(me)>0||canGerry(st,p)||me.powers.some(k=>!st.fx[k])){
+  if(reserveTotal(me)>0||canGerry(st,p)||me.powers.some(k=>!st.fx[k])||(!st.persuaded&&persuadable(st,p).length)){
     const m=bestBoardMove(st,p,fav,hard);if(m)return m;
   }
   const b=bestBuy(st,p,fav,hard);if(b)return b;

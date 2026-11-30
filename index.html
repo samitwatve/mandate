@@ -74,7 +74,7 @@ body.play{height:100dvh;overflow:hidden}
 /* the board (unchanged look) */
 .boardbox{position:relative;flex:1;min-height:0;border:6px solid var(--rim);border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.45);background:#7fb3c9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath d='M0 12q9-6 18 0t18 0' fill='none' stroke='%23a9d0df' stroke-width='2'/%3E%3C/svg%3E")}
 .boardbox::after{content:"";position:absolute;inset:6px;border:2px solid rgba(255,255,255,.7);border-radius:9px;pointer-events:none}
-.boardbox svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.boardbox svg.map{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .slot{cursor:default}.slot.legal{cursor:pointer}
 .slot.legal .ring{stroke:#fff;stroke-width:3;stroke-dasharray:5 4;fill:rgba(255,255,255,.3)}
 .slot.legal:hover .ring,.slot.legal:focus-visible .ring{stroke:#17202b;stroke-dasharray:none;stroke-width:4;fill:rgba(255,255,255,.6)}
@@ -200,6 +200,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .overlay{position:absolute;inset:0;z-index:3;display:flex;padding:14px;overflow:auto;background:rgba(8,14,20,.55);backdrop-filter:blur(2px);border-radius:18px}
 .overlay .card{width:min(560px,100%);margin:auto}
 @media(max-width:760px){.tb .who small{display:none}.purse .note{display:none}.purse{gap:5px;padding:4px 9px}
+ .tb .gmline{font-size:12px}.tb .gmline:not(:has(b)){display:none}.tb{gap:6px}.tb .btn{min-height:38px;padding:4px 10px;font-size:13px}
  .mscreen .foot>.note{display:none}.mscreen .foot{gap:6px}.mscreen .foot .btn{min-height:38px;padding:4px 10px;font-size:13px}}
 .recap summary::before{content:"▸";margin-right:6px;transition:transform .15s}.recap[open] summary::before{transform:rotate(90deg)}
 .who2 .whosub{font:600 13px Archivo,sans-serif;color:#a9c3cc;margin-left:8px}
@@ -242,6 +243,26 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .slot.legal.pref .ring{stroke:var(--gold);stroke-width:4;fill:rgba(242,193,78,.35)}
 .btn.sq{padding:6px 8px;min-width:52px}
 .recap{margin:0 0 6px;font:600 13px Archivo,sans-serif;color:var(--pmute)}.recap summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.recap ol{margin:4px 0 0;padding-left:20px;max-height:120px;overflow:auto;color:var(--ink);font-weight:500}
+.banner{position:fixed;left:50%;top:14px;z-index:20;transform:translateX(-50%);width:min(520px,calc(100% - 28px));padding:12px 16px 13px;border-radius:14px;background:#0f1a24;color:var(--cream);
+ box-shadow:inset 0 0 0 2px var(--pc),0 0 0 1px rgba(0,0,0,.5),0 16px 40px rgba(0,0,0,.55);cursor:pointer;animation:bannerin .45s cubic-bezier(.2,.9,.25,1.2) both}
+.banner .bt{font:400 19px/1.15 "Alfa Slab One",Georgia,serif;color:#fff}.banner .bb{margin-top:4px;font:500 13px/1.4 Archivo,sans-serif;color:#cfd8df}
+.banner.win{background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--pc) 35%,#0f1a24),#0f1a24 70%);box-shadow:inset 0 0 0 2px #f2c14e,0 0 40px -6px color-mix(in srgb,var(--pc) 70%,transparent),0 16px 40px rgba(0,0,0,.55)}
+.banner.win .bt{color:#f6d27a;font-size:22px}.banner.sad{box-shadow:inset 0 0 0 2px #9aa6b2,0 16px 40px rgba(0,0,0,.55)}
+.banner.out{animation:bannerout .4s ease-in both}
+@keyframes bannerin{from{opacity:0;transform:translate(-50%,-18px) scale(.94)}}
+@keyframes bannerout{to{opacity:0;transform:translate(-50%,-12px)}}
+@media(prefers-reduced-motion:reduce){.banner,.banner.out{animation:none}}
+.sb{pointer-events:none;position:absolute;left:10px;bottom:10px;z-index:3;display:flex;flex-direction:column;gap:2px;padding:5px 7px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:700 11.5px/1 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;max-width:calc(100% - 110px)}
+.sb .sbt{pointer-events:auto;position:absolute;right:-26px;bottom:0;width:24px;height:30px;border:0;border-radius:0 8px 8px 0;background:rgba(15,26,36,.82);color:var(--gold);font:800 12px Archivo,sans-serif;cursor:pointer}
+.sb .sr{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:6px;white-space:nowrap}
+.sb .sr.cur{background:rgba(242,193,78,.18);box-shadow:inset 0 0 0 1px rgba(242,193,78,.55)}
+.sb .sc{font:400 14px/1 "Alfa Slab One",Georgia,serif;min-width:18px;color:#fff}
+.sb .rs,.sb .rv{display:flex;gap:4px;align-items:center}.sb .rv{padding-left:6px;border-left:1px solid rgba(255,255,255,.2)}
+.sb .t{display:inline-flex;align-items:center;gap:1px}.sb .t.z{opacity:.4}
+.sb svg{flex:none}.sb .sr>svg{width:15px!important;height:17px!important}.sb .t svg{width:14px!important;height:14px!important}.sb .bdg{margin-right:1px}
+.sb .pwr{color:var(--gold)}.sb .inc{color:#8fe0a8}
+.sb.min .sr{gap:4px}
+@media(max-height:400px){.sb{font-size:10.5px;padding:4px 6px}.sb .t svg{width:12px!important;height:12px!important}.sb .sc{font-size:13px}}
 .feed{position:absolute;left:10px;top:10px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
 .feed b{font:800 11px Archivo,sans-serif;color:var(--gold);margin-bottom:1px}
 .feed div{opacity:.72}.feed div:last-child{opacity:1}
@@ -287,6 +308,8 @@ const hexPts=(c,s)=>Array.from({length:6},(_,k)=>corner(c,k,s).map(v=>v.toFixed(
 const edges={};CELLS.forEach((c,i)=>{for(let k=0;k<6;k++){const a=corner(c,k),b=corner(c,(k+1)%6);const key=[a,b].map(p=>p.map(v=>Math.round(v)).join(":")).sort().join("|");(edges[key]=edges[key]||{a,b,cells:[]}).cells.push(i)}});
 const coast=[],borders=[];Object.values(edges).forEach(e=>{if(e.cells.length===1)coast.push(e);else if(CELLZ[e.cells[0]]!==CELLZ[e.cells[1]])borders.push(e)});
 const seg=e=>`M${e.a[0].toFixed(1)} ${e.a[1].toFixed(1)}L${e.b[0].toFixed(1)} ${e.b[1].toFixed(1)}`;
+/* each territory's outline: edges with exactly one of their hexes inside it */
+const ZPERIM={};Object.values(edges).forEach(e=>{const zs=e.cells.map(i=>CELLZ[i]);for(const z of new Set(zs))if(zs.filter(x=>x===z).length===1)(ZPERIM[z]=ZPERIM[z]||[]).push(e)});
 const PAD=26,minX=Math.min(...CELLS.map(c=>c.x))-HX-PAD,minY=Math.min(...CELLS.map(c=>c.y))-HX-PAD,maxX=Math.max(...CELLS.map(c=>c.x))+HX+PAD,maxY=Math.max(...CELLS.map(c=>c.y))+HX+PAD;
 const BADGE={};Object.keys(ZONES).forEach(z=>{const ix=CELLZ.map((v,i)=>v===z?i:-1).filter(i=>i>=0);const mx=ix.reduce((s,i)=>s+CELLS[i].x,0)/ix.length,my=ix.reduce((s,i)=>s+CELLS[i].y,0)/ix.length;BADGE[z]=ix.reduce((b,i)=>Math.hypot(CELLS[i].x-mx,CELLS[i].y-my)<Math.hypot(CELLS[b].x-mx,CELLS[b].y-my)?i:b,ix[0])});
 const pawn=(x,y,col,fresh,bloc)=>{const s=HX,dark=col==="#f2f2ec"?"#5a5f68":"rgba(0,0,0,.55)";return `<g class="pawn${fresh?" new":""}"><ellipse cx="${x}" cy="${y+s*.42}" rx="${s*.36}" ry="${s*.11}" fill="rgba(0,0,0,.3)"/><path d="M${x-s*.32} ${y+s*.4}Q${x-s*.3} ${y-s*.02} ${x} ${y-s*.06}Q${x+s*.3} ${y-s*.02} ${x+s*.32} ${y+s*.4}Z" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x}" cy="${y-s*.26}" r="${s*.21}" fill="${col}" stroke="${dark}" stroke-width="2"/><circle cx="${x-s*.07}" cy="${y-s*.33}" r="${s*.06}" fill="#fff" opacity=".55"/>${bloc?`<circle cx="${x}" cy="${y+s*.2}" r="${s*.16}" fill="${BLOCS[bloc][1]}" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+s*.2+s*.075}" text-anchor="middle" font-family="Archivo,system-ui,sans-serif" font-weight="800" font-size="${s*.21}" fill="#fff"${MARK[bloc].length>1?` font-size="${s*.17}" letter-spacing="-.5"`:""}>${MARK[bloc]}</text>`:""}</g>`};
@@ -310,7 +333,7 @@ const KEY="mandate-draft-v7";let lastVkey="",pm=null,pp=null,thr=false,peek=fals
 const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function act(a){feed=[];peek=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
+function act(a){feed=[];peek=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
 document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
 /* the bloc to place next: keep the player's pick while they still hold it */
@@ -357,6 +380,39 @@ function newLines(prev,next){
   return next.log.slice(0,k).reverse().filter(l=>!me||!l.startsWith(me+" ")).map(l=>l.replace(/: “.*”$/,"."));
 }
 function pushFeed(prev,next){const add=newLines(prev,next);if(add.length)feed=[...feed,...add].slice(-8)}
+/* who I am on this device: null in an old pass-and-play game */
+const meSeat=()=>ON&&ON.view?ON.view.you:S&&S.solo?S.solo.human:null;
+function announce(prev,next){
+  if(!prev||!next||!next.players)return;
+  const me=meSeat(),lines=[];
+  next.players.forEach((pl,q)=>{
+    const was=new Set(majorityZones(prev,q).filter(z=>!(z in prev.won))),now=majorityZones(next,q).filter(z=>!(z in next.won));
+    for(const z of now)if(!was.has(z)){
+      if(q===me)banner("Majority in "+ZONES[z][0],`You hold more than half its slots. Gerrymandering unlocked: once a turn, move a voter in or out of ${ZONES[z][0]}, or between its neighbours. You score its ${ZONES[z][1]} points if you still lead when it fills.`,pl.color);
+      else lines.push(`${pl.name} took a majority in ${ZONES[z][0]}.`);
+    }
+    for(const z of was)if(!now.includes(z)&&!(z in next.won)&&q===me)banner("Majority lost in "+ZONES[z][0],"You no longer hold more than half its slots.",pl.color,true);
+  });
+  for(const z of Object.keys(next.won))if(!(z in prev.won)&&next.won[z]===me&&me!==null)
+    banner(`You win ${ZONES[z][0]}!`,`+${ZONES[z][1]} points and ${PERKS[z][0]}: ${PERKS[z][1]}.`,next.players[me].color,false,true);
+  for(const z of Object.keys(prev.won))if(!(z in next.won)&&prev.won[z]===me&&me!==null)
+    banner(`${ZONES[z][0]} reopened`,`A voter was moved out. You lose its ${ZONES[z][1]} points and ${PERKS[z][0]} until it fills again.`,next.players[me].color,true);
+  if(lines.length)feed=[...feed,...lines].slice(-8);
+}
+/* a banner over the game; built outside render so it isn't redrawn while it shows */
+function banner(title,body,color,sad=false,big=false){
+  const d=document.createElement("div");d.className=`banner${sad?" sad":""}${big?" win":""}`;d.setAttribute("role","status");d.style.setProperty("--pc",color||"#f2c14e");
+  d.innerHTML=`<div class="bt">${big?"★ ":""}${esc(title)}</div><div class="bb">${esc(body)}</div>`;
+  document.querySelectorAll(".banner").forEach(b=>b.remove());
+  d.onclick=()=>d.remove();document.body.appendChild(d);
+  setTimeout(()=>{d.classList.add("out");setTimeout(()=>d.remove(),400)},big?5200:4200);
+}
+let sbMin=false;
+/* phone scoreboard on the map: colour, score, policy points, reserve voters, powers, income */
+const scoreHTML=()=>{if(!S||WIDE.matches)return "";const sc=scores(S);
+  return `<div class="sb ${sbMin?"min":""}"><button class="sbt" id="sb" aria-label="${sbMin?"Expand":"Collapse"} the scoreboard">${sbMin?"▸":"◂"}</button>${S.players.map((p,i)=>{
+    const inc=incomeOf(S,i),pw=(p.powers||[]).length;
+    return `<div class="sr ${i===S.turn&&!S.over?"cur":""}" title="${esc(p.name)}">${pawnIcon(p.color,15)}<b class="sc">${sc[i]}</b>${sbMin?"":`<span class="rs">${PK.map(k=>`<span class="t ${p.res[k]?"":"z"}">${tokenSVG(k)}${p.res[k]}</span>`).join("")}</span>${BK.some(k=>p.reserve[k])?`<span class="rv">${BK.filter(k=>p.reserve[k]).map(k=>`<span class="t">${bdg(k,14)}${p.reserve[k]}</span>`).join("")}</span>`:""}${pw?`<span class="pwr" title="Sealed powers">★${pw}</span>`:""}${inc?`<span class="inc" title="Income a turn">+${inc}</span>`:""}`}</div>`}).join("")}</div>`};
 const feedHTML=()=>feed.length&&S&&!S.over?`<div class="feed" aria-live="polite">${mine()?`<b>Since your last move</b>`:""}${feed.map((l,i)=>`<div class="${i===feed.length-1&&!mine()?"new":""}">${esc(l)}</div>`).join("")}</div>`:"";
 function scheduleBot(){
   clearTimeout(botTimer);
@@ -364,32 +420,35 @@ function scheduleBot(){
   const delay=S.phase==="answer"?1300:S.phase==="act"?850:500;
   botTimer=setTimeout(()=>{if(!S||!S.solo||S.over||S.turn===S.solo.human)return;
     let n;try{n=apply(S,botMove(S,S.solo.level,S.solo.fav[S.turn]))}catch(e){try{n=apply(S,{type:"end"})}catch(x){return}}
-    pushFeed(S,n);S=n;save();render()},delay);
+    pushFeed(S,n);announce(S,n);S=n;save();render()},delay);
 }
 function goFull(){try{const r=document.documentElement.requestFullscreen?.();r?.then(()=>screen.orientation?.lock?.("landscape").catch(()=>{})).catch(()=>{})}catch(e){}}
 
 function boardSVG(legal,pref){
   const W=maxX-minX,H=maxY-minY;
   const hatch=S.players.map((p,i)=>`<pattern id="h${i}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${p.color}" opacity=".18"/><rect width="4" height="10" fill="${p.color}" opacity=".5"/></pattern>`).join("");
-  const tiles=CELLS.map(c=>{const z=c.z,w=S.won[z];return `<polygon points="${hexPts(c,HX)}" fill="${ZONES[z][2]}" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>${z in S.won&&w>=0?`<polygon points="${hexPts(c,HX)}" fill="url(#h${w})"/>`:""}<polygon points="${hexPts(c,HX*.86)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>${pref&&!pref.has(z)?`<polygon points="${hexPts(c,HX)}" fill="#0f1a24" opacity=".42"/>`:""}`}).join("");
+  const tiles=CELLS.map(c=>{const z=c.z,w=S.won[z];return `<polygon points="${hexPts(c,HX)}" fill="${ZONES[z][2]}" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>${z in S.won&&w>=0?`<polygon points="${hexPts(c,HX)}" fill="url(#h${w})"/>`:""}<polygon points="${hexPts(c,HX*.86)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>${pref&&!pref.has(z)?`<polygon points="${hexPts(c,HX)}" fill="#0f1a24" opacity=".28"/>`:""}`}).join("");
   const slots=CELLS.map((c,i)=>{const o=S.cells[i],L=legal.has(i),P=pref&&pref.has(c.z);
     const label=`${ZONES[c.z][0]} slot${o!==null?`, ${S.players[o].name}'s ${BLOCS[S.blocs[i]][0]} voter`:L?", open, tap to place":", empty"}`;
     return `<g class="slot ${L?"legal":""} ${L&&P?"pref":""} ${gm===i||(pm&&(pm.from===i||(pm.cells||[]).includes(i)))?"sel":""}" data-i="${i}" ${L?`tabindex="0" role="button"`:""} aria-label="${esc(label)}"><polygon points="${hexPts(c,HX)}" fill="transparent"/><circle cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="rgba(23,32,43,.16)"/><circle class="ring" cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${o!==null?pawn(c.x,c.y+2,S.players[o].color,prevCells&&prevCells[i]!==o,S.blocs[i]):""}${L&&o!==null?`<circle class="tring" cx="${c.x}" cy="${c.y}" r="${HX*.62}"/>`:""}</g>`}).join("");
   const labels=Object.entries(BADGE).map(([z,i])=>{const c=CELLS[i],w=S.won[z];
     const sub=z in S.won?(w>=0?`${ZONES[z][1]} pts · ${esc(S.players[w].name)}`:"deadlocked"):`${ZONES[z][1]} pts`;
+    const mh=z in S.won?-1:S.players.findIndex((_,q)=>ZI[z].filter(i=>S.cells[i]===q).length*2>ZI[z].length);
+    const crown=mh>=0?`<g transform="translate(${-(ZONES[z][0].length*4.9+16)} -8)"><title>${esc(S.players[mh].name)} holds a majority</title><circle r="11" fill="${S.players[mh].color}" stroke="#17202b" stroke-width="1.5"/><path d="M-6 3 L-6 -3 L-3 0 L0 -5 L3 0 L6 -3 L6 3 Z" fill="${S.players[mh].color==="#f2f2ec"?"#17202b":"#fff"}" stroke="none"/></g>`:"";
     /* income chips: one per player earning here */
     const inc=S.players.map((pl,q)=>({q,n:incomeSources(S,q).filter(o=>o.z===z).reduce((s,o)=>s+o.pts,0)})).filter(o=>o.n);
     const chips=inc.map((o,j)=>{const x=(j-(inc.length-1)/2)*30,col=S.players[o.q].color,dark=col==="#f2f2ec";return `<g transform="translate(${x} 28)"><rect x="-14" y="-9" width="28" height="18" rx="9" fill="${col}" stroke="#17202b" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="${dark?"#17202b":"#fff"}" stroke="none">+${o.n}</text></g>`}).join("");
-    const pb=pref&&pref.has(z)&&pref.bloc,home=pb?`<g transform="translate(0 -30)"><rect x="${-(44+BLOCS[pb][0].length*4.2)}" y="-11" width="${88+BLOCS[pb][0].length*8.4}" height="22" rx="11" fill="${BLOCS[pb][1]}" stroke="#17202b" stroke-width="1.5"/><text y="5" font-size="12.5" font-weight="800" fill="#fff" stroke="none">★ ${BLOCS[pb][0]} preferred</text></g>`:"";
+    const home=crown;
     return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="translate(${c.x} ${c.y})" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text>${chips}${home}</g>`}).join("");
   const v=vb||FULL;
-  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
+  return `<svg class="map" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
   <defs>${hatch}<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
   <text x="${maxX-30}" y="${maxY-40}" text-anchor="end" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
   <g filter="url(#sh)"><path d="${coast.map(seg).join("")}" stroke="#f4efe2" stroke-width="16" stroke-linecap="round"/>${tiles}</g>
   <path d="${coast.map(seg).join("")}" stroke="#0f3b47" stroke-width="4" stroke-linecap="round" fill="none"/>
   <path d="${borders.map(seg).join("")}" stroke="#17202b" stroke-width="5" stroke-linecap="round" fill="none"/>
   <path d="${borders.map(seg).join("")}" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+  ${pref&&pref.bloc?[...pref].map(z=>`<g class="prefz" pointer-events="none"><path d="${ZPERIM[z].map(seg).join("")}" stroke="#fff" stroke-width="11" stroke-linecap="round" fill="none" opacity=".85"/><path d="${ZPERIM[z].map(seg).join("")}" stroke="${BLOCS[pref.bloc][1]}" stroke-width="6" stroke-linecap="round" fill="none"/></g>`).join(""):""}
   ${slots}${labels}
   <g transform="translate(${minX+52} ${maxY-50})" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
   </svg>`;
@@ -523,7 +582,7 @@ function deskHTML(me){
   const boardLive=S.over||!mine()||(live&&(gm!==null||pm||r>0));
   const market=S.over?"":`<div class="${buyable||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3><span class="row" style="gap:6px">${live?throwBtn(me):""}${refreshBtn()}</span></div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&buyOK(me,vc),me,22,false)).join("")}</div>
     <p class="note" style="margin:6px 0 0">${live?"Pay with the policies shown, in any mix. Hover a card to see which territories its voters prefer.":mine()?"Choose a policy first.":"Prices shown for the player whose turn it is."}</p></div>`;
-  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
+  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
    <div class="side">${!S.over&&!mine()?waitCard():S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
    <div class="quiet"><details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div></div>`;
 }
@@ -548,7 +607,7 @@ async function api(path,body){
 }
 function setView(v){
   const before=ON.view&&ON.view.state?ON.view.state.turn:null;
-  if(ON.view&&ON.view.state&&v.state)pushFeed(ON.view.state,v.state);
+  if(ON.view&&ON.view.state&&v.state){pushFeed(ON.view.state,v.state);announce(ON.view.state,v.state)}
   ON.view=v;S=v.state;
   if(S){if(S.turn!==before){peek=false;gm=null;give=[];get=null;view="market";placeBloc=null;hideOv=false;tradeOv=false}
     document.title=mine()&&!S.over?"● Your turn · Mandate":"Mandate"}
@@ -673,7 +732,7 @@ function render(){
   const wide=WIDE.matches;
   if(S.phase!=="act"||!mine()){pm=null;pp=null;thr=false}
   const onMap=mine()&&S.phase==="act"&&view==="map";
-  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
+  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
   const peekBtn=`<button class="btn" id="peek" aria-label="Show the map">Map</button>`;
   if(!wide&&peek&&mine()&&!S.over&&!onMap){
@@ -706,7 +765,7 @@ function render(){
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
   on("end",()=>{view="market";placeBloc=null;act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
   on("tomap",()=>{view="map";render()});on("tomkt",()=>{view="market";gm=null;render()});
-  on("menu",()=>{drawer=true;render()});on("peek",()=>{peek=true;render()});on("peekx",()=>{peek=false;render()});on("drx",()=>{drawer=false;render()});
+  on("menu",()=>{drawer=true;render()});on("sb",()=>{sbMin=!sbMin;render()});on("peek",()=>{peek=true;render()});on("peekx",()=>{peek=false;render()});on("drx",()=>{drawer=false;render()});
   const dr=document.getElementById("dr");if(dr)dr.onclick=e=>{if(e.target===dr){drawer=false;render()}};
   on("hide",()=>{hideOv=true;render()});
   app.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{give=[...give,b.dataset.give].slice(0,tradeCost(S,S.turn));render()});
@@ -732,8 +791,8 @@ function render(){
 }
 function clampVB(v){const w=Math.min(FULL.w,Math.max(FULL.w*.25,v.w)),h=w*FULL.h/FULL.w;return{w,h,x:Math.min(FULL.x+FULL.w-w,Math.max(FULL.x,v.x)),y:Math.min(FULL.y+FULL.h-h,Math.max(FULL.y,v.y))}}
 function zoom(f){const v=vb||FULL,cx=v.x+v.w/2,cy=v.y+v.h/2,w=v.w*f,h=v.h*f;vb=clampVB({x:cx-w/2,y:cy-h/2,w,h});if(vb.w>=FULL.w-.5)vb=null;setVB()}
-function setVB(){const svg=document.querySelector("#bb svg");if(svg){const v=vb||FULL;svg.setAttribute("viewBox",`${v.x} ${v.y} ${v.w} ${v.h}`)}fitLabels()}
-function tipInit(){const bb=document.getElementById("bb"),svg=bb&&bb.querySelector("svg"),tip=document.getElementById("tip");if(!svg||!tip)return;
+function setVB(){const svg=document.querySelector("#bb svg.map");if(svg){const v=vb||FULL;svg.setAttribute("viewBox",`${v.x} ${v.y} ${v.w} ${v.h}`)}fitLabels()}
+function tipInit(){const bb=document.getElementById("bb"),svg=bb&&bb.querySelector("svg.map"),tip=document.getElementById("tip");if(!svg||!tip)return;
   const show=(g,x,y)=>{const r=bb.getBoundingClientRect();tip.innerHTML=zoneTip(CELLZ[+g.dataset.i]);tip.hidden=false;
     const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(Math.max(6,x-r.left+14),r.width-w-6)+"px";tip.style.top=Math.min(Math.max(6,y-r.top+14),r.height-h-6)+"px"};
   const hide=()=>{tip.hidden=true};
@@ -741,10 +800,10 @@ function tipInit(){const bb=document.getElementById("bb"),svg=bb&&bb.querySelect
   svg.addEventListener("pointerleave",hide);
   svg.addEventListener("click",e=>{const g=e.target.closest(".slot");if(dragged)return;if(!g||g.classList.contains("legal")){hide();return}show(g,e.clientX,e.clientY)});
 }
-function fitLabels(){const svg=document.querySelector("#bb svg");if(!svg||!svg.clientWidth)return;const v=vb||FULL,k=Math.min(svg.clientWidth/v.w,svg.clientHeight/v.h),sc=Math.max(1,0.72/k);
+function fitLabels(){const svg=document.querySelector("#bb svg.map");if(!svg||!svg.clientWidth)return;const v=vb||FULL,k=Math.min(svg.clientWidth/v.w,svg.clientHeight/v.h),sc=Math.max(1,0.72/k);
   svg.querySelectorAll(".tlab").forEach(g=>g.setAttribute("transform",`translate(${g.dataset.x} ${g.dataset.y}) scale(${sc.toFixed(2)})`))}
 addEventListener("resize",()=>fitLabels());
-function panInit(){const svg=document.querySelector("#bb svg");if(!svg)return;let st=null;
+function panInit(){const svg=document.querySelector("#bb svg.map");if(!svg)return;let st=null;
   svg.addEventListener("pointerdown",e=>{st={x:e.clientX,y:e.clientY,v:{...(vb||FULL)}};dragged=false});
   svg.addEventListener("pointermove",e=>{if(!st||!vb)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(!dragged&&Math.hypot(dx,dy)<8)return;dragged=true;
     const sc=Math.max(st.v.w/svg.clientWidth,st.v.h/svg.clientHeight);vb=clampVB({...st.v,x:st.v.x-dx*sc,y:st.v.y-dy*sc});setVB()});

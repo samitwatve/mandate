@@ -317,13 +317,14 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 
 /* portrait phones: ask to rotate */
 .rotate{display:none}
-@media(orientation:portrait) and (max-width:900px){
+@media(orientation:landscape) and (max-height:520px){
  body.play:not(.anyway) .rotate{display:flex;position:fixed;inset:0;z-index:9;background:var(--rim);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
 }
 .rotate svg{width:90px;height:90px}
-@media(prefers-reduced-motion:no-preference){.pawn.new{animation:drop .3s cubic-bezier(.3,1.6,.6,1)}@keyframes drop{from{transform:translateY(-14px);opacity:0}}.slot.legal .ring{animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-18}}.rotate svg{animation:tilt 2s ease-in-out infinite}@keyframes tilt{50%{transform:rotate(-90deg)}}}
+@media(prefers-reduced-motion:no-preference){.pawn.new{animation:drop .3s cubic-bezier(.3,1.6,.6,1)}@keyframes drop{from{transform:translateY(-14px);opacity:0}}.slot.legal .ring{animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-18}}.rotate svg{animation:tilt 2s ease-in-out infinite}@keyframes tilt{0%,20%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}}
 @media(prefers-reduced-motion:reduce){.btn,.opt,.vcard{transition:none}}
 </style></head><body>
+<div class="rotate" role="dialog" aria-label="Turn your phone upright"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="51" r="2.5" fill="#fff"/></svg><p class="slab" style="font-size:22px;margin:0">Turn your phone upright</p><p style="margin:0;opacity:.85">Mandate is laid out for portrait.</p><button class="btn" id="anyway">Play sideways anyway</button></div>
 <div id="app"></div>
 
 <script>
@@ -374,12 +375,10 @@ const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
 const KEY="mandate-draft-v7";let fx=null,pwOpen=false,lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
-const PORT=matchMedia("(orientation: portrait) and (max-width: 1099px)");
-let ROT=false,FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
-/* rotate(90) sends (x,y) to (-y,x), so the rotated map spans x in [-maxY,-minY] and y in [minX,maxX] */
-function syncRot(){const r=PORT.matches;if(r===ROT)return false;ROT=r;vb=null;
-  FULL=r?{x:-maxY,y:minX,w:maxY-minY,h:maxX-minX}:{x:minX,y:minY,w:maxX-minX,h:maxY-minY};return true}
-syncRot();
+/* Veridia is a vertical, north-up country. The hex grid in rules.js is laid out sideways, so the map is drawn
+   turned 90°: rotate(90) sends (x,y) to (-y,x), spanning x in [-maxY,-minY] and y in [minX,maxX]. */
+const ROT=true,FULL={x:-maxY,y:minX,w:maxY-minY,h:maxX-minX};
+document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
 /* keep pawns and labels upright when the map is turned */
 const BADGE_R=(()=>{const out={},boxes=[],f=1.3;
   const zs=Object.keys(ZONES).sort((a,b)=>ZI[b].length-ZI[a].length);
@@ -997,7 +996,7 @@ function tipInit(){const bb=document.getElementById("bb"),svg=bb&&bb.querySelect
 }
 function fitLabels(){const svg=document.querySelector("#bb svg.map");if(!svg||!svg.clientWidth)return;const v=vb||FULL,k=Math.min(svg.clientWidth/v.w,svg.clientHeight/v.h),sc=Math.max(1,0.72/k);
   svg.querySelectorAll(".tlab").forEach(g=>g.setAttribute("transform",labT(g.dataset.x,g.dataset.y,sc.toFixed(2))))}
-addEventListener("resize",()=>{if(syncRot()&&S)render();else fitLabels()});
+addEventListener("resize",()=>fitLabels());
 function panInit(){const svg=document.querySelector("#bb svg.map");if(!svg)return;let st=null;
   svg.addEventListener("pointerdown",e=>{st={x:e.clientX,y:e.clientY,v:{...(vb||FULL)}};dragged=false});
   svg.addEventListener("pointermove",e=>{if(!st||!vb)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(!dragged&&Math.hypot(dx,dy)<8)return;dragged=true;

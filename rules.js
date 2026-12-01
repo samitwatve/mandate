@@ -139,8 +139,9 @@ function drawV(st){
 
 function newGame(names,seed){
   const st={v:7,seed,gerried:0,
-    /* later seats start with 1, 2, 3 Independents in reserve to balance turn order (no extra points) */
-    players:names.map((n,i)=>({name:n,color:COLORS[i][0],res:Object.fromEntries(PK.map(k=>[k,START_EACH])),reserve:Object.fromEntries(BK.map(k=>[k,k==="ind"?i:0])),bonus:0,powers:[]})),fx:{},
+    /* turn-order balance: the second seat starts with 1 Independent in reserve, the third and later with 2,
+       and the fourth also gets +2 points on its first policy pick */
+    players:names.map((n,i)=>({name:n,color:COLORS[i][0],res:Object.fromEntries(PK.map(k=>[k,START_EACH])),reserve:Object.fromEntries(BK.map(k=>[k,k==="ind"?Math.min(i,2):0])),bonus:i>=3?2:0,powers:[]})),fx:{},
     cells:CELLZ.map(()=>null),blocs:CELLZ.map(()=>null),won:{},deck:[],discard:[],vdeck:[],vdisc:[],market:[],
     turn:0,round:1,phase:"answer",card:null,reveal:null,need:0,over:false,log:["The campaign begins."]};
   st.deck=shuffle(st,CHOICES.map((_,i)=>i));st.vdeck=voterDeck(st);

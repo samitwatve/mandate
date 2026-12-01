@@ -28,7 +28,7 @@ const IND_PRICE=3,IND_CARDS=4;
 const COLORS=[["#c62f3b","Crimson"],["#1d4fa3","Cobalt"],["#f2f2ec","Ivory"],["#2b2e35","Charcoal"]];
 /* hex island, odd rows shifted right; letters are territories, dots are sea */
 const MAP=["......ABB........","...AAAABBBBBCC...",".DAAAAABBBBBCCC..",".DAAAAAEEEBBCCCCC",".DDDAAAAEEEBCCCCC","DDDDDDEEEEGGGGG..","..DDDDDFFEGGGGGG.",".DDDDDFFFFFGGGG..","...DDDDFFFFFGG...","......FFFFF......"];
-const ZONES={A:["Northreach",0,"#8fb8de"],B:["Old Harbor",0,"#b9a3d6"],C:["Saltmarsh",0,"#93cdb6"],D:["Ironvale",0,"#d9a87d"],E:["The Capital",0,"#ea969c"],F:["Southplains",0,"#e9d07c"],G:["Highmoor",0,"#b4c0cc"]};
+const ZONES={A:["Northreach",0,"#8fb8de"],B:["Old Harbor",0,"#b9a3d6"],C:["Southplains",0,"#e9d07c"],D:["Ironvale",0,"#d9a87d"],E:["The Capital",0,"#ea969c"],F:["Highmoor",0,"#b4c0cc"],G:["Saltmarsh",0,"#93cdb6"]};
 const HAND=15,HX=34,MARKET=4,PICK=3,INCOME_CAP=Infinity,START_EACH=1;
 /* each territory's income is paid in one themed policy, liked by a bloc that calls it home */
 const ZONE_PAY={A:"c",B:"o",C:"s",D:"t",E:"f",F:"t",G:"b"};
@@ -47,7 +47,7 @@ function enforceLimit(st,p,resume){const over=total(st.players[p].res)-limitOf(s
   if(over>0){st.phase="discard";st.need=over;st.resume=resume;return true}return false}
 function backFromDiscard(st){const r=st.resume||"next";st.need=0;st.resume=null;if(r==="next")next(st);else st.phase=r}
 const gerryMax=(st,p)=>(has(st,p,"E")?2:1)+(st.fx&&st.fx.redistrict?2:0);
-/* three Saltmarsh hexes on its east tail sit further north instead (they hid under the scoreboard in portrait).
+/* three hexes on territory C's east tail sit further north instead (they hid under the scoreboard in portrait).
    They keep their place in the cell list, so saved and running games still line up. */
 const MOVED={"3,15":[1,14],"3,16":[1,15],"4,16":[2,15]};
 const CELLS=[];MAP.forEach((row,r0)=>[...row].forEach((z,c0)=>{if(z===".")return;const [r,c]=MOVED[r0+","+c0]||[r0,c0];

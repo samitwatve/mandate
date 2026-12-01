@@ -213,7 +213,8 @@ function apply0(prev,a){
     st.reveal={pol:o[1],n:gain,bonus:me.bonus||0};me.bonus=0;st.discard.push(st.card);st.card=null;st.phase="act";
     enforceLimit(st,p,"act");
   }else if(a.type==="buy"){
-    if(st.phase!=="act")throw Error("Choose a policy first.");
+    /* buying is allowed before the decision too, with whatever you can already afford */
+    if(st.phase!=="act"&&st.phase!=="answer")throw Error("You can't buy right now.");
     const vc=st.market[a.idx];if(!vc)throw Error("No card there.");
     const disc=st.fx.discount?2:0;
     if(!canBuy(me.res,vc,disc))throw Error("You don't have the policy points for that card.");

@@ -47,7 +47,11 @@ function enforceLimit(st,p,resume){const over=total(st.players[p].res)-limitOf(s
   if(over>0){st.phase="discard";st.need=over;st.resume=resume;return true}return false}
 function backFromDiscard(st){const r=st.resume||"next";st.need=0;st.resume=null;if(r==="next")next(st);else st.phase=r}
 const gerryMax=(st,p)=>(has(st,p,"E")?2:1)+(st.fx&&st.fx.redistrict?2:0);
-const CELLS=[];MAP.forEach((row,r)=>[...row].forEach((z,c)=>{if(z!==".")CELLS.push({r,c,z,x:HX*Math.sqrt(3)*(c+.5*(r&1)),y:HX*1.5*r})}));
+/* three Saltmarsh hexes on its east tail sit further north instead (they hid under the scoreboard in portrait).
+   They keep their place in the cell list, so saved and running games still line up. */
+const MOVED={"3,15":[1,14],"3,16":[1,15],"4,16":[2,15]};
+const CELLS=[];MAP.forEach((row,r0)=>[...row].forEach((z,c0)=>{if(z===".")return;const [r,c]=MOVED[r0+","+c0]||[r0,c0];
+  CELLS.push({r,c,z,x:HX*Math.sqrt(3)*(c+.5*(r&1)),y:HX*1.5*r})}));
 const CELLZ=CELLS.map(c=>c.z);
 const ZI={};CELLZ.forEach((z,i)=>(ZI[z]=ZI[z]||[]).push(i));
 /* a territory is worth its majority, like an electoral college (25 slots -> 13 points) */

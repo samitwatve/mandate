@@ -506,7 +506,8 @@ const scoreHTML=()=>{if(!S||WIDE.matches)return "";const sc=electoral();
   return `<div class="sb ${sbMin?"min":""}"><div class="sbh">★ ${MANDATE} wins</div><button class="sbt" id="sb" aria-label="${sbMin?"Expand":"Collapse"} the scoreboard">${sbMin?"▸":"◂"}</button>${S.players.map((p,i)=>{
     const inc=incomeOf(S,i),pw=(p.powers||[]).length;
     return `<div class="sr ${i===S.turn&&!S.over?"cur":""}" title="${esc(p.name)}: electoral points, policy points, voters in reserve, powers, income">${pawnIcon(p.color,12)}<b class="sc" data-sc="${i}">${sc[i]}</b>${sbMin?"":`<span class="rs">${PK.map(k=>`<span class="t ${p.res[k]?"":"z"}">${tokenSVG(k)}${p.res[k]}</span>`).join("")}</span>${reserveTotal(p)?`<span class="rv" title="Voters in reserve"><span class="t">${pawnIcon("#cfd8df",10)}${reserveTotal(p)}</span></span>`:""}${pw?`<span class="pwr" title="Sealed powers">★${pw}</span>`:""}${inc?`<span class="inc" title="Income a turn">+${inc}</span>`:""}`}</div>`}).join("")}</div>`};
-const feedHTML=()=>feed.length&&S&&!S.over?`<div class="feed" aria-live="polite">${mine()?`<b>Since your last move</b>`:""}${feed.map((l,i)=>`<div class="${i===feed.length-1&&!mine()?"new":""}">${esc(l)}</div>`).join("")}</div>`:"";
+/* only the latest opponent move, so the list never covers the map */
+const feedHTML=()=>feed.length&&S&&!S.over?`<div class="feed" aria-live="polite"><div class="${mine()?"":"new"}">${esc(feed[feed.length-1])}</div></div>`:"";
 function scheduleBot(){
   clearTimeout(botTimer);
   if(ON||!S||!S.solo||S.over||S.turn===S.solo.human)return;
@@ -539,7 +540,7 @@ function boardSVG(legal,pref){
   const v=vb||FULL;
   return `<svg class="map" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
   <defs>${hatch}<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
-  <text x="${FULL.x+FULL.w-30}" y="${FULL.y+FULL.h-40}" text-anchor="end" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
+  <text x="${ROT?FULL.x+26:FULL.x+FULL.w-30}" y="${ROT?FULL.y+48:FULL.y+FULL.h-40}" text-anchor="${ROT?"start":"end"}" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
   <g${ROT?' transform="rotate(90)"':""}>
   <g filter="url(#sh)"><path d="${coast.map(seg).join("")}" stroke="#f4efe2" stroke-width="16" stroke-linecap="round"/>${tiles}</g>
   <path d="${coast.map(seg).join("")}" stroke="#0f3b47" stroke-width="4" stroke-linecap="round" fill="none"/>
@@ -548,7 +549,7 @@ function boardSVG(legal,pref){
   ${pref&&pref.bloc?[...pref].map(z=>`<g class="prefz" pointer-events="none"><path d="${ZPERIM[z].map(seg).join("")}" stroke="#fff" stroke-width="11" stroke-linecap="round" fill="none" opacity=".85"/><path d="${ZPERIM[z].map(seg).join("")}" stroke="${BLOCS[pref.bloc][1]}" stroke-width="6" stroke-linecap="round" fill="none"/></g>`).join(""):""}
   ${slots}${fxLayer()}${labels}
   </g>
-  <g transform="translate(${FULL.x+52} ${FULL.y+FULL.h-50})" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
+  <g transform="${ROT?`translate(${FULL.x+56} ${FULL.y+112}) rotate(90)`:`translate(${FULL.x+52} ${FULL.y+FULL.h-50})`}" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
   </svg>`;
 }
 

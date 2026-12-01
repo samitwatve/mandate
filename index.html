@@ -1030,7 +1030,11 @@ function render(){
   /* going over the limit sends you to the bank once; you can still look around from there */
   if(S.phase==="discard"&&lastDisc!==navKey+":"+S.log.length){lastDisc=navKey+":"+S.log.length;if(mine())view="bank"}
   if(navOn&&!["decision","map","market","bank"].includes(view))view=S.phase==="answer"?"decision":"market";
-  const nav=()=>`<div class="seg" role="tablist" aria-label="Screens">${[["decision","Decision"],["map","Map"],["market","Market"],["bank","Bank"]].map(([v,l])=>`<button role="tab" aria-selected="${view===v}" class="${view===v?"on":""}" data-nav="${v}">${l}${v==="map"&&r&&S.phase==="act"&&view!=="map"?`<span class="dot">${r}</span>`:v==="bank"&&S.phase==="discard"&&view!=="bank"?`<span class="dot warn">!</span>`:""}</button>`).join("")}</div>`;
+  const nav=()=>`<div class="seg" role="tablist" aria-label="Screens">${[["decision","Decision"],["market","Market"],["map","Map"],["bank","Bank"]].map(([v,l])=>{
+    /* red ! while something must still be done there: the decision, or getting back under the limit */
+    const due=(v==="decision"&&S.phase==="answer")||(v==="bank"&&S.phase==="discard");
+    const badge=due?`<span class="dot warn" aria-label="needs action">!</span>`:v==="map"&&r&&S.phase==="act"&&view!=="map"?`<span class="dot">${r}</span>`:"";
+    return `<button role="tab" aria-selected="${view===v}" class="${view===v?"on":""}" data-nav="${v}">${l}${badge}</button>`}).join("")}</div>`;
   const abNav=end=>`<div class="abn">${nav()}${end||""}</div>`;
   const buyable=S.market.some(vc=>vc&&buyOK(me,vc));
   const endR=hot=>S.phase==="act"?endBtn(hot):"";

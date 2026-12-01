@@ -33,7 +33,7 @@ const HAND=15,HX=34,MARKET=4,PICK=3,INCOME_CAP=Infinity,START_EACH=1;
 /* each territory's income is paid in one themed policy, liked by a bloc that calls it home */
 const ZONE_PAY={A:"c",B:"o",C:"s",D:"t",E:"f",F:"t",G:"b"};
 /* territory perks: whoever wins a territory keeps its perk for the rest of the game */
-const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Trade port","Bank trades cost 2 for 1 instead of 3"],C:["Salt stores","Hold up to 20 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Harvest","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
+const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Trade port","Bank trades cost 2 for 1 instead of 3"],C:["Granary","Hold up to 20 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Hill farms","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
 /* a territory's perk belongs to whoever holds its majority (more than half its slots), or its winner once it's full */
 const holderOf=(st,z)=>{if(z in st.won)return st.won[z];if(!ZI[z])return -1;const n=ZI[z].length;
   for(let q=0;q<st.players.length;q++)if(ZI[z].filter(i=>st.cells[i]===q).length*2>n)return q;return -1};
@@ -291,9 +291,9 @@ function next(st){
   const q=st.turn,pl=st.players[q];
   /* income from like-minded voters in places they like */
   const got=payIncome(st,q);
-  /* Industry and Harvest perks */
+  /* Industry and Hill farms perks */
   if(has(st,q,"D")){const k=scarcest(pl.res,PK);pl.res[k]++;got[k]=(got[k]||0)+1}
-  if(has(st,q,"F")){pl.reserve.con++;st.log.unshift(`${pl.name} gains a Conservative voter from the Harvest.`)}
+  if(has(st,q,"F")){pl.reserve.con++;st.log.unshift(`${pl.name} gains a Conservative voter from the Hill farms.`)}
   const n=Object.values(got).reduce((a,b)=>a+b,0);
   if(n)st.log.unshift(`${pl.name} collects ${n} policy point${n>1?"s":""} from loyal voters and holdings.`);
   st.income={who:q,got};

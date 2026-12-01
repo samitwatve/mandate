@@ -562,7 +562,15 @@ function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioCont
 function unlockAudio(){if(!SND.on)return;const c=actx();if(!c||SND.unlocked)return;
   try{const b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0)}catch(e){}
   if(c.state==="running")SND.unlocked=true;else c.resume().then(()=>{SND.unlocked=c.state==="running"}).catch(()=>{})}
-["pointerup","touchend","click","keydown"].forEach(ev=>addEventListener(ev,unlockAudio,{passive:true,capture:true}));
+/* ---- music: one looping track, streamed by an audio element (light on memory) and routed through the audio
+   engine so its volume can be set on iPhone too. Off by default; separate from the Sound switch. ---- */
+const MUS={on:(()=>{try{return localStorage.getItem("mandate-music")==="on"}catch(e){return false}})(),el:null,vol:.35};
+function musicEl(){if(MUS.el)return MUS.el;const a=new Audio("music/steering-politics.mp3");a.loop=true;a.preload="auto";
+  const c=actx();if(c){try{const src=c.createMediaElementSource(a),g=c.createGain();g.gain.value=MUS.vol;src.connect(g);g.connect(c.destination)}catch(e){a.volume=MUS.vol}}else a.volume=MUS.vol;
+  return MUS.el=a}
+function musicSync(){if(MUS.on&&!document.hidden){actx();const a=musicEl();if(a.paused)a.play().catch(()=>{})}else if(MUS.el&&!MUS.el.paused)MUS.el.pause()}
+["pointerup","touchend","click","keydown"].forEach(ev=>addEventListener(ev,()=>{unlockAudio();if(MUS.on)musicSync()},{passive:true,capture:true}));
+document.addEventListener("visibilitychange",musicSync);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&SND.ctx&&SND.ctx.state!=="running"){SND.unlocked=false}});
 function tone(t,f,dur,{type="sine",to=0,vol=.2,attack=.006}={}){const c=SND.ctx,o=c.createOscillator(),g=c.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
@@ -852,7 +860,7 @@ const endOptsHTML=()=>{const me=meSeat();if(!ON||S.over||me==null||S.players[me]
 const turnActsHTML=()=>{if(S.over)return "";if(ON)return endOptsHTML()?`<div class="row tacts">${endOptsHTML()}</div>`:"";
   return S.solo?`<div class="row tacts">${actBtn("sresign","Resign","Confirm")}${actBtn("snew","New game","Confirm")}</div>`:""};
 const gameActsHTML=()=>`<div class="row" style="margin-top:8px">${endOptsHTML()}${ON?actBtn("invite","Copy invite link"):""}${actBtn("games","← My games")}</div>`;
-const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">← My games</button><button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button></div>${endOptsHTML()?`<div class="row">${endOptsHTML()}</div><p class="note" style="margin:4px 0 0">Resigning takes you out of the game; your voters stay on the map. A draw ends the game with no winner once every player still in agrees.</p>`:""}${notifyHTML()}<p class="note" style="margin:6px 0 0">My games keeps your seat: start or play other games, then come back to this one from the list. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button><button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button></div>`};
+const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">← My games</button><button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button><button class="btn" id="musb" aria-pressed="${MUS.on}">Music: ${MUS.on?"on":"off"}</button></div>${endOptsHTML()?`<div class="row">${endOptsHTML()}</div><p class="note" style="margin:4px 0 0">Resigning takes you out of the game; your voters stay on the map. A draw ends the game with no winner once every player still in agrees.</p>`:""}${notifyHTML()}<p class="note" style="margin:6px 0 0">My games keeps your seat: start or play other games, then come back to this one from the list. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button><button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button><button class="btn" id="musb" aria-pressed="${MUS.on}">Music: ${MUS.on?"on":"off"}</button></div>`};
 function drawerHTML(){
   const wide=WIDE.matches;
   return `<div class="drawer" id="dr"><div role="dialog" aria-label="${wide?"Help":"Menu"}">
@@ -1231,6 +1239,7 @@ function render(){
   on("ppx",()=>{pp=null;render()});
   on("ppplay",()=>{const k=pp;pp=null;act({type:"power",pw:k})});
   on("ppgo",()=>{pm=pp==="appeal"?{pw:"appeal"}:{pw:pp,cells:[]};pp=null;gm=null;view="map";render()});
+  on("musb",()=>{MUS.on=!MUS.on;try{localStorage.setItem("mandate-music",MUS.on?"on":"off")}catch(e){}if(MUS.on)actx();musicSync();render()});
   on("sndb",()=>{SND.on=!SND.on;try{localStorage.setItem("mandate-sound",SND.on?"on":"off")}catch(e){}if(SND.on){unlockAudio();setTimeout(()=>sfx("chime"),60)}render()});
   on("trayp",()=>{trayPw=!trayPw;render()});on("recapb",()=>{recapOpen=true;render()});on("recapx",()=>{recapOpen=false;render()});
   app.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{view=b.dataset.nav;gm=null;trayPw=false;render()});

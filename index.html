@@ -306,6 +306,10 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .opt .om .tok{font-weight:800}.opt .lk{display:inline-flex;align-items:center;gap:4px;color:var(--pmute)}
 .slot.legal.pref .ring{stroke:var(--gold);stroke-width:4;fill:rgba(242,193,78,.35)}
 .btn.sq{padding:6px 8px;min-width:52px}
+.tgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:6px}
+.tgrid .btn.sq{min-width:0;padding:6px 2px;min-height:48px;display:flex;align-items:center;justify-content:center}
+.tgrid .btn.sq svg{width:26px;height:26px}.tgrid .btn.sq.on{background:var(--gold);box-shadow:0 0 0 2.5px #17202b,0 3px 0 #17202b}
+.tlbl{margin:10px 0 0;font-weight:700}.tlbl .note{font-weight:400;color:#4f5a67}.tlbl .give svg{width:20px;height:20px;vertical-align:middle;margin-left:2px}
 .recap{margin:0 0 6px;font:600 13px Archivo,sans-serif;color:var(--pmute)}.recap summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.recap ol{margin:4px 0 0;padding-left:20px;max-height:120px;overflow:auto;color:var(--ink);font-weight:500}
 .popwrap{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,14,20,.55)}
 .popwrap .banner{position:static;transform:none;animation:popin .28s cubic-bezier(.3,1.4,.6,1) both}
@@ -617,23 +621,24 @@ function boardSVG(legal,pref){
   </svg>`;
 }
 
-const RULES=`On your turn, choose one of two policies and gain ${PICK} points of it (later seats get a head start on their first pick). Then win over voters from the market: each card is one bloc and costs points in any mix of that bloc's two policies (1 voter for 2 points, 2 for 3, 3 for 4). Cards stay in the market until someone buys them; once per turn you may pay ${THROW_COST} policy points, taken from what you hold most of, to throw one out (Signal towers: up to 2 a turn, free). A few cards are sealed powers: each costs 3 of one policy plus 2 of another, and its power stays hidden until you buy it. Hold up to ${POWER_MAX} and play them on any of your turns; each is single use and lasts that turn. Independents are swing voters: they cost ${IND_PRICE} points each in any policy, have no home and earn no income. Place your voters anywhere. Every 3 voters of one bloc in a territory that bloc prefers earn you 1 point of that territory's own policy at the start of each of your turns, with no cap. Any time in your turn you may trade 3 points to the bank for 1 of your choice. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, into it from a neighbouring territory, or between two neighbouring territories that both border it. The voter needs an empty slot to land in; if it leaves a full territory, that territory reopens and its winner loses the points and perk until it fills again. When a territory fills, whoever has the most voters there wins its majority number as points, like an electoral college, and takes its perk; a tie means nobody does. You can hold at most ${HAND} policy points (13 with Granary). The moment you go over, from a pick, income or a power, you must discard or trade with the bank until you're back under, before doing anything else. Win the mandate: at the end of your turn, if the territories you hold are worth ${MANDATE} or more of the ${TOTAL_POINTS} electoral points, you win at once. Otherwise the game ends when the map is full, and the most electoral points wins.`;
+const RULES=`On your turn, choose one of two policies and gain ${PICK} points of it (later seats get a head start on their first pick). Then win over voters from the market: each card is one bloc and costs points in any mix of that bloc's two policies (1 voter for 2 points, 2 for 3, 3 for 4). Cards stay in the market until someone buys them; once per turn you may pay ${THROW_COST} policy points, taken from what you hold most of, to throw one out (Signal towers: up to 2 a turn, free). A few cards are sealed powers: each costs 3 of one policy plus 2 of another, and its power stays hidden until you buy it. Hold up to ${POWER_MAX} and play them on any of your turns; each is single use and lasts that turn. Independents are swing voters: they cost ${IND_PRICE} points each in any policy, have no home and earn no income. Place your voters anywhere. Every 3 voters of one bloc in a territory that bloc prefers earn you 1 point of that territory's own policy at the start of each of your turns, with no cap. Any time in your turn you may trade 3 points of one policy to the bank for 1 of another. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, into it from a neighbouring territory, or between two neighbouring territories that both border it. The voter needs an empty slot to land in; if it leaves a full territory, that territory reopens and its winner loses the points and perk until it fills again. When a territory fills, whoever has the most voters there wins its majority number as points, like an electoral college, and takes its perk; a tie means nobody does. You can hold at most ${HAND} policy points (15 with Granary). The moment you go over, from a pick, income or a power, you must trade with the bank (3 of one policy for 1 of another, which lowers your total by 2) until you're back under, before doing anything else. Win the mandate: at the end of your turn, if the territories you hold are worth ${MANDATE} or more of the ${TOTAL_POINTS} electoral points, you win at once. Otherwise the game ends when the map is full, and the most electoral points wins.`;
 const purse=me=>`<span class="purse" aria-label="Your policy points">${PK.map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
 const incomeLine=me=>S.income&&S.income.who===S.turn&&Object.keys(S.income.got).length?`<div class="rv"><span>Loyal voters paid</span>${plus(S.income.got)}</div>`:"";
 const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus?`<span>(including a head start of ${S.reveal.bonus})</span>`:""}</div>`:"";
 const pollingLine=()=>{if(!has(S,S.turn,"A"))return "";const c=ON?S.peek:peekChoice(S);if(c===null||c===undefined)return "";const ch=CHOICES[c];return `<p class="note" style="color:#4f5a67"><b>Polling:</b> next choice is ${POL[ch[1][1]][0]} or ${POL[ch[2][1]][0]}.</p>`};
 
+/* bank: tap a policy you hold 3 of to give 3, then tap the one you want */
 function tradeBlock(me){
-  const c=tradeCost(S,S.turn),left={...me.res};give.forEach(k=>left[k]--);
-  return `<p style="margin:0">Give: <span class="give">${give.map(k=>tokenSVG(k)).join("")||`<span class="note" style="color:#4f5a67">pick ${c} below</span>`}</span></p>
-    <div class="row">${PK.map(k=>`<button class="btn sq" data-give="${k}" ${left[k]>0&&give.length<c?"":"disabled"} aria-label="Give ${POL[k][0]}" title="${POL[k][0]}">${tok(k,left[k],false)}</button>`).join("")}</div>
-    <p style="margin:8px 0 0">Get:</p><div class="row">${PK.map(k=>`<button class="btn sq" data-get="${k}" style="${get===k?"border-color:#17202b;box-shadow:0 0 0 2px #17202b":""}" aria-pressed="${get===k}" aria-label="Get ${POL[k][0]}" title="${POL[k][0]}">${tokenSVG(k)}</button>`).join("")}</div>
-    <div class="row trow" style="margin-top:8px"><button class="btn" id="clear" ${give.length||get?"":"disabled"}>Clear</button><button class="btn main" id="trade" ${give.length===c&&get?"":"disabled"}>Trade</button></div>`;
+  const c=tradeCost(S,S.turn),gk=give[0];
+  return `<p class="tlbl">Give ${c} of one policy${gk?"":` <span class="note">tap one you hold ${c}+ of</span>`}</p>
+    <div class="tgrid">${PK.map(k=>`<button class="btn sq ${gk===k?"on":""}" data-give="${k}" ${me.res[k]>=c?"":"disabled"} aria-pressed="${gk===k}" aria-label="Give ${c} ${POL[k][0]}" title="${POL[k][0]}">${tok(k,me.res[k],false)}</button>`).join("")}</div>
+    <p class="tlbl">Get 1</p><div class="tgrid">${PK.map(k=>`<button class="btn sq ${get===k?"on":""}" data-get="${k}" ${k===gk?"disabled":""} aria-pressed="${get===k}" aria-label="Get ${POL[k][0]}" title="${POL[k][0]}">${tokenSVG(k)}</button>`).join("")}</div>
+    <div class="row trow" style="margin-top:10px"><button class="btn" id="clear" ${give.length||get?"":"disabled"}>Clear</button><button class="btn main" id="trade" ${give.length===c&&get&&get!==gk?"":"disabled"}>Trade</button></div>`;
 }
 const anytimeTrade=me=>total(me.res)>=tradeCost(S,S.turn)?`<details class="trade" id="tdet" ${tradeOpen?"open":""}><summary>Bank: trade ${tradeCost(S,S.turn)} points for 1</summary>${tradeBlock(me)}</details>`:"";
 const refreshBtn=()=>"";
 /* the bank screen when you're under the limit: trade 3 for 1 */
-const bankHTML=me=>{const c=tradeCost(S,S.turn);return `<div class="card"><div class="who2">Bank</div><p>Give ${c} points of any policies, get 1 point of your choice. You hold ${total(me.res)} of ${limitOf(S,S.turn)}.</p>${total(me.res)>=c?tradeBlock(me):`<p class="note">You need at least ${c} points to trade.</p>`}</div>`};
+const bankHTML=me=>{const c=tradeCost(S,S.turn);return `<div class="card"><div class="who2">Bank</div><p>Give ${c} points of one policy, get 1 point of another. You hold ${total(me.res)} of ${limitOf(S,S.turn)}.</p>${PK.some(k=>me.res[k]>=c)?tradeBlock(me):`<p class="note">You need ${c} points of one policy to trade.</p>`}</div>`};
 const decidedHTML=me=>`<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small></div>${revealHTML()||'<p class="note">You have made this turn\'s decision.</p>'}${incomeLine(me)}${feed.length?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}</div>`;
 function overlayHTML(me){
   if(S.phase==="over"){
@@ -649,9 +654,8 @@ function overlayHTML(me){
   }
   if(S.phase==="discard"){
     const c=tradeCost(S,S.turn);
-    return `<div class="card"><div class="who2">Over the limit</div><p>You can hold ${limitOf(S,S.turn)} points and you're ${S.need} over. Trade with the bank or discard before you ${S.resume==="answer"?"make your decision":S.resume==="act"?"spend anything":"end your turn"}.</p>
-    <p style="margin-top:10px"><b>Discard one</b></p><div class="row">${PK.map(k=>`<button class="btn sq" data-dis="${k}" ${me.res[k]?"":"disabled"} aria-label="Discard one ${POL[k][0]}" title="${POL[k][0]}">${tok(k,me.res[k],false)}</button>`).join("")}</div>
-    ${total(me.res)>=c?`<p style="margin-top:12px"><b>Or trade ${c} for 1 at the bank</b></p>${tradeBlock(me)}`:""}</div>`;
+    const trades=Math.ceil(S.need/(c-1));
+    return `<div class="card"><div class="who2">Over the limit</div><p>You can hold ${limitOf(S,S.turn)} points and you're ${S.need} over. Trade with the bank to get back under before you ${S.resume==="answer"?"make your decision":S.resume==="act"?"spend anything":"end your turn"}: each ${c}-for-1 trade lowers your total by ${c-1}, so you need ${trades} trade${trades>1?"s":""}.</p>${tradeBlock(me)}</div>`;
   }
   return "";
 }
@@ -1078,7 +1082,8 @@ function render(){
   const av=document.getElementById("appver");if(av&&window.caches)caches.keys().then(ks=>{const v=ks.filter(k=>/^mandate-v\d+$/.test(k)).sort((a,b)=>b.slice(9)-a.slice(9))[0];av.textContent="App version: "+(v?v.replace("mandate-v",""):"not installed")}).catch(()=>{});on("sb",()=>{sbMin=!sbMin;render()});on("peek",()=>{peek=true;render()});on("peekx",()=>{peek=false;render()});on("drx",()=>{drawer=false;render()});
   const dr=document.getElementById("dr");if(dr)dr.onclick=e=>{if(e.target===dr){drawer=false;render()}};
   on("hide",()=>{hideOv=true;render()});
-  app.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{give=[...give,b.dataset.give].slice(0,tradeCost(S,S.turn));render()});
+  app.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{const k=b.dataset.give,c=tradeCost(S,S.turn);
+    give=give[0]===k?[]:Array(c).fill(k);if(get===k)get=null;render()});
   app.querySelectorAll("[data-get]").forEach(b=>b.onclick=()=>{get=b.dataset.get;render()});
   on("trade",()=>{tradeOv=false;tradeOpen=false;act({type:"trade",give,get})});
   on("tradeopen",()=>{tradeOv=true;give=[];get=null;render()});on("tradex",()=>{tradeOv=false;give=[];get=null;render()});on("refresh",()=>act({type:"refresh"}));

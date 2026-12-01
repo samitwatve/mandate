@@ -29,16 +29,16 @@ const COLORS=[["#c62f3b","Crimson"],["#1d4fa3","Cobalt"],["#f2f2ec","Ivory"],["#
 /* hex island, odd rows shifted right; letters are territories, dots are sea */
 const MAP=["......ABB........","...AAAABBBBBCC...",".DAAAAABBBBBCCC..",".DAAAAAEEEBBCCCCC",".DDDAAAAEEEBCCCCC","DDDDDDEEEEGGGGG..","..DDDDDFFEGGGGGG.",".DDDDDFFFFFGGGG..","...DDDDFFFFFGG...","......FFFFF......"];
 const ZONES={A:["Northreach",0,"#8fb8de"],B:["Old Harbor",0,"#b9a3d6"],C:["Southplains",0,"#e9d07c"],D:["Ironvale",0,"#d9a87d"],E:["The Capital",0,"#ea969c"],F:["Highmoor",0,"#b4c0cc"],G:["Saltmarsh",0,"#93cdb6"]};
-const HAND=10,HX=34,MARKET=4,PICK=3,INCOME_CAP=Infinity,START_EACH=1;
+const HAND=12,HX=34,MARKET=4,PICK=3,INCOME_CAP=Infinity,START_EACH=1;
 /* each territory's income is paid in one themed policy, liked by a bloc that calls it home */
 const ZONE_PAY={A:"c",B:"o",C:"s",D:"t",E:"f",F:"t",G:"b"};
 /* territory perks: whoever wins a territory keeps its perk for the rest of the game */
-const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Power broker","Power cards cost you 3 policy points instead of 5"],C:["Granary","Hold up to 13 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Hill farms","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
+const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Power broker","Power cards cost you 3 policy points instead of 5"],C:["Granary","Hold up to 15 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Hill farms","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
 /* a territory's perk belongs to whoever holds its majority (more than half its slots), or its winner once it's full */
 const holderOf=(st,z)=>{if(z in st.won)return st.won[z];if(!ZI[z])return -1;const n=ZI[z].length;
   for(let q=0;q<st.players.length;q++)if(ZI[z].filter(i=>st.cells[i]===q).length*2>n)return q;return -1};
 const has=(st,p,z)=>holderOf(st,z)===p;
-const SALT_LIMIT=13;
+const SALT_LIMIT=15;
 const limitOf=(st,p)=>has(st,p,"C")?SALT_LIMIT:HAND;
 const tradeCost=()=>3;
 /* the points limit applies the moment you go over it: you must discard or trade down before doing anything else.
@@ -206,7 +206,8 @@ function apply0(prev,a){
   const st=structuredClone(prev),p=st.turn,me=st.players[p];
   st.fx=st.fx||{};st.players.forEach(pl=>{pl.powers=pl.powers||[]});
   if(st.over)throw Error("The game is over.");
-  if(st.phase==="discard"&&a.type!=="trade"&&a.type!=="discard")throw Error(`You're over the ${limitOf(st,p)}-point limit: trade with the bank or discard first.`);
+  /* over the limit, the only way back is the bank: every 3-for-1 trade lowers your total by 2 */
+  if(st.phase==="discard"&&a.type!=="trade")throw Error(`You're over the ${limitOf(st,p)}-point limit: trade with the bank first.`);
   if(a.type==="answer"){
     if(st.phase!=="answer")throw Error("Already chose a policy.");
     const o=CHOICES[st.card][a.opt+1];if(!o)throw Error("Pick one of the two policies.");
@@ -248,6 +249,9 @@ function apply0(prev,a){
     const cost=tradeCost(st,p);
     if(!(st.phase==="discard"||st.phase==="act"||st.phase==="answer"))throw Error("You can't trade right now.");
     if(!Array.isArray(a.give)||a.give.length!==cost||!POL[a.get])throw Error(`Trade ${cost} points for 1.`);
+    /* a trade is 3 of one policy; with 6 policies and a limit of 12, going over always leaves one with 3 */
+    if(a.give.some(k=>k!==a.give[0]))throw Error(`A trade must be ${cost} points of the same policy.`);
+    if(a.get===a.give[0])throw Error("Pick a different policy to get.");
     if(a.give.some(k=>!POL[k])||!affordable(me.res,a.give.join("")))throw Error("You don't have those points.");
     for(const k of a.give)me.res[k]--;me.res[a.get]++;
     st.log.unshift(`${me.name} traded ${cost} points to the bank for 1 ${POL[a.get][0].toLowerCase()}.`);
@@ -286,9 +290,6 @@ function apply0(prev,a){
       for(let i=0;i<THROW_COST;i++){const k=PK.reduce((x,y)=>me.res[y]>me.res[x]?y:x);me.res[k]--}}
     st.vdisc.push(vc);st.market[a.idx]=null;st.market[a.idx]=drawV(st);st.cleared=(st.cleared||0)+1;
     st.log.unshift(`${me.name} threw out a market card${free?" with Signal towers":""}.`);
-  }else if(a.type==="discard"){
-    if(st.phase!=="discard"||!POL[a.res]||me.res[a.res]<1)throw Error("Can't discard that.");
-    me.res[a.res]--;if(--st.need===0){st.log.unshift(`${me.name} discarded down to ${limitOf(st,p)}.`);backFromDiscard(st)}
   }else throw Error("Unknown move.");
   if(st.log.length>40)st.log.length=40;
   return st;

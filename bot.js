@@ -42,12 +42,13 @@ function answer(st,p,fav,hard){
 
 function discard(st,p,fav){
   const me=st.players[p],c=tradeCost(st,p),want=BLOCS[focusBloc(st,p,fav)][2];
-  if(st.need>=c-1&&total(me.res)>=c){
-    const r={...me.res},give=[];
-    for(let i=0;i<c;i++){const k=PK.filter(k=>r[k]>0).sort((a,b)=>(want.includes(a)-want.includes(b))||r[b]-r[a])[0];r[k]--;give.push(k)}
-    return{type:"trade",give,get:want.reduce((a,k)=>me.res[k]<me.res[a]?k:a)};
+  {
+    /* trade 3 of one policy: the one it wants least, among those it holds 3 of */
+    const k=PK.filter(k=>me.res[k]>=c).sort((a,b)=>(want.includes(a)-want.includes(b))||me.res[b]-me.res[a])[0];
+    const gets=PK.filter(x=>x!==k),get=gets.filter(x=>want.includes(x)).sort((a,b)=>me.res[a]-me.res[b])[0]||gets.sort((a,b)=>me.res[a]-me.res[b])[0];
+    return{type:"trade",give:Array(c).fill(k),get};
   }
-  return{type:"discard",res:PK.filter(k=>me.res[k]>0).sort((a,b)=>(want.includes(a)-want.includes(b))||me.res[b]-me.res[a])[0]};
+
 }
 
 /* best single board move (place, gerrymander or power) by look-ahead; null if nothing beats standing still */
@@ -114,8 +115,8 @@ export function botMove(st,level="hard",fav="con"){
   if(hard&&total(me.res)>=c+2){
     const nearly=st.market.some(v=>v&&!isPower(v)&&BLOCS[v.bloc][2].length&&v.bloc!=="ind"&&BLOCS[v.bloc][2].some(k=>focus.includes(k))
       &&BLOCS[v.bloc][2].reduce((s,k)=>s+me.res[k],0)+1>=v.price);
-    if(nearly){const r={...me.res},give=[];for(let i=0;i<c;i++){const k=PK.filter(k=>r[k]>0&&!focus.includes(k)).sort((a,b)=>r[b]-r[a])[0];if(!k)break;r[k]--;give.push(k)}
-      if(give.length===c)return{type:"trade",give,get:focus.reduce((a,k)=>me.res[k]<me.res[a]?k:a)}}
+    if(nearly){const k=PK.filter(k=>me.res[k]>=c&&!focus.includes(k)).sort((a,b)=>me.res[b]-me.res[a])[0];
+      if(k)return{type:"trade",give:Array(c).fill(k),get:focus.reduce((a,x)=>me.res[x]<me.res[a]?x:a)}}
   }
   if(hard&&!(st.cleared>0)&&total(me.res)>=THROW_COST+4){
     const bad=st.market.findIndex(v=>v&&!isPower(v)&&!BLOCS[v.bloc][2].some(k=>focus.includes(k)));

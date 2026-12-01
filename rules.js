@@ -209,11 +209,13 @@ const TOTAL_POINTS=Object.keys(ZONES).reduce((s,z)=>s+ZONES[z][1],0),MANDATE=Mat
 
 /* undo: the move right after a placement may take it back. The state before the placement rides along as
    st.undo and any other move drops it, so only the latest placement can be undone, once. */
+/* cards dealt before a price change keep their old price: reprice Independents to today's rule */
+function reprice(st){for(const pile of [st.market,st.vdeck,st.vdisc])if(Array.isArray(pile))for(const c of pile)if(c&&c.bloc==="ind")c.price=IND_PRICE*c.n;return st}
 function apply(prev,a){
   if(a.type==="undo"){
     if(!prev.undo||prev.over)throw Error("There's no placement to undo.");
     const st=structuredClone(prev.undo);st.log.unshift(`${st.players[st.turn].name} took back a placement.`);return st}
-  const st=apply0(prev,a);
+  const st=reprice(apply0(prev,a));
   if(a.type==="place"){const snap=structuredClone(prev);delete snap.undo;st.undo=snap}else delete st.undo;
   return st}
 function apply0(prev,a){
@@ -329,4 +331,4 @@ function next(st){
   enforceLimit(st,q,"answer");
   draw(st)}
 
-export {dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

@@ -404,7 +404,7 @@ addEventListener("error",e=>{if(!/import|export|SyntaxError|module/i.test(String
 addEventListener("load",()=>setTimeout(()=>sessionStorage.removeItem("mandate-reloaded"),5000));
 </script>
 <script type="module">
-import {POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
+import {reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
 import {botMove,BOT_NAMES,randomFav} from "./bot.js";
 {
 /* ---- board geometry (drawn once) ---- */
@@ -461,7 +461,7 @@ const BADGE_R=(()=>{const out={},boxes=[],f=1.3;
 const badge=()=>ROT?BADGE_R:BADGE;
 const upright=(x,y,html)=>ROT?`<g transform="rotate(-90 ${x} ${y})">${html}</g>`:html;
 const labT=(x,y,sc)=>`translate(${x} ${y})${ROT?" rotate(-90)":""}${sc?` scale(${sc})`:""}`;
-try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+try{S=JSON.parse(localStorage.getItem(KEY)||"null");if(S)reprice(S)}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function act(a){feed=[];peek=false;pwOpen=false;trayPw=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
@@ -831,7 +831,7 @@ async function refreshGames(){
 function setView(v){
   const before=ON.view&&ON.view.state?ON.view.state.turn:null;
   if(ON.view&&ON.view.state&&v.state){pushFeed(ON.view.state,v.state);announce(ON.view.state,v.state)}
-  ON.view=v;S=v.state;noteStatus(ON.id,v);
+  ON.view=v;S=v.state;if(S)reprice(S);noteStatus(ON.id,v);
   if(S){if(S.turn!==before){peek=false;gm=null;give=[];get=null;view="decision";placeBloc=null;hideOv=false;tradeOv=false}
     document.title=mine()&&!S.over?"● Your turn · Mandate":"Mandate"}
   render();

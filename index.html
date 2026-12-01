@@ -742,6 +742,7 @@ function drawerHTML(){
    ${wide?"":matsHTML()}
    ${helpHTML()}
    ${wide?"":`<h2 style="margin:6px 0 0">Log</h2><ol class="log" style="margin:0">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol>${menuHTML()}`}
+   <p class="note" id="appver" style="margin:4px 0 0;color:var(--pmute)">App version: checking…</p>
   </div></div>`;
 }
 /* which slots glow: all empty slots while placing (preferred territories of the chosen bloc glow gold); gerrymander targets otherwise */
@@ -1061,7 +1062,8 @@ function render(){
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
   on("end",()=>{view="market";placeBloc=null;act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
   on("tomap",()=>{view="map";render()});on("tomkt",()=>{view="market";gm=null;render()});
-  on("menu",()=>{drawer=true;render()});on("sb",()=>{sbMin=!sbMin;render()});on("peek",()=>{peek=true;render()});on("peekx",()=>{peek=false;render()});on("drx",()=>{drawer=false;render()});
+  on("menu",()=>{drawer=true;render()});
+  const av=document.getElementById("appver");if(av&&window.caches)caches.keys().then(ks=>{const v=ks.filter(k=>/^mandate-v\d+$/.test(k)).sort((a,b)=>b.slice(9)-a.slice(9))[0];av.textContent="App version: "+(v?v.replace("mandate-v",""):"not installed")}).catch(()=>{});on("sb",()=>{sbMin=!sbMin;render()});on("peek",()=>{peek=true;render()});on("peekx",()=>{peek=false;render()});on("drx",()=>{drawer=false;render()});
   const dr=document.getElementById("dr");if(dr)dr.onclick=e=>{if(e.target===dr){drawer=false;render()}};
   on("hide",()=>{hideOv=true;render()});
   app.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{give=[...give,b.dataset.give].slice(0,tradeCost(S,S.turn));render()});

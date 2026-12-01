@@ -1,10 +1,12 @@
 // Mandate service worker: lets the game install and run offline.
 // Bump VERSION whenever files change so phones pick up the new build.
-const VERSION = "mandate-v69";
+const VERSION = "mandate-v70";
 const SHELL = ["./", "index.html", "rules.js","bot.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: "reload" skips the browser's HTTP cache (GitHub Pages lets it keep files 10 minutes), so a new
+  // version never saves an old copy of the page
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -27,13 +29,13 @@ self.addEventListener("fetch", e => {
   if (url.origin !== location.origin) return;
   // The page itself: try the network first so updates arrive, fall back to the saved copy offline
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put("index.html", copy)); return r; })
+    e.respondWith(fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put("index.html", copy)); } return r; })
       .catch(() => caches.match("index.html")));
     return;
   }
   // Code (rules.js, bot.js): network first, so it always matches the page; saved copy offline
   if (/\.js$/.test(url.pathname)) {
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; })
+    e.respondWith(fetch(req, { cache: "no-cache" }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; })
       .catch(() => caches.match(req)));
     return;
   }

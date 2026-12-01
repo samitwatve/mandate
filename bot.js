@@ -1,6 +1,6 @@
 /* Mandate bots: choose one action at a time for the player whose turn it is.
    Hard bots look one move ahead with a position score; Easy bots play loosely. */
-import {persuadable,appealZones,deportable,holderOf,BK,BLOCS,CHOICES,PK,ZI,ZONES,CELLZ,ZONE_PAY,POWER_MAX,THROW_COST,
+import {powerPrice,persuadable,appealZones,deportable,holderOf,BK,BLOCS,CHOICES,PK,ZI,ZONES,CELLZ,ZONE_PAY,POWER_MAX,THROW_COST,
   apply,canBuy,canGerry,gerryTargets,incomeOf,isPower,legalCells,limitOf,likes,  reserveTotal,scores,total,tradeCost} from "./rules.js";
 
 const R=Math.random;
@@ -87,7 +87,7 @@ function bestBoardMove(st,p,fav,hard){
 /* what to buy: the card that most improves the position once placed, or a sealed power now and then */
 function bestBuy(st,p,fav,hard){
   const me=st.players[p],disc=0,focus=focusBloc(st,p,fav);
-  const ok=st.market.map((v,i)=>v&&canBuy(me.res,v,disc)&&!(isPower(v)&&me.powers.length>=POWER_MAX)?i:-1).filter(i=>i>=0);
+  const ok=st.market.map((v,i)=>v&&canBuy(me.res,v,disc,powerPrice(st,p))&&!(isPower(v)&&me.powers.length>=POWER_MAX)?i:-1).filter(i=>i>=0);
   if(!ok.length)return null;
   if(!hard)return R()<.85?{type:"buy",idx:pick(ok)}:null;
   const value=i=>{const v=st.market[i];

@@ -70,17 +70,25 @@ body.play{height:100dvh;overflow:hidden}
 .stage.hasab{grid-template-rows:auto minmax(0,1fr) auto}
 .ab{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;padding:8px;border-radius:14px;background:linear-gradient(#174a57,var(--rim));box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),0 -4px 14px rgba(0,0,0,.3)}
 .ab .abm{flex-wrap:nowrap}.ab .abr{justify-content:flex-end}
-.tray{display:flex;gap:5px;align-items:flex-end;justify-content:center;overflow-x:auto;scrollbar-width:none;padding:5px 8px 9px;margin:0 -2px;border-radius:8px;
+.trayrow{position:relative;display:flex;justify-content:center;align-items:center;gap:8px}
+.tray{display:flex;gap:5px;align-items:flex-end;padding:6px 8px 9px;border-radius:8px;
  background:linear-gradient(#7a5434 0 72%,#5b3d24 72% 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.3),0 3px 6px rgba(0,0,0,.35)}
-.tray::-webkit-scrollbar{display:none}
-.tile{flex:none;position:relative;width:38px;height:40px;border:0;border-radius:6px;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
- background:linear-gradient(#fff8e6,#ead9b4);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),inset 0 0 0 1.5px rgba(0,0,0,.12),0 2px 0 #3d2816;transition:transform .12s}
-.tile.v .tl{width:24px;height:24px;border-radius:50%;background:var(--b);color:#fff;font:800 13px/24px Archivo,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
+.tile{flex:none;position:relative;width:40px;height:42px;border:0;border-radius:6px;padding:0 4px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;
+ background:linear-gradient(#fff8e6,#ead9b4);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),inset 0 0 0 1.5px rgba(0,0,0,.12),0 2px 0 #3d2816;transition:width .18s ease,transform .12s}
+.tile .tl{flex:none}.tile.v .tl{width:24px;height:24px;border-radius:50%;background:var(--b);color:#fff;font:800 13px/24px Archivo,sans-serif;text-align:center;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
+.tile .tn{display:none;font:800 12px/1 Archivo,sans-serif;color:#17202b;white-space:nowrap}
 .tile.v.on{transform:translateY(-5px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 2.5px var(--gold),0 6px 8px rgba(0,0,0,.35)}
-.tile.p{width:52px;background:radial-gradient(circle at 50% 30%,#2a2a2a,#0c0e11);box-shadow:inset 0 0 0 1.5px #e0b347,inset 0 -3px 0 rgba(0,0,0,.4),0 2px 0 #3d2816}
-.tile.p .tl{color:#f6d27a;font-size:16px;line-height:1}.tile.p .tn{color:#f6d27a;font:700 9.5px/1.1 Archivo,sans-serif;margin-top:1px}
-.tile.u{width:44px;background:linear-gradient(#e9eef2,#c9d3db)}.tile.u .tl{font:900 18px/1 Archivo,sans-serif;color:#17202b}.tile.u .tn{font:700 9.5px/1.1 Archivo,sans-serif;color:#17202b;margin-top:1px}
-.tsep{flex:none;width:2px;align-self:stretch;margin:2px 3px;background:rgba(0,0,0,.25);border-radius:1px}
+.tile.v.on .tn{display:block;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:3px 7px;border-radius:6px;background:#fff8e6;box-shadow:0 0 0 1.5px var(--b),0 3px 8px rgba(0,0,0,.35);pointer-events:none;z-index:2}
+.tile.empty{opacity:.38;cursor:default;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.2)}
+.tile .cnt{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#17202b;color:#fff;font:800 11px/19px Archivo,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff8e6}
+.tile.p{background:radial-gradient(circle at 50% 30%,#2a2a2a,#0c0e11);box-shadow:inset 0 0 0 1.5px #e0b347,inset 0 -3px 0 rgba(0,0,0,.4),0 2px 0 #3d2816}
+.tile.p .tl,.tile.pc .tl{color:#f6d27a;font-size:18px;line-height:1}.tile.p .cnt{background:#e0b347;color:#17202b;box-shadow:0 0 0 2px #0c0e11}
+.tile.p.on{transform:translateY(-5px);box-shadow:inset 0 0 0 1.5px #e0b347,0 0 0 2.5px var(--gold),0 6px 8px rgba(0,0,0,.35)}
+.traypop{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:6px;padding:7px;border-radius:10px;background:#0f1a24;box-shadow:inset 0 0 0 1.5px #e0b347,0 10px 24px rgba(0,0,0,.5);animation:popin .2s ease both}
+.tile.pc{width:auto;height:44px;padding:0 10px;flex-direction:column;gap:1px;background:radial-gradient(circle at 50% 30%,#2a2a2a,#0c0e11);box-shadow:inset 0 0 0 1.5px #e0b347}
+.tile.pc .tn{display:block;color:#f6d27a;font-size:10.5px}
+.tsep{flex:none;width:2px;align-self:stretch;margin:2px 2px;background:rgba(0,0,0,.25);border-radius:1px}
+.undo{flex:none;width:40px;height:40px;border:0;border-radius:50%;cursor:pointer;background:linear-gradient(#f4f6f8,#cfd8df);color:#17202b;font:900 20px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 2px #17202b,0 3px 0 #17202b}
 .ab .abc:has(.tray){margin-bottom:2px}
 .ab .btn.endt{background:linear-gradient(#f6d27a,#e0b347);color:#17202b;box-shadow:inset 0 0 0 2px #17202b,0 3px 0 #17202b;font-weight:800}
 .ab .btn.endt.hot{animation:endglow 1.6s ease-in-out infinite}
@@ -435,7 +443,7 @@ const upright=(x,y,html)=>ROT?`<g transform="rotate(-90 ${x} ${y})">${html}</g>`
 const labT=(x,y,sc)=>`translate(${x} ${y})${ROT?" rotate(-90)":""}${sc?` scale(${sc})`:""}`;
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function act(a){feed=[];peek=false;pwOpen=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
+function act(a){feed=[];peek=false;pwOpen=false;trayPw=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
 
 /* the bloc to place next: keep the player's pick while they still hold it */
@@ -666,12 +674,14 @@ function marketScreen(me){
    <div class="foot"><span class="note">${thr?"Tap the card to throw out.":`Pay with the policies shown, in any mix.${r?` ${r} in reserve.`:""}`}</span></div></div>`;
 }
 const TILE_NM={redistrict:"Redraw",persuade:"Persuade",appeal:"Swing",deport:"Deport",payday:"Payday"};
-/* the tray: one tile per voter in reserve (tap to choose who to place) and one per power card (tap to play) */
+/* the tray: six fixed slots, one per voter bloc in a set order plus one for power cards, each with a count.
+   Tapping a bloc chooses who to place next (its slot widens to show the name); tapping ★ opens your power cards above. */
+let trayPw=false;
 const trayHTML=me=>{const k0=curBloc(me),pw=(me.powers||[]).filter(k=>POWERS[k]);
-  const vt=BK.flatMap(k=>Array.from({length:me.reserve[k]},(_,n)=>`<button class="tile v ${k===k0?"on":""}" data-pb="${k}" aria-pressed="${k===k0}" aria-label="${BLOCS[k][0]} voter" style="--b:${BLOCS[k][1]}"><span class="tl">${MARK[k]}</span></button>`));
-  const pt=pw.map(k=>`<button class="tile p" data-pw="${k}" aria-label="Power: ${POWERS[k][0]}"><span class="tl">★</span><span class="tn">${TILE_NM[k]||POWERS[k][0]}</span></button>`);
-  const ut=S.undo?`<span class="tsep"></span><button class="tile u" id="undop" aria-label="Undo your last placement"><span class="tl">↶</span><span class="tn">Undo</span></button>`:"";
-  return vt.length||pt.length||ut?`<div class="tray" role="group" aria-label="Your voters and powers">${vt.join("")}${pt.length&&vt.length?'<span class="tsep"></span>':""}${pt.join("")}${ut}</div>`:""};
+  const slots=BK.map(k=>{const n=me.reserve[k]||0;return `<button class="tile v ${k===k0?"on":""} ${n?"":"empty"}" data-pb="${k}" ${n?"":"disabled"} aria-pressed="${k===k0}" aria-label="${BLOCS[k][0]}: ${n} in reserve" style="--b:${BLOCS[k][1]}"><span class="tl">${MARK[k]}</span><span class="tn">${BLOCS[k][0]}</span>${n?`<span class="cnt">${n}</span>`:""}</button>`}).join("");
+  const ps=`<button class="tile p ${pw.length?"":"empty"} ${trayPw&&pw.length?"on":""}" id="trayp" ${pw.length?"":"disabled"} aria-expanded="${trayPw&&pw.length?"true":"false"}" aria-label="Power cards: ${pw.length}"><span class="tl">★</span>${pw.length?`<span class="cnt">${pw.length}</span>`:""}</button>`;
+  const pop=trayPw&&pw.length?`<div class="traypop" role="group" aria-label="Your power cards">${pw.map(k=>`<button class="tile pc" data-pw="${k}" aria-label="Power: ${POWERS[k][0]}"><span class="tl">★</span><span class="tn">${TILE_NM[k]||POWERS[k][0]}</span></button>`).join("")}</div>`:"";
+  return `<div class="trayrow">${pop}<div class="tray" role="group" aria-label="Your voters and powers">${slots}<span class="tsep"></span>${ps}</div>${S.undo?`<button class="undo" id="undop" aria-label="Undo your last placement">↶</button>`:""}</div>`};
 /* reserve picker: which bloc to place next */
 const pickerHTML=me=>{const k0=curBloc(me);return BK.filter(k=>me.reserve[k]>0).map(k=>`<button class="bchip ${k===k0?"on":""}" data-pb="${k}" aria-pressed="${k===k0}" title="${esc(homeText(k))}">${bdg(k,20)}<span class="nm">${BLOCS[k][0]}</span><b>${me.reserve[k]}</b></button>`).join("")};
 
@@ -1039,11 +1049,12 @@ function render(){
   on("trade",()=>{tradeOv=false;tradeOpen=false;act({type:"trade",give,get})});
   on("tradeopen",()=>{tradeOv=true;give=[];get=null;render()});on("tradex",()=>{tradeOv=false;give=[];get=null;render()});on("refresh",()=>act({type:"refresh"}));
   const td=document.getElementById("tdet");if(td)td.ontoggle=()=>{tradeOpen=td.open};on("clear",()=>{give=[];get=null;render()});
-  app.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{pp=b.dataset.pw;pwOpen=false;thr=false;render()});
+  app.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{pp=b.dataset.pw;pwOpen=false;trayPw=false;thr=false;render()});
   on("pwfab",()=>{pwOpen=true;render()});on("pwx",()=>{pwOpen=false;render()});
   on("ppx",()=>{pp=null;render()});
   on("ppplay",()=>{const k=pp;pp=null;act({type:"power",pw:k})});
   on("ppgo",()=>{pm=pp==="appeal"?{pw:"appeal"}:{pw:pp,cells:[]};pp=null;gm=null;view="map";render()});
+  on("trayp",()=>{trayPw=!trayPw;render()});
   on("pmx",()=>{pm=null;render()});on("undop",()=>{placeBloc=null;act({type:"undo"})});
   on("pmok",()=>{const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)});
   on("throw",()=>{thr=!thr;render()});

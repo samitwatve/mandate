@@ -85,8 +85,11 @@ body.play{height:100dvh;overflow:hidden}
 .zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:2}
 .zoom button{width:44px;height:44px;border-radius:10px;border:2px solid var(--ink);background:linear-gradient(#fffef9,#ebe6d8);color:var(--ink);font-weight:800;font-size:20px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 .zoom button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
-.tip{position:absolute;z-index:4;width:max-content;max-width:250px;background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.4;box-shadow:0 3px 0 var(--ink),0 10px 20px rgba(0,0,0,.35);pointer-events:none}
+.tip{position:absolute;z-index:4;width:max-content;max-width:min(290px,calc(100% - 12px));background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.4;box-shadow:0 3px 0 var(--ink),0 10px 20px rgba(0,0,0,.35);pointer-events:none}
 .tip b{font-size:14px}.tip .m{color:var(--pmute)}
+.tip .tt1{font-size:14px;margin-bottom:3px}.tip .tr{margin-top:3px}.tip .tr>b{font-size:13px}
+.tip .ts{display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap;vertical-align:middle}
+.tip .ts svg{width:15px;height:15px;flex:none}.tip .ts svg[height="14.95"]{height:15px}
 
 /* printed cards with a teal header band */
 .card{background:var(--paper);border-radius:14px;padding:0 14px 14px;overflow:hidden;box-shadow:0 0 0 2px var(--edge),0 12px 26px rgba(0,0,0,.45)}
@@ -657,7 +660,14 @@ function matsHTML(){
     ${Object.keys(PERKS).some(z=>has(S,i,z))?`<div class="row">${Object.keys(PERKS).filter(z=>has(S,i,z)).map(z=>`<span class="perk" title="${PERKS[z][1]}">${PERKS[z][0]}</span>`).join("")}</div>`:""}</div></div>`}).join("");
 }
 const zoneStatus=z=>{const w=S.won[z];return z in S.won?(w>=0?`won by ${esc(S.players[w].name)}`:"deadlocked"):`${ZI[z].filter(i=>S.cells[i]===null).length} of ${ZI[z].length} open`};
-const zoneTip=z=>`<b>${ZONES[z][0]}</b> <span class="m">· ${ZONES[z][1]} points</span><br><span class="m">${ZI[z].length} slots, so ${ZONES[z][1]} voters is a majority · ${zoneStatus(z)}</span><br>Preferred by ${prefBy(z).map(k=>BLOCS[k][0]).join(" and ")} · income paid in ${POL[ZONE_PAY[z]][0]}<br><b style="font-size:13px">${PERKS[z][0]}:</b> ${PERKS[z][1]}`;
+/* territory card on tap or hover: majority needed, perk, preferred blocs, income, seats by player */
+const zoneTip=z=>{const n=ZI[z].length,open=ZI[z].filter(i=>S.cells[i]===null).length;
+  const seats=S.players.map((pl,q)=>[pl,ZI[z].filter(i=>S.cells[i]===q).length]).filter(([,c])=>c).map(([pl,c])=>`<span class="ts">${pawnIcon(pl.color,13)}<b>${c}</b></span>`).join("");
+  return `<div class="tt1"><b>${ZONES[z][0]}:</b> needs ${ZONES[z][1]}/${n} for majority</div>
+  <div class="tr"><b>Special power:</b> ${PERKS[z][0]}, ${PERKS[z][1].replace(/^./,c=>c.toLowerCase())}</div>
+  <div class="tr"><b>Preferred by:</b> ${prefBy(z).map(k=>`<span class="ts">${bdg(k,15)} ${BLOCS[k][0]}</span>`).join("")}</div>
+  <div class="tr"><b>Income:</b> <span class="ts">${tokenSVG(ZONE_PAY[z])} ${POL[ZONE_PAY[z]][0]}</span></div>
+  <div class="tr"><b>Seat totals:</b> ${seats||""}<span class="ts m">${open} open</span></div>`};
 const SCORING=`Like an electoral college, each territory is worth its majority: the number of voters that is more than half its slots. Ironvale has 25 slots, so it is worth 13 points. When a territory fills up, whoever has the most voters there scores its points and takes its perk; a tie means nobody does. Hold territories worth ${MANDATE} of the ${TOTAL_POINTS} points at the end of your turn and you win the mandate at once; otherwise, when the map is full, the most points wins. Voters placed where their bloc feels at home also pay you income: every 3 of one bloc in a territory it prefers earn 1 point of that territory's policy a turn, with no cap.`;
 const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies they like</th><th>Territories they prefer</th></tr></thead><tbody>${BK.map(k=>`<tr><td style="white-space:nowrap">${bdg(k,16)} ${BLOCS[k][0]}</td><td>${BLOCS[k][2].length?BLOCS[k][2].map(p=>POL[p][0]).join(", "):`Any policy, ${IND_PRICE} points each`}</td><td>${BLOCS[k][3].length?BLOCS[k][3].map(z=>ZONES[z][0]).join(", "):"None, and no income"}</td></tr>`).join("")}</tbody></table>`;
 const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;

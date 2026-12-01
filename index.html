@@ -254,7 +254,7 @@ body.play{height:100dvh;overflow:hidden}
 details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;align-items:center}
 
 /* pop-ups, menu drawer, toast */
-.how{border-bottom:1px solid rgba(0,0,0,.08);padding:6px 0}.how summary{font-weight:600;cursor:pointer}.how ol li{margin:2px 0}
+.how{border-bottom:1px solid rgba(0,0,0,.1);padding:10px 0}.how summary{font-weight:700;font-size:16px;cursor:pointer;color:var(--ink)}.how p{margin:8px 0 4px;font-size:15px;line-height:1.45;color:var(--ink)}.how ul{margin:0;padding-left:20px;font-size:15px;line-height:1.45;color:var(--ink)}.how li{margin:4px 0}.how li b,.how p b{font-weight:700}
 .overlay{position:absolute;inset:0;z-index:3;display:flex;padding:14px;overflow:auto;background:rgba(8,14,20,.55);backdrop-filter:blur(2px);border-radius:18px}
 .overlay .card{width:min(560px,100%);margin:auto}
 @media(max-width:760px){.tb .who small{display:none}.purse .note{display:none}.purse{gap:5px;padding:4px 9px}
@@ -277,7 +277,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
  .main.vin .overlay .card{animation:popin .3s cubic-bezier(.2,.9,.25,1.15) both}
  .main.vin .big .vcard{animation:dealin .34s cubic-bezier(.2,.8,.2,1) both}
  .main.vin .big .vcard:nth-child(2){animation-delay:.04s}.main.vin .big .vcard:nth-child(3){animation-delay:.08s}.main.vin .big .vcard:nth-child(4){animation-delay:.12s}
- .drawer{animation:fadein .2s ease-out}.drawer>div{animation:slidein .28s cubic-bezier(.2,.8,.2,1)}
+ .drawer{animation:fadein .2s ease-out}.drawer>div{animation:slidein .28s cubic-bezier(.2,.8,.2,1)} .drawer.still,.drawer.still>div{animation:none}
  body>.overlay .card,#app>.overlay .card{animation:popin .26s cubic-bezier(.2,.9,.25,1.15)}
  .toast{animation:fadein .2s ease-out}
 }
@@ -761,20 +761,67 @@ const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies th
 const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;
 const powerTable=()=>`<table class="ttab"><thead><tr><th>Power</th><th>What it does</th></tr></thead><tbody>${Object.values(POWERS).map(([n,t])=>`<tr><td style="white-space:nowrap"><b>${n}</b></td><td>${t}</td></tr>`).join("")}</tbody></table>`;
 /* plain-language guide, one tappable topic at a time, so a phone screen isn't a wall of text */
-const howHTML=()=>{const pol=PK.map(k=>`<b style="color:${POL[k][1]}">${POL[k][0]}</b>`);
+/* How to play, written for a first-time player: the goal first, then topics in the order you meet them.
+   Every topic has the same shape: one plain sentence, then short bullets. Bold only names a button or tab. */
+const howHTML=()=>{const pn=k=>POL[k][0];
  const T=[
- ["Your turn, step by step",`<ol style="margin:0;padding-left:18px"><li><b>Decision:</b> answer the question by picking one of two policies; you gain ${PICK} points of it.</li><li><b>Market:</b> spend points to win over voters (and power cards).</li><li><b>Map:</b> place the voters you bought.</li><li>Optionally trade at the <b>Bank</b>, gerrymander or play a power.</li><li>Tap <b>End turn</b>.</li></ol>You can shop and trade before you answer the decision. Income arrives at the start of each turn.`],
- ["Policy points: your money",`There are six policies, in three opposing pairs: ${pol[0]} vs ${pol[1]}, ${pol[2]} vs ${pol[3]}, ${pol[4]} vs ${pol[5]}. Points are what you spend. Each voter bloc only accepts the two policies it likes, so collect the ones your target voters want. You can hold at most ${HAND} points (15 with the Granary perk).`],
- ["Buying voters",`Each market card is one bloc and shows its price. Pay in any mix of that bloc's two policies: 1 voter costs 2 points, 2 voters 3, 3 voters 4. Independents cost ${IND_PRICE} point each in any policy. Bought voters wait in your reserve (the tray above the Map tabs) until you place them. Don't like the market? Once a turn you can pay ${THROW_COST} points to throw out a card.`],
- ["Placing voters",`On the Map, tap a bloc in the tray, then tap an empty hex. Territories glowing gold are ones that bloc prefers. You can place at most 3 voters in one territory per turn. Changed your mind? The ↶ Undo tile takes back your last placement.`],
- ["Income",`At the start of your turn, every 3 voters of one bloc in a territory that bloc prefers earn 1 point of that territory's policy. Independents there can fill a gap in a group (up to 2 per group). Holding a territory's majority also pays a small dividend each turn.`],
- ["The bank: trading points",`Open the <b>Bank</b> tab and trade 3 points of one policy for 1 of another: tap the policy to give (3 are picked for you), then the one you want. Trades must be 3 of the same policy. If you go over the ${HAND}-point limit, the game sends you to the Bank and you must trade until you're back under before doing anything else. Each trade lowers your total by 2.`],
- ["Power cards: how to use them",`Sealed ★ cards appear in the market. They cost ${POWER_PRICE} points of any policies (3 with Power broker), and you only see which power it is after you buy it. You can hold up to ${POWER_MAX}. To play one, open the Map, tap the ★ slot in the tray, pick a power, then tap the territory it should hit; territories you can target glow. Each power is used once and lasts that turn. What each does is listed under Power cards below.`],
- ["Gerrymandering",`Once you hold more than half of any territory's slots, the ⇄ Gerry button lights up. Tap it, tap a voter (anyone's) in or next to that territory, then tap an empty hex in a neighbouring territory to move it. Once per turn. Moving a voter out of a full territory reopens it, and its winner loses the points and perk until it fills again.`],
- ["The opening rounds",`For the first few rounds nobody can use territory perks, gerrymander or play power cards (you can still buy them). Everything unlocks in round 6 with 2 players, round 5 with 3 and round 3 with 4. Majorities still score points and pay dividends from the start.`],
- ["Online games: time limit, resigning and draws",`When it's your turn you have 24 hours from the last move to act; every move you make restarts the clock. Miss it and you forfeit: your voters leave the map (territories you were in reopen), your turns are skipped, and the others play on. You can also resign from the Menu at any time: you're out, but your voters stay on the map. Or offer a draw from the Menu: once every player still in agrees, the game ends and nobody wins. The last player left in a game wins.`],
- ["Winning",`When a territory fills, whoever has the most voters there wins its points and its perk (a tie means nobody does). If the territories you hold are worth ${MANDATE} of the ${TOTAL_POINTS} points at the end of your turn, you win at once. Otherwise the most points when the map is full wins.`]];
- return T.map(([h,b],i)=>`<details class="how"${i?"":" open"}><summary>${h}</summary><div class="note" style="margin:4px 0 0">${b}</div></details>`).join("")};
+ ["The goal","Win territories on the map of Veridia by having the most voters in them.",[
+   "The map has 7 territories. Each is worth electoral points, shown on the map.",
+   `Hold territories worth ${MANDATE} of the ${TOTAL_POINTS} electoral points at the end of your turn and you win straight away.`,
+   "Otherwise the game ends when every slot on the map is full, and whoever has the most electoral points wins."]],
+ ["Two kinds of points","There's money you spend, and a score you win.",[
+   "<b>Policy points</b> are your money. You earn them and spend them on voters.",
+   "<b>Electoral points</b> are your score. You get them by winning territories.",
+   "The coloured icons at the top of the screen are your policy points."]],
+ ["Your turn",`Each turn has the same few steps. The tabs at the bottom take you between them.`,[
+   `<b>Decision</b>: answer a question by picking one of two policies. You gain ${PICK} points of that policy.`,
+   "<b>Market</b>: spend policy points on voter cards.",
+   "<b>Map</b>: place the voters you bought.",
+   "<b>Bank</b>: trade policy points if you need a different kind.",
+   "Tap <b>End turn</b> when you're done. You can visit the Market and Bank before answering the Decision."]],
+ ["Policies",`There are six policies, in three opposing pairs.`,[
+   `${pn("f")} or ${pn("t")}`,`${pn("o")} or ${pn("b")}`,`${pn("s")} or ${pn("c")}`,
+   `You can hold up to ${HAND} policy points in total.`]],
+ ["Buying voters","Each card in the Market is a group of voters from one bloc.",[
+   "A bloc only accepts its two favourite policies as payment. The card shows which.",
+   "1 voter costs 2 points, 2 voters cost 3, and 3 voters cost 4.",
+   `Independents cost ${IND_PRICE} point each, in any policy.`,
+   `Don't like the cards? <b>Throw out</b> one card per turn for ${THROW_COST} points.`]],
+ ["Placing voters","Voters you buy wait in the tray on the Map screen until you place them.",[
+   "Tap a voter in the tray, then tap an empty slot on the map.",
+   "Territories that bloc likes glow gold. Voters there earn you income.",
+   "You can place up to 3 voters in one territory per turn.",
+   "The undo arrow in the tray takes back your last placement."]],
+ ["Winning a territory","Have more than half of a territory's slots and it's yours.",[
+   "Its electoral points count for you straight away, and you get its special perk.",
+   "When the territory fills up, whoever has the most voters there keeps it. A tie means nobody does.",
+   "Each turn, you also earn a small bonus in that territory's policy."]],
+ ["Income","At the start of each turn you earn policy points from loyal voters.",[
+   "Every 3 voters of one bloc in a territory they like earn you 1 point.",
+   "Independents can fill gaps: up to 2 in each group of 3.",
+   "The points are in that territory's policy."]],
+ ["The Bank","Trade 3 points of one policy for 1 point of another.",[
+   "Open the <b>Bank</b> tab, tap the policy to give (3 are picked for you), then tap the one you want.",
+   `If you go over ${HAND} points, the game sends you to the Bank. Trade until you're back under before doing anything else.`]],
+ ["Power cards","Gold ★ cards in the Market are one-use powers.",[
+   `Each costs ${POWER_PRICE} points in any policies. You only see which power it is after buying it.`,
+   `You can hold up to ${POWER_MAX}.`,
+   "To use one: open the Map, tap the ★ slot in the tray, choose the power, then tap the territory to aim it at.",
+   "The list of powers is further down this menu."]],
+ ["Gerrymandering","Once a territory is yours, you can move voters around it.",[
+   "Tap <b>Gerry</b> on the Map, tap a voter (anyone's) in or next to your territory, then tap an empty slot in a neighbouring territory.",
+   "You get one move per turn (two if you hold the Capital).",
+   "Moving a voter out of a full territory reopens it, and its owner loses it until it fills again."]],
+ ["The first few rounds","The game starts gently, so nobody can block the others early.",[
+   "Perks, Gerry and power cards are locked at first. You can still buy power cards.",
+   "They unlock in round 6 with 2 players, round 5 with 3, and round 3 with 4.",
+   "Winning territories still scores from the start."]],
+ ["Playing online","Online games run at your own pace, but each turn has a time limit.",[
+   "You have 24 hours to make a move on your turn. Miss it and you're out, and your voters leave the map.",
+   "<b>Resign</b> (in this menu) takes you out of the game. Your voters stay on the map.",
+   "<b>Offer a draw</b> (in this menu) ends the game with no winner if everyone still playing agrees.",
+   "<b>My games</b> takes you back to your list of games. Your seat is kept."]]];
+ return T.map(([h,lead,pts],i)=>`<details class="how"${i?"":" open"}><summary>${h}</summary><p>${lead}</p><ul>${pts.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")};
 const helpHTML=()=>`<h2 style="margin:6px 0 0">How to play</h2>${howHTML()}<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Voter blocs</h2>${blocTable()}<h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<h2 style="margin:6px 0 0">Power cards</h2><p class="note" style="margin:0">Three copies of each are shuffled into the voter deck (six of Swing appeal), and at most two show in the market at a time.</p>${powerTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
 /* online: resign or agree a draw. Each needs a second tap, since neither can be undone */
 let confirmQ="";
@@ -1119,7 +1166,10 @@ function render(){
   }
   if(wide)ab=ctx="";
   const vkey=[wide,S.over,S.turn,S.phase,view,peek,hideOv,tradeOv,!!pm,mine()].join("|"),fresh=vkey!==lastVkey;lastVkey=vkey;
+  /* keep the menu steady across redraws (bot moves, live updates): same scroll, same open topics, no replayed slide-in */
+  const odr=document.querySelector("#dr>div"),keep=odr&&drawer?{top:odr.scrollTop,open:[...odr.querySelectorAll("details")].map(d=>d.open)}:null;
   app.innerHTML=`<div class="stage${ab?" hasab":""}"><div class="tb">${bar}</div><div class="main${fresh?" vin":""}">${main}</div>${ab?`<div class="ab">${ctx?`<div class="abc">${ctx}</div>`:""}${ab}</div>`:""}</div>${recapHTML()}${pwListHTML(me)}${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
+  if(keep){const nd=document.querySelector("#dr");if(nd){nd.classList.add("still");const d=nd.firstElementChild;d.querySelectorAll("details").forEach((x,k)=>{if(k<keep.open.length)x.open=keep.open[k]});d.scrollTop=keep.top}}
   if(ON)wireCommon();
   app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));

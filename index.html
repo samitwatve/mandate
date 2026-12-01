@@ -325,7 +325,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 @media(prefers-reduced-motion:reduce){.btn,.opt,.vcard{transition:none}}
 </style></head><body>
 <div id="app"></div>
-<div class="rotate" role="dialog" aria-label="Rotate your phone"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="51" r="2.5" fill="#fff"/></svg><p class="slab" style="font-size:22px;margin:0">Turn your phone sideways</p><p style="margin:0;opacity:.85">Mandate is laid out for landscape.</p><button class="btn" id="anyway">Play upright anyway</button></div>
+
 <script>
 /* if an old cached file breaks the new page during an update, fetch fresh files and reload once */
 addEventListener("error",e=>{if(!/import|export|SyntaxError|module/i.test(String(e.message||"")))return;
@@ -374,12 +374,30 @@ const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
 const KEY="mandate-draft-v7";let fx=null,pwOpen=false,lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
-const FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+const PORT=matchMedia("(orientation: portrait) and (max-width: 1099px)");
+let ROT=false,FULL={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+/* rotate(90) sends (x,y) to (-y,x), so the rotated map spans x in [-maxY,-minY] and y in [minX,maxX] */
+function syncRot(){const r=PORT.matches;if(r===ROT)return false;ROT=r;vb=null;
+  FULL=r?{x:-maxY,y:minX,w:maxY-minY,h:maxX-minX}:{x:minX,y:minY,w:maxX-minX,h:maxY-minY};return true}
+syncRot();
+/* keep pawns and labels upright when the map is turned */
+const BADGE_R=(()=>{const out={},boxes=[],f=1.3;
+  const zs=Object.keys(ZONES).sort((a,b)=>ZI[b].length-ZI[a].length);
+  for(const z of zs){const ix=ZI[z],mx=ix.reduce((s,i)=>s+CELLS[i].x,0)/ix.length,my=ix.reduce((s,i)=>s+CELLS[i].y,0)/ix.length;
+    const w=(Math.max(60,ZONES[z][0].length*9.6)+10)*f,h=46*f;
+    const cand=ix.slice().sort((a,b)=>Math.hypot(CELLS[a].x-mx,CELLS[a].y-my)-Math.hypot(CELLS[b].x-mx,CELLS[b].y-my));
+    const box=i=>({x:-CELLS[i].y-w/2,y:CELLS[i].x-h*.45,w,h});
+    const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+    const pick=cand.find(i=>!boxes.some(b=>hit(box(i),b)))??cand[0];out[z]=pick;boxes.push(box(pick))}
+  return out})();
+const badge=()=>ROT?BADGE_R:BADGE;
+const upright=(x,y,html)=>ROT?`<g transform="rotate(-90 ${x} ${y})">${html}</g>`:html;
+const labT=(x,y,sc)=>`translate(${x} ${y})${ROT?" rotate(-90)":""}${sc?` scale(${sc})`:""}`;
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function act(a){feed=[];peek=false;pwOpen=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
-document.getElementById("anyway").onclick=()=>document.body.classList.add("anyway");
+
 /* the bloc to place next: keep the player's pick while they still hold it */
 const curBloc=me=>{if(placeBloc&&me.reserve[placeBloc]>0)return placeBloc;return BK.find(k=>me.reserve[k]>0)||null};
 
@@ -440,8 +458,8 @@ function mkFx(prev,next){const me=meSeat(),other=prev.turn!==me;let t=0;const st
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
 function runFx(){const f=fx;fx=null;if(!f||RM.matches)return;const bb=document.getElementById("bb"),svg=bb&&bb.querySelector("svg.map");
   /* income: "+N" floats rising from each territory that pays */
-  if(f.inc&&svg&&f.inc.src.length){const m=svg.getScreenCTM(),r=bb.getBoundingClientRect(),col=S.players[f.inc.q].color;
-    f.inc.src.forEach((o,n)=>{const c=CELLS[BADGE[o.z]],x=m.a*c.x+m.c*c.y+m.e-r.left,y=m.b*c.x+m.d*c.y+m.f-r.top;
+  if(f.inc&&svg&&f.inc.src.length){const r=bb.getBoundingClientRect(),col=S.players[f.inc.q].color;
+    f.inc.src.forEach((o,n)=>{const h=svg.querySelector(`.slot[data-i="${badge()[o.z]}"]`);if(!h)return;const hr=h.getBoundingClientRect(),x=hr.left+hr.width/2-r.left,y=hr.top+hr.height/2-r.top;
       const d=document.createElement("div");d.className="incf";d.style.cssText=`left:${x}px;top:${y}px;--d:${n*180}ms;--c:${col}`;
       d.innerHTML=`+${o.pts}${tokenSVG(ZONE_PAY[o.z])}`;bb.appendChild(d);setTimeout(()=>d.remove(),2400+n*180)})}
   /* whoever gained policy points: their scoreboard row glows */
@@ -497,11 +515,11 @@ function scheduleBot(){
     let n;try{n=apply(S,botMove(S,S.solo.level,S.solo.fav[S.turn]))}catch(e){try{n=apply(S,{type:"end"})}catch(x){return}}
     pushFeed(S,n);announce(S,n);S=n;save();render()},delay);
 }
-function goFull(){try{const r=document.documentElement.requestFullscreen?.();r?.then(()=>screen.orientation?.lock?.("landscape").catch(()=>{})).catch(()=>{})}catch(e){}}
+function goFull(){try{const r=document.documentElement.requestFullscreen?.();r?.catch(()=>{})}catch(e){}}
 
 const fxPawn=(i,c,o)=>{const f=fx&&fx.flip.has(i)?["flip",fx.flip.get(i)]:fx&&fx.drop.has(i)?["drop",fx.drop.get(i)]:!fx&&prevCells&&prevCells[i]!==o?["drop",0]:null;
-  const pw=pawn(c.x,c.y+2,S.players[o].color,false,S.blocs[i]);return f?`<g class="fx ${f[0]}" style="--d:${f[1]}ms">${pw}</g>`:pw};
-const fxLayer=()=>!fx?"":`<g class="fxl" pointer-events="none">${[...fx.zones].map(z=>`<path class="zp" d="${ZPERIM[z].map(seg).join("")}"/>`).join("")}${[...fx.flash].map(([i,d])=>`<circle class="flash" style="--d:${d}ms" cx="${CELLS[i].x}" cy="${CELLS[i].y}" r="${HX*.5}"/>`).join("")}${fx.gone.map(g=>`<g class="gone" style="--d:${g.d}ms">${pawn(CELLS[g.i].x,CELLS[g.i].y+2,g.c,false,g.b)}</g>`).join("")}</g>`;
+  const pw=upright(c.x,c.y,pawn(c.x,c.y+2,S.players[o].color,false,S.blocs[i]));return f?`<g class="fx ${f[0]}" style="--d:${f[1]}ms">${pw}</g>`:pw};
+const fxLayer=()=>!fx?"":`<g class="fxl" pointer-events="none">${[...fx.zones].map(z=>`<path class="zp" d="${ZPERIM[z].map(seg).join("")}"/>`).join("")}${[...fx.flash].map(([i,d])=>`<circle class="flash" style="--d:${d}ms" cx="${CELLS[i].x}" cy="${CELLS[i].y}" r="${HX*.5}"/>`).join("")}${fx.gone.map(g=>upright(CELLS[g.i].x,CELLS[g.i].y,`<g class="gone" style="--d:${g.d}ms">${pawn(CELLS[g.i].x,CELLS[g.i].y+2,g.c,false,g.b)}</g>`)).join("")}</g>`;
 function boardSVG(legal,pref){
   const W=maxX-minX,H=maxY-minY;
   const hatch=S.players.map((p,i)=>`<pattern id="h${i}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${p.color}" opacity=".18"/><rect width="4" height="10" fill="${p.color}" opacity=".5"/></pattern>`).join("");
@@ -509,7 +527,7 @@ function boardSVG(legal,pref){
   const slots=CELLS.map((c,i)=>{const o=S.cells[i],L=legal.has(i),P=pref&&pref.has(c.z);
     const label=`${ZONES[c.z][0]} slot${o!==null?`, ${S.players[o].name}'s ${BLOCS[S.blocs[i]][0]} voter`:L?", open, tap to place":", empty"}`;
     return `<g class="slot ${L?"legal":""} ${L&&P?"pref":""} ${gm===i||(pm&&(pm.from===i||(pm.cells||[]).includes(i)))?"sel":""}" data-i="${i}" ${L?`tabindex="0" role="button"`:""} aria-label="${esc(label)}"><polygon points="${hexPts(c,HX)}" fill="transparent"/><circle cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="rgba(23,32,43,.16)"/><circle class="ring" cx="${c.x}" cy="${c.y}" r="${HX*.46}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/>${o!==null?fxPawn(i,c,o):""}${L&&o!==null?`<circle class="tring" cx="${c.x}" cy="${c.y}" r="${HX*.62}"/>`:""}</g>`}).join("");
-  const labels=Object.entries(BADGE).map(([z,i])=>{const c=CELLS[i],w=S.won[z];
+  const labels=Object.entries(badge()).map(([z,i])=>{const c=CELLS[i],w=S.won[z];
     const sub=z in S.won?(w>=0?`${ZONES[z][1]} pts · ${esc(S.players[w].name)}`:"deadlocked"):`${ZONES[z][1]} pts`;
     const mh=z in S.won?-1:S.players.findIndex((_,q)=>ZI[z].filter(i=>S.cells[i]===q).length*2>ZI[z].length);
     const crown=mh>=0?`<g transform="translate(${-(ZONES[z][0].length*4.9+16)} -8)"><title>${esc(S.players[mh].name)} holds a majority</title><circle r="11" fill="${S.players[mh].color}" stroke="#17202b" stroke-width="1.5"/><path d="M-6 3 L-6 -3 L-3 0 L0 -5 L3 0 L6 -3 L6 3 Z" fill="${S.players[mh].color==="#f2f2ec"?"#17202b":"#fff"}" stroke="none"/></g>`:"";
@@ -517,18 +535,20 @@ function boardSVG(legal,pref){
     const inc=S.players.map((pl,q)=>({q,n:incomeSources(S,q).filter(o=>o.z===z).reduce((s,o)=>s+o.pts,0)})).filter(o=>o.n);
     const chips=inc.map((o,j)=>{const x=(j-(inc.length-1)/2)*30,col=S.players[o.q].color,dark=col==="#f2f2ec";return `<g transform="translate(${x} 28)"><rect x="-14" y="-9" width="28" height="18" rx="9" fill="${col}" stroke="#17202b" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="${dark?"#17202b":"#fff"}" stroke="none">+${o.n}</text></g>`}).join("");
     const home=crown;
-    return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="translate(${c.x} ${c.y})" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text>${chips}${home}</g>`}).join("");
+    return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="${labT(c.x,c.y)}" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text>${chips}${home}</g>`}).join("");
   const v=vb||FULL;
   return `<svg class="map" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
   <defs>${hatch}<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
-  <text x="${maxX-30}" y="${maxY-40}" text-anchor="end" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
+  <text x="${FULL.x+FULL.w-30}" y="${FULL.y+FULL.h-40}" text-anchor="end" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
+  <g${ROT?' transform="rotate(90)"':""}>
   <g filter="url(#sh)"><path d="${coast.map(seg).join("")}" stroke="#f4efe2" stroke-width="16" stroke-linecap="round"/>${tiles}</g>
   <path d="${coast.map(seg).join("")}" stroke="#0f3b47" stroke-width="4" stroke-linecap="round" fill="none"/>
   <path d="${borders.map(seg).join("")}" stroke="#17202b" stroke-width="5" stroke-linecap="round" fill="none"/>
   <path d="${borders.map(seg).join("")}" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round" fill="none"/>
   ${pref&&pref.bloc?[...pref].map(z=>`<g class="prefz" pointer-events="none"><path d="${ZPERIM[z].map(seg).join("")}" stroke="#fff" stroke-width="11" stroke-linecap="round" fill="none" opacity=".85"/><path d="${ZPERIM[z].map(seg).join("")}" stroke="${BLOCS[pref.bloc][1]}" stroke-width="6" stroke-linecap="round" fill="none"/></g>`).join(""):""}
   ${slots}${fxLayer()}${labels}
-  <g transform="translate(${minX+52} ${maxY-50})" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
+  </g>
+  <g transform="translate(${FULL.x+52} ${FULL.y+FULL.h-50})" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
   </svg>`;
 }
 
@@ -975,8 +995,8 @@ function tipInit(){const bb=document.getElementById("bb"),svg=bb&&bb.querySelect
     const why=mapWhy(+g.dataset.i);if(why){hide();toast(why);return}show(g,e.clientX,e.clientY)});
 }
 function fitLabels(){const svg=document.querySelector("#bb svg.map");if(!svg||!svg.clientWidth)return;const v=vb||FULL,k=Math.min(svg.clientWidth/v.w,svg.clientHeight/v.h),sc=Math.max(1,0.72/k);
-  svg.querySelectorAll(".tlab").forEach(g=>g.setAttribute("transform",`translate(${g.dataset.x} ${g.dataset.y}) scale(${sc.toFixed(2)})`))}
-addEventListener("resize",()=>fitLabels());
+  svg.querySelectorAll(".tlab").forEach(g=>g.setAttribute("transform",labT(g.dataset.x,g.dataset.y,sc.toFixed(2))))}
+addEventListener("resize",()=>{if(syncRot()&&S)render();else fitLabels()});
 function panInit(){const svg=document.querySelector("#bb svg.map");if(!svg)return;let st=null;
   svg.addEventListener("pointerdown",e=>{st={x:e.clientX,y:e.clientY,v:{...(vb||FULL)}};dragged=false});
   svg.addEventListener("pointermove",e=>{if(!st||!vb)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(!dragged&&Math.hypot(dx,dy)<8)return;dragged=true;

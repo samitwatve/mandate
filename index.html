@@ -565,12 +565,18 @@ function unlockAudio(){if(!SND.on)return;const c=actx();if(!c||SND.unlocked)retu
 /* ---- music: one looping track, streamed by an audio element (light on memory) and routed through the audio
    engine so its volume can be set on iPhone too. Off by default; separate from the Sound switch. ---- */
 const MUS={on:(()=>{try{return localStorage.getItem("mandate-music")==="on"}catch(e){return false}})(),el:null,vol:.35};
-function musicEl(){if(MUS.el)return MUS.el;const a=new Audio("music/steering-politics.mp3");a.loop=true;a.preload="auto";
+/* the whole track is fetched once (the service worker keeps a copy, so it also plays offline) and played from
+   memory; audio players otherwise ask for byte ranges, which a cached copy can't serve on every phone */
+const MUSIC_URL="music/steering-politics.mp3";
+function musicLoad(){if(MUS.loading)return MUS.loading;return MUS.loading=fetch(MUSIC_URL).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()})
+  .then(b=>{const a=musicEl();a.src=URL.createObjectURL(b);if(MUS.on&&!document.hidden)a.play().catch(()=>{})}).catch(()=>{MUS.loading=null})}
+function musicEl(){if(MUS.el)return MUS.el;const a=new Audio();a.loop=true;
   const c=actx();if(c){try{const src=c.createMediaElementSource(a),g=c.createGain();g.gain.value=MUS.vol;src.connect(g);g.connect(c.destination)}catch(e){a.volume=MUS.vol}}else a.volume=MUS.vol;
   return MUS.el=a}
-function musicSync(){if(MUS.on&&!document.hidden){actx();const a=musicEl();if(a.paused)a.play().catch(()=>{})}else if(MUS.el&&!MUS.el.paused)MUS.el.pause()}
+function musicSync(){if(MUS.on&&!document.hidden){actx();const a=musicEl();if(!a.src){musicLoad();return}if(a.paused)a.play().catch(()=>{})}else if(MUS.el&&!MUS.el.paused)MUS.el.pause()}
 ["pointerup","touchend","click","keydown"].forEach(ev=>addEventListener(ev,()=>{unlockAudio();if(MUS.on)musicSync()},{passive:true,capture:true}));
 document.addEventListener("visibilitychange",musicSync);
+if(MUS.on)setTimeout(musicLoad,1500);   /* have it ready by the first tap */
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&SND.ctx&&SND.ctx.state!=="running"){SND.unlocked=false}});
 function tone(t,f,dur,{type="sine",to=0,vol=.2,attack=.006}={}){const c=SND.ctx,o=c.createOscillator(),g=c.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);

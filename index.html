@@ -404,7 +404,7 @@ addEventListener("error",e=>{if(!/import|export|SyntaxError|module/i.test(String
 addEventListener("load",()=>setTimeout(()=>sessionStorage.removeItem("mandate-reloaded"),5000));
 </script>
 <script type="module">
-import {reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
+import {PLACE_CAP,placedIn,reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
 import {botMove,BOT_NAMES,randomFav} from "./bot.js";
 {
 /* ---- board geometry (drawn once) ---- */
@@ -771,7 +771,7 @@ const pmWhy=i=>{const z=CELLZ[i],nm=ZONES[z][0],pz=pmZone();
 function mapWhy(i){if(!mine()||S.phase!=="act")return "";const z=CELLZ[i],nm=ZONES[z][0],me=S.players[S.turn];
   if(gm==="from")return S.cells[i]===null?"Tap one of the glowing voters to move it.":"That voter can't move. You can move voters in or next to your majority territories, into an empty hex.";
   if(typeof gm==="number")return S.cells[i]!==null?"That hex is taken. Pick a glowing hex.":"It can only move to a glowing hex.";
-  if(curBloc(me))return S.cells[i]!==null?"That hex is taken.":z in S.won?`${nm} is decided: no more voters can go there.`:"You can't place a voter there.";
+  if(curBloc(me))return S.cells[i]!==null?"That hex is taken.":placedIn(S,z)>=PLACE_CAP?`You've placed ${PLACE_CAP} voters in ${nm} this turn. Place the rest somewhere else.`:z in S.won?`${nm} is decided: no more voters can go there.`:"You can't place a voter there.";
   return ""}
 function toast(msg){const ab=document.querySelector(".stage.hasab .ab");if(ab)document.body.style.setProperty("--abh",ab.offsetHeight+"px");document.querySelectorAll(".nudge").forEach(t=>t.remove());const t=document.createElement("div");t.className="nudge";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 const legalFor=(me,active)=>new Set(!active||!mine()?[]:pm?pmLegal():gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);

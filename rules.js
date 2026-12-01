@@ -149,7 +149,10 @@ function newGame(names,seed){
 function draw(st){if(!st.deck.length){st.deck=shuffle(st,st.discard);st.discard=[];st.log.unshift("The policy deck is reshuffled.")}st.card=st.deck.pop()}
 const peekChoice=st=>st.deck.length?st.deck[st.deck.length-1]:null;
 /* voters can go anywhere */
-const legalCells=st=>st.cells.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
+/* at most PLACE_CAP voters can be placed in one territory per turn (gerrymanders and powers don't count) */
+const PLACE_CAP=3;
+const placedIn=(st,z)=>(st.placed&&st.placed[z])||0;
+const legalCells=st=>st.cells.map((v,i)=>v===null&&placedIn(st,CELLZ[i])<PLACE_CAP?i:-1).filter(i=>i>=0);
 
 /* income: every 3 voters of one bloc in a territory that bloc prefers earn 1 point a turn, no cap,
    paid in that territory's own policy (ZONE_PAY); older note:
@@ -245,6 +248,8 @@ function apply0(prev,a){
     if(st.phase!=="act")throw Error("Choose a policy first.");
     if(!BLOCS[a.bloc]||me.reserve[a.bloc]<1)throw Error("You have no voters of that kind to place.");
     if(st.cells[a.cell]!==null||st.cells[a.cell]===undefined)throw Error("That slot is taken.");
+    if(placedIn(st,CELLZ[a.cell])>=PLACE_CAP)throw Error(`You can place at most ${PLACE_CAP} voters in one territory per turn.`);
+    st.placed=st.placed||{};st.placed[CELLZ[a.cell]]=placedIn(st,CELLZ[a.cell])+1;
     me.reserve[a.bloc]--;st.cells[a.cell]=p;st.blocs[a.cell]=a.bloc;
     st.log.unshift(`${me.name} placed a ${BLOCS[a.bloc][0]} voter in ${ZONES[CELLZ[a.cell]][0]}.`);settle(st,CELLZ[a.cell]);
   }else if(a.type==="gerry"){
@@ -316,7 +321,7 @@ function payIncome(st,q){const pl=st.players[q],got={};
 function next(st){
   {const p=st.turn,sc=scores(st);
    if(sc[p]>=MANDATE){st.over=true;st.phase="over";st.mandate=p;st.log.unshift(`${st.players[p].name} wins the mandate with ${sc[p]} of ${TOTAL_POINTS} electoral points.`);return}}
-  st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};
+  st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};st.placed={};
   /* the market persists: unbought cards wait for the next player */
   st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";
   const q=st.turn,pl=st.players[q];
@@ -331,4 +336,4 @@ function next(st){
   enforceLimit(st,q,"answer");
   draw(st)}
 
-export {reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {PLACE_CAP,placedIn,reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

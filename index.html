@@ -483,15 +483,19 @@ function islandSVG(){
 }
 function setupView(){
   document.body.classList.remove("play");
+  /* the one saved solo game, if it's still in progress */
+  let sd=null;try{sd=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}if(!(sd&&sd.v===7&&sd.solo&&!sd.over))sd=null;
   app.innerHTML=`<div class="setupwrap"><div class="intro"><h1>Mandate</h1>
   <p class="sub">Win the territories of Veridia. Back policies to earn points, win over Liberal, Pro-Business, Worker, Conservative and Independent voters, and place them in the territories they prefer. Like the electoral college, a majority takes the whole territory.</p>
   <div class="panel"><h2>Play solo</h2>
   <label for="sn">Your name</label><input id="sn" maxlength="16" value="${esc(soloPrefs().name)}" placeholder="Your name" autocomplete="nickname">
   <div class="row" style="gap:16px;align-items:flex-end"><span><label for="nb">Bots</label><select id="nb">${[1,2,3].map(n=>`<option ${n===soloPrefs().bots?"selected":""}>${n}</option>`).join("")}</select></span>
   <span><label for="lv">Bot level</label><select id="lv"><option value="easy" ${soloPrefs().level==="easy"?"selected":""}>Easy</option><option value="hard" ${soloPrefs().level==="hard"?"selected":""}>Hard</option></select></span></div>
-  <div class="row" style="margin-top:14px"><button class="btn main" id="go">Start campaign</button></div>
+  ${sd?`<div class="row" style="margin-top:14px"><button class="btn main" id="resume">Resume solo game</button></div><p class="note" style="margin:4px 0 0">Round ${sd.round} against ${sd.players.length-1} bot${sd.players.length>2?"s":""}. Starting a new campaign replaces it.</p>`:""}
+  <div class="row" style="margin-top:14px"><button class="btn ${sd?"":"main"}" id="go">${sd?"New campaign":"Start campaign"}</button></div>
   <p class="note">Your seat is drawn at random.</p></div>${onlinePanel()}</div><div class="preview">${islandSVG()}</div></div>`;
   wireOnlinePanel();homeMsg="";
+  const rs=document.getElementById("resume");if(rs)rs.onclick=()=>{S=sd;reprice(S);hist=[];view="market";lastNav="";render()};
   document.getElementById("go").onclick=()=>{
     const name=document.getElementById("sn").value.trim()||"You",nb=+document.getElementById("nb").value,level=document.getElementById("lv").value;
     try{localStorage.setItem("mandate-solo",JSON.stringify({name,bots:nb,level}))}catch(e){}
@@ -773,7 +777,7 @@ const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&doc
 function drawerHTML(){
   const wide=WIDE.matches;
   return `<div class="drawer" id="dr"><div role="dialog" aria-label="${wide?"Help":"Menu"}">
-   <div class="row" style="justify-content:space-between"><h2 style="margin:0">${wide?"Help":"Players"}</h2><span class="row" style="gap:6px">${ON?`<button class="btn" id="togames" title="Back to your games list. Your seat is kept.">← My games</button>`:""}<button class="btn" id="drx">Close</button></span></div>
+   <div class="row" style="justify-content:space-between"><h2 style="margin:0">${wide?"Help":"Players"}</h2><span class="row" style="gap:6px">${ON||S.solo?`<button class="btn" id="togames" title="${ON?"Back to your games list. Your seat is kept.":"Back to the start screen. This game is saved."}">← My games</button>`:""}<button class="btn" id="drx">Close</button></span></div>
    ${wide?"":matsHTML()}
    ${helpHTML()}
    ${wide?"":`<h2 style="margin:6px 0 0">Log</h2><ol class="log" style="margin:0">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol>${menuHTML()}`}
@@ -1104,6 +1108,7 @@ function render(){
   app.querySelectorAll("[data-pb]").forEach(b=>b.onclick=()=>{placeBloc=b.dataset.pb;render()});
   app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(pm){if(pm.pw==="appeal"){pm=null;act({type:"power",pw:"appeal",zone:CELLZ[i]})}else if(!pmZone()&&!pmCand(CELLZ[i]).includes(i)){pm.zone=CELLZ[i];render()}else{pm.cells.push(i);if(pm.cells.length>=2){const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)}else render()}return}if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i,bloc:curBloc(me)})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+  if(!ON)on("togames",()=>{save();clearTimeout(botTimer);S=null;hist=[];drawer=false;setupView()});
   on("end",()=>{view="market";placeBloc=null;act({type:"end"})});on("gm",()=>{gm="from";render()});on("gmx",()=>{gm=null;render()});
   on("tomap",()=>{view="map";render()});on("tomkt",()=>{view="market";gm=null;render()});
   on("menu",()=>{drawer=true;render()});

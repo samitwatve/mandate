@@ -182,8 +182,10 @@ function settle(st,z){
   if(st.cells.every(v=>v!==null)){st.over=true;st.phase="over";st.log.unshift("Every territory is decided.")}
 }
 /* a full territory that loses a voter reopens: its points and perk are withdrawn until it fills again */
-function reopen(st,z){if(!(z in st.won))return;const w=st.won[z];delete st.won[z];
-  st.log.unshift(`${ZONES[z][0]} reopens${w>=0?`: ${st.players[w].name} loses its ${ZONES[z][1]} points and ${PERKS[z][0]}`:""}.`)}
+/* a full territory with a slot free again: whoever still holds the majority keeps its points and perk */
+function reopen(st,z){if(!(z in st.won))return;const w=st.won[z];delete st.won[z];const h=holderOf(st,z);
+  st.log.unshift(w>=0&&h===w?`${ZONES[z][0]} has an empty slot again; ${st.players[w].name} still holds its majority.`
+    :`${ZONES[z][0]} reopens${w>=0?`: ${st.players[w].name} loses its ${ZONES[z][1]} points and ${PERKS[z][0]}`:""}.`)}
 /* electoral points: every territory counts for its holder, the winner once it's full or whoever holds its majority before that */
 function scores(st){const sc=st.players.map(()=>0);for(const z of Object.keys(ZI)){const h=holderOf(st,z);if(h>=0)sc[h]+=ZONES[z][1]}return sc}
 /* the mandate: more than half of all electoral points ends the game at the end of that player's turn */

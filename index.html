@@ -250,6 +250,12 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 .slot.legal.pref .ring{stroke:var(--gold);stroke-width:4;fill:rgba(242,193,78,.35)}
 .btn.sq{padding:6px 8px;min-width:52px}
 .recap{margin:0 0 6px;font:600 13px Archivo,sans-serif;color:var(--pmute)}.recap summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.recap ol{margin:4px 0 0;padding-left:20px;max-height:120px;overflow:auto;color:var(--ink);font-weight:500}
+.popwrap{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,14,20,.55)}
+.popwrap .banner{position:static;transform:none;animation:popin .28s cubic-bezier(.3,1.4,.6,1) both}
+.popwrap .bb{font-size:15px!important;line-height:1.45!important;margin-top:8px!important}
+.popwrap #popok{display:block;margin:16px 0 0 auto;min-width:96px}
+@keyframes popin{from{opacity:0;transform:scale(.9)}}
+.swl{margin:8px 0 4px;padding-left:20px;font-size:15px;line-height:1.6}
 .banner{position:fixed;left:50%;top:14px;z-index:20;transform:translateX(-50%);width:min(520px,calc(100% - 28px));padding:12px 16px 13px;border-radius:14px;background:#0f1a24;color:var(--cream);
  box-shadow:inset 0 0 0 2px var(--pc),0 0 0 1px rgba(0,0,0,.5),0 16px 40px rgba(0,0,0,.55);cursor:pointer;animation:bannerin .45s cubic-bezier(.2,.9,.25,1.2) both}
 .banner .bt{font:400 19px/1.15 "Alfa Slab One",Georgia,serif;color:#fff}.banner .bb{margin-top:4px;font:500 13px/1.4 Archivo,sans-serif;color:#cfd8df}
@@ -475,28 +481,25 @@ function flyCard(b){if(RM.matches)return;const r=b.getBoundingClientRect(),c=b.c
 function announce(prev,next){
   if(!prev||!next||!next.players)return;try{fx=mkFx(prev,next)}catch(e){fx=null}
   const me=meSeat(),lines=[];
-  next.players.forEach((pl,q)=>{
-    const was=new Set(majorityZones(prev,q).filter(z=>!(z in prev.won))),now=majorityZones(next,q).filter(z=>!(z in next.won));
-    for(const z of now)if(!was.has(z)){
-      if(q===me)banner("Majority in "+ZONES[z][0],`You hold more than half its slots: its perk, ${PERKS[z][0]} (${PERKS[z][1].replace(/\.$/,"").toLowerCase()}), is yours while you keep it, and gerrymandering is unlocked. Its ${ZONES[z][1]} points count for you while you hold it.`,pl.color);
-      else lines.push(`${pl.name} took a majority in ${ZONES[z][0]}.`);
-    }
-    for(const z of was)if(!now.includes(z)&&!(z in next.won)&&q===me)banner("Majority lost in "+ZONES[z][0],`You no longer hold more than half its slots, so ${PERKS[z][0]} is no longer yours.`,pl.color,true);
-  });
-  for(const z of Object.keys(next.won))if(!(z in prev.won)&&next.won[z]===me&&me!==null)
-    banner(`You win ${ZONES[z][0]}!`,`+${ZONES[z][1]} points and ${PERKS[z][0]}: ${PERKS[z][1]}.`,next.players[me].color,false,true);
-  for(const z of Object.keys(prev.won))if(!(z in next.won)&&prev.won[z]===me&&me!==null)
-    banner(`${ZONES[z][0]} reopened`,`A voter was moved out. You lose its ${ZONES[z][1]} points and ${PERKS[z][0]} until it fills again.`,next.players[me].color,true);
+  /* perks and points follow whoever holds the majority, full or not; only a change of holder is news */
+  for(const z of Object.keys(ZI)){const a=holderOf(prev,z),b=holderOf(next,z),nm=ZONES[z][0];
+    if(a!==b){
+      if(b>=0&&b===me)banner("Majority in "+nm,`You hold more than half its slots: its perk, ${PERKS[z][0]} (${PERKS[z][1].replace(/\.$/,"").toLowerCase()}), is yours while you keep it, and gerrymandering is unlocked. Its ${ZONES[z][1]} points count for you while you hold it.`,next.players[b].color);
+      else if(b>=0)lines.push(`${next.players[b].name} took a majority in ${nm}.`);
+      if(a>=0&&a===me)banner("Majority lost in "+nm,`You no longer hold more than half its slots, so its ${ZONES[z][1]} points and ${PERKS[z][0]} are no longer yours.`,next.players[a].color,true);
+      else if(a>=0&&b<0)lines.push(`${prev.players[a].name} lost the majority in ${nm}.`)}
+    else if(b>=0&&b===me&&z in next.won&&!(z in prev.won))
+      banner(`${nm} is full`,`Every slot is taken and the majority is yours: its ${ZONES[z][1]} points and ${PERKS[z][0]} stay yours unless a voter is moved out and someone overtakes you.`,next.players[me].color,false,true)}
   if(lines.length)feed=[...feed,...lines].slice(-8);
 }
-/* a banner over the game; built outside render so it isn't redrawn while it shows */
-function banner(title,body,color,sad=false,big=false){
-  const d=document.createElement("div");d.className=`banner${sad?" sad":""}${big?" win":""}`;d.setAttribute("role","status");d.style.setProperty("--pc",color||"#f2c14e");
-  d.innerHTML=`<div class="bt">${big?"★ ":""}${esc(title)}</div><div class="bb">${esc(body)}</div>`;
-  document.querySelectorAll(".banner").forEach(b=>b.remove());
-  d.onclick=()=>d.remove();document.body.appendChild(d);
-  setTimeout(()=>{d.classList.add("out");setTimeout(()=>d.remove(),400)},big?5200:4200);
-}
+/* a popup over the game with an OK button; built outside render so it survives redraws. Several queue up. */
+const popQ=[];
+function banner(title,body,color,sad=false,big=false){popQ.push({title,body,color,sad,big});if(!document.querySelector(".popwrap"))nextPop()}
+function nextPop(){const m=popQ.shift();if(!m)return;
+  const w=document.createElement("div");w.className="popwrap";
+  w.innerHTML=`<div class="banner${m.sad?" sad":""}${m.big?" win":""}" role="dialog" aria-modal="true" aria-labelledby="popt" style="--pc:${m.color||"#f2c14e"}"><div class="bt" id="popt">${m.big?"★ ":""}${esc(m.title)}</div><div class="bb">${esc(m.body)}</div><button class="btn main" id="popok">OK</button></div>`;
+  document.body.appendChild(w);const ok=w.querySelector("#popok");ok.focus();
+  ok.onclick=()=>{w.remove();nextPop()}}
 let sbMin=false;
 /* phone scoreboard on the map: colour, score, policy points, reserve voters, powers, income */
 /* electoral points right now: territories won, plus open territories where the player holds a majority */
@@ -535,7 +538,10 @@ function boardSVG(legal,pref){
     const inc=S.players.map((pl,q)=>({q,n:incomeSources(S,q).filter(o=>o.z===z).reduce((s,o)=>s+o.pts,0)})).filter(o=>o.n);
     const chips=inc.map((o,j)=>{const x=(j-(inc.length-1)/2)*30,col=S.players[o.q].color,dark=col==="#f2f2ec";return `<g transform="translate(${x} 28)"><rect x="-14" y="-9" width="28" height="18" rx="9" fill="${col}" stroke="#17202b" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="${dark?"#17202b":"#fff"}" stroke="none">+${o.n}</text></g>`}).join("");
     const home=crown;
-    return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="${labT(c.x,c.y)}" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text>${chips}${home}</g>`}).join("");
+    /* Swing appeal targeting: a gold chip with the Independents you'd win here */
+    const sw=pm&&pm.pw==="appeal"&&mine()?swingCount(z):0;
+    const swing=sw?`<g transform="translate(0 ${inc.length?52:30})"><rect x="-30" y="-11" width="60" height="22" rx="11" fill="#0c0e11" stroke="#e0b347" stroke-width="2"/><text y="5" font-size="13" font-weight="900" fill="#f6d27a" stroke="none">+${sw} Ind</text></g>`:"";
+    return `<g class="tlab" data-x="${c.x}" data-y="${c.y}" transform="${labT(c.x,c.y)}" pointer-events="none" text-anchor="middle" paint-order="stroke" stroke="#fffdf8" stroke-linejoin="round" font-family="Archivo,system-ui,sans-serif"><text y="-3" font-size="16" font-weight="800" stroke-width="4" fill="#17202b">${ZONES[z][0]}</text><text y="13" font-size="12" font-weight="600" stroke-width="3.5" fill="#33404d">${sub}</text>${chips}${home}${swing}</g>`}).join("");
   const v=vb||FULL;
   return `<svg class="map" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
   <defs>${hatch}<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
@@ -607,9 +613,11 @@ const pwFab=()=>{const me=S.players[S.turn],n=(me.powers||[]).filter(k=>POWERS[k
 const pwListHTML=me=>pwOpen&&!pp?`<div class="overlay"><div class="card"><div class="who2">★ Your powers<button class="btn" id="pwx" style="margin-left:auto">Close</button></div>${handHTML(me)||`<p>No powers to play right now.</p>`}<p class="note">Tap one to see what it does and play it.</p></div></div>`:"";
 const handHTML=me=>{const h=me.powers||[];if(!h.length||!mine()||S.phase!=="act")return "";
   return `<div class="hand"><span class="note">Your powers</span>${h.filter(k=>POWERS[k]).map(k=>`<button class="pchip" data-pw="${k}" ${S.fx&&S.fx[k]?"disabled":""} title="${esc(POWERS[k][1])}">★ ${POWERS[k][0]}</button>`).join("")}</div>`};
+const swingCount=z=>ZI[z].filter(i=>S.cells[i]!==null&&S.cells[i]!==S.turn&&S.blocs[i]==="ind").length;
+const swingList=()=>appealZones(S,S.turn).map(z=>[z,swingCount(z)]).sort((a,b)=>b[1]-a[1]).map(([z,n])=>`<li><b>${esc(ZONES[z][0])}</b>: ${n} Independent${n>1?"s":""}</li>`).join("");
 const ppHTML=me=>{if(!pp)return "";const [nm,txt]=POWERS[pp];let body="";
   const any=pp==="persuade"?Object.keys(ZI).some(z=>persuadable(S,z,S.turn).length):pp==="deport"?Object.keys(ZI).some(z=>deportable(S,z).length):pp==="appeal"?appealZones(S,S.turn).length>0:true;
-  if(pp==="persuade"||pp==="deport"||pp==="appeal")body=any?`<div class="row"><button class="btn main" id="ppgo">${pp==="appeal"?"Choose the territory on the map":"Choose voters on the map"}</button></div>`
+  if(pp==="persuade"||pp==="deport"||pp==="appeal")body=any?`${pp==="appeal"?`<ul class="swl">${swingList()}</ul>`:""}<div class="row"><button class="btn main" id="ppgo">${pp==="appeal"?"Choose the territory on the map":"Choose voters on the map"}</button></div>`
     :`<p class="err">${pp==="persuade"?"There are no opponent voters on the map yet.":pp==="deport"?"There are no voters on the map yet.":"No one else has Independents on the map."}</p>`;
   else body=`<div class="row"><button class="btn main" id="ppplay">Play ${nm}</button></div>`;
   return `<div class="overlay"><div class="card"><div class="who2">★ ${nm}<button class="btn" id="ppx">Close</button></div><p>${txt}</p>${body}<p class="note" style="color:#4f5a67">Single use. Its effect lasts until the end of this turn.</p></div></div>`};

@@ -4,7 +4,7 @@
    and pushes fresh views to connected devices over WebSockets. Games wait indefinitely between
    moves, so play can be asynchronous. */
 import { DurableObject } from "cloudflare:workers";
-import { newGame, apply, has, peekChoice } from "../../rules.js";
+import { newGame, apply, has, peekChoice, forfeit, resign, drawVote } from "../../rules.js";
 import { makeVapidKeys, sendPush, okEndpoint } from "./push.js";
 
 const ORIGINS = ["https://samitwatve.github.io", "http://localhost:8766"];
@@ -34,7 +34,7 @@ export default {
       const id = newId();
       return env.GAMES.get(env.GAMES.idFromName(id)).fetch(new Request(`https://room/create?id=${id}`, req));
     }
-    const m = url.pathname.match(/^\/api\/games\/([a-z0-9]{6,16})\/(view|join|start|move|remove|ws|push)$/);
+    const m = url.pathname.match(/^\/api\/games\/([a-z0-9]{6,16})\/(view|join|start|move|remove|ws|push|resign|draw)$/);
     if (!m) return json(req, { error: "Not found." }, 404);
     return env.GAMES.get(env.GAMES.idFromName(m[1])).fetch(new Request(`https://room/${m[2]}${url.search}`, req));
   }
@@ -44,7 +44,7 @@ export class GameRoom extends DurableObject {
   async load() { return (this.room ??= await this.ctx.storage.get("room")) || null; }
   async save() { await this.ctx.storage.put("room", this.room); }
 
-  /* a game ends after a day without a move (IDLE_MS can shorten it for local testing) */
+  /* the player to move has a day (IDLE_MS can shorten it for local testing); a lobby nobody starts expires after a day */
   idleMs() { return Number(this.env && this.env.IDLE_MS) || 24 * 3600 * 1000; }
   async touch() { this.room.last = Date.now(); await this.save(); await this.ctx.storage.setAlarm(this.room.last + this.idleMs()); }
   async alarm() {
@@ -55,11 +55,10 @@ export class GameRoom extends DurableObject {
       for (const ws of this.ctx.getWebSockets()) { try { ws.close(1000, "expired"); } catch (e) {} }
       this.room = null; await this.ctx.storage.deleteAll(); return;
     }
-    if (r.state && !r.state.over) {        /* end the game where it stands */
-      const prev = { turn: r.state.turn, over: false };
-      r.state.over = true; r.state.phase = "over"; r.state.timedOut = true;
-      r.state.log.unshift("The game ended after 24 hours without a move.");
-      r.version++; await this.save(); this.broadcast(); this.notify(prev, -1);
+    if (r.state && !r.state.over) {        /* the idle player forfeits; the others play on with a fresh clock */
+      const prev = { turn: r.state.turn, over: false }, out = r.state.turn;
+      r.state = forfeit(r.state);
+      r.version++; await this.touch(); this.broadcast(); this.notify(prev, -1, out);
     }
   }
 
@@ -75,15 +74,16 @@ export class GameRoom extends DurableObject {
     return (this.keys = await r.json());
   }
   /* tell players about the game without blocking the move: next player on a turn change, everyone at the end */
-  notify(prev, actor) {
+  notify(prev, actor, gone = -1) {
     const r = this.room, st = r.state; if (!st) return;
     const host = r.seats[r.host] ? r.seats[r.host].name : "the host", url = `${APP_URL}?game=${r.id}`, tag = `mandate-${r.id}`;
     const out = [];
+    if (gone >= 0) out.push([gone, { title: "Mandate: you forfeited", body: `You made no move for 24 hours in ${host}'s game, so your seat was forfeited.`, url, tag }]);
     if (st.over && !(prev && prev.over)) {
-      r.seats.forEach((s, q) => { if (q !== actor) out.push([q, { title: "Mandate: game over", body: st.timedOut ? `${host}'s game ended after 24 hours without a move.` : st.mandate != null ? `${r.seats[st.mandate].name} won the mandate in ${host}'s game.` : `The map of ${host}'s game is full. See who took the mandate.`, url, tag }]); });
+      r.seats.forEach((s, q) => { if (q !== actor) out.push([q, { title: "Mandate: game over", body: st.timedOut ? `${host}'s game ended after 24 hours without a move.` : st.drawn ? `${host}'s game ended in an agreed draw.` : st.byForfeit ? `${r.seats[st.winner].name} won ${host}'s game: every other player is out.` : st.mandate != null ? `${r.seats[st.mandate].name} won the mandate in ${host}'s game.` : `The map of ${host}'s game is full. See who took the mandate.`, url, tag }]); });
     } else if (!prev || st.turn !== prev.turn) {
       const q = st.turn;
-      if (q !== actor) out.push([q, { title: "Your turn in Mandate", body: `${r.seats[actor] ? r.seats[actor].name + " has played. " : ""}It's your move in ${host}'s game (round ${st.round}).`, url, tag }]);
+      if (q !== actor) out.push([q, { title: "Your turn in Mandate", body: `${r.seats[actor] ? r.seats[actor].name + " has played. " : gone >= 0 ? r.seats[gone].name + " forfeited. " : ""}It's your move in ${host}'s game (round ${st.round}).`, url, tag }]);
     }
     const jobs = out.filter(([q]) => r.seats[q] && r.seats[q].push).map(async ([q, data]) => {
       const res = await sendPush(await this.signingKeys(), r.seats[q].push, data);
@@ -106,7 +106,7 @@ export class GameRoom extends DurableObject {
       st.market = st.market.map(c => c && c.pw ? { pw: "sealed", price: c.price } : c);
       st.players.forEach((pl, q) => { if (q !== seat && pl.powers) pl.powers = pl.powers.map(() => "sealed"); });
     }
-    return { id: r.id, version: r.version, started: r.started, host: r.host, you: seat >= 0 ? seat : null,
+    return { id: r.id, version: r.version, started: r.started, host: r.host, you: seat >= 0 ? seat : null, deadline: r.started && st && !st.over ? (r.last || r.created) + this.idleMs() : null,
       seats: r.seats.map(s => ({ name: s.name })), state: st };
   }
 
@@ -204,6 +204,28 @@ export class GameRoom extends DurableObject {
       catch (e) { return json(req, { error: e.message, view: this.view(seat) }, 400); }
       r.version++;
       await this.touch(); this.broadcast(); this.notify(prev, seat);
+      return json(req, this.view(seat));
+    }
+
+    /* resign or vote on a draw: any time, whoever's turn it is. Only a resign on your own turn restarts the
+       24-hour clock (for the next player); draw votes don't, so offering a draw can't be used to stall */
+    if (action === "resign" || action === "draw") {
+      if (!r.started) return json(req, { error: "The game hasn't started yet." }, 409);
+      if (seat < 0) return json(req, { error: "You're not a player in this game." }, 403);
+      if (r.state.over) return json(req, { error: "The game is over." }, 409);
+      if (r.state.players[seat].out) return json(req, { error: "You're already out of this game." }, 409);
+      const prev = { turn: r.state.turn, over: false };
+      r.state = action === "resign" ? resign(r.state, seat) : drawVote(r.state, seat, !!body.agree);
+      r.version++;
+      if (r.state.turn !== prev.turn || r.state.over) await this.touch(); else await this.save();
+      this.broadcast(); this.notify(prev, seat);
+      if (action === "draw" && body.agree && !r.state.over) {   /* ask the others who haven't agreed yet */
+        const host = r.seats[r.host] ? r.seats[r.host].name : "the host";
+        this.ctx.waitUntil((async () => { const keys = await this.signingKeys();
+          for (const [q, pl] of r.state.players.entries()) if (q !== seat && !pl.out && !r.state.draw[q] && r.seats[q].push)
+            await sendPush(keys, r.seats[q].push, { title: "Mandate: draw offered", body: `${r.seats[seat].name} offers a draw in ${host}'s game. Open it to accept or decline.`, url: `${APP_URL}?game=${r.id}`, tag: `mandate-${r.id}` }).catch(() => {});
+        })().catch(() => {}));
+      }
       return json(req, this.view(seat));
     }
 

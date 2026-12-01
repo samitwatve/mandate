@@ -326,12 +326,44 @@ function apply0(prev,a){
 function payIncome(st,q){const pl=st.players[q],got={};
   for(const src of incomeSources(st,q)){const k=ZONE_PAY[src.z];pl.res[k]+=src.pts;got[k]=(got[k]||0)+src.pts}
   return got}
+/* online only: the player whose turn it is made no move for 24 hours. They forfeit: their voters leave the map
+   (any territory they were in reopens), their reserve and powers are gone, and play passes on without them.
+   The last player left wins. Not reachable through apply, so nobody can send it as a move. */
+function forfeit(st0){const st=structuredClone(st0),p=st.turn,pl=st.players[p];if(st.over||pl.out)return st;
+  pl.out=true;let n=0;const hit=new Set();
+  st.cells.forEach((v,i)=>{if(v===p){st.cells[i]=null;st.blocs[i]=null;n++;hit.add(CELLZ[i])}});
+  for(const z of hit)delete st.won[z];
+  pl.reserve=Object.fromEntries(BK.map(k=>[k,0]));pl.powers=[];delete st.undo;st.need=0;
+  st.log.unshift(`${pl.name} made no move for 24 hours and forfeits${n?`: their ${n} voter${n>1?"s":""} leave the map`:""}.`);
+  return passOn(st,p)}
+/* after someone drops out: the last player left wins; otherwise play moves on if it was their turn */
+function passOn(st,p){const live=liveSeats(st);
+  if(st.draw)st.draw=Object.fromEntries(Object.entries(st.draw).filter(([q])=>!st.players[q].out));
+  if(live.length===1){st.over=true;st.phase="over";st.winner=live[0];st.byForfeit=true;st.log.unshift(`${st.players[live[0]].name} wins: every other player is out.`);return st}
+  if(drawAgreed(st))return endDrawn(st);
+  if(p===st.turn)next(st);return st}
+const liveSeats=st=>st.players.map((q,i)=>q.out?-1:i).filter(i=>i>=0);
+/* online: a player resigns at any time. Their voters stay where they are, but they can no longer win */
+function resign(st0,p){const st=structuredClone(st0),pl=st.players[p];if(st.over||!pl||pl.out)return st;
+  pl.out=true;pl.resigned=true;pl.reserve=Object.fromEntries(BK.map(k=>[k,0]));pl.powers=[];if(p===st.turn){delete st.undo;st.need=0}
+  st.log.unshift(`${pl.name} resigned. Their voters stay on the map.`);return passOn(st,p)}
+/* online: a draw needs every player still in the game to agree; declining clears every offer */
+const drawAgreed=st=>!!st.draw&&liveSeats(st).every(q=>st.draw[q]);
+function endDrawn(st){st.over=true;st.phase="over";st.drawn=true;delete st.draw;st.log.unshift("The players agreed to a draw. Nobody wins.");return st}
+function drawVote(st0,p,yes){const st=structuredClone(st0),pl=st.players[p];if(st.over||!pl||pl.out)return st;
+  if(!yes){if(st.draw){delete st.draw;st.log.unshift(`${pl.name} declined the draw.`)}return st}
+  const first=!st.draw||!Object.keys(st.draw).length;st.draw={...(st.draw||{}),[p]:true};
+  st.log.unshift(first?`${pl.name} offers a draw.`:`${pl.name} agrees to a draw.`);return drawAgreed(st)?endDrawn(st):st}
+/* who wins a finished game: the forfeit/mandate winner, else the best score among players still in; [] for a draw */
+function winners(st){if(st.drawn)return[];if(st.byForfeit)return[st.winner];if(st.mandate!=null)return[st.mandate];
+  const sc=scores(st),live=liveSeats(st),b=Math.max(...live.map(q=>sc[q]));return live.filter(q=>sc[q]===b)}
 function next(st){
   {const p=st.turn,sc=scores(st);
-   if(sc[p]>=MANDATE){st.over=true;st.phase="over";st.mandate=p;st.log.unshift(`${st.players[p].name} wins the mandate with ${sc[p]} of ${TOTAL_POINTS} electoral points.`);return}}
+   if(!st.players[p].out&&sc[p]>=MANDATE){st.over=true;st.phase="over";st.mandate=p;st.log.unshift(`${st.players[p].name} wins the mandate with ${sc[p]} of ${TOTAL_POINTS} electoral points.`);return}}
   st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};st.placed={};
   /* the market persists: unbought cards wait for the next player */
-  st.turn=(st.turn+1)%st.players.length;if(st.turn===0){st.round++;if(st.round===unlockRound(st))st.log.unshift("Round "+st.round+": territory perks, gerrymanders and power cards are now unlocked.")}st.phase="answer";
+  /* players who forfeited are skipped */
+  do{st.turn=(st.turn+1)%st.players.length;if(st.turn===0){st.round++;if(st.round===unlockRound(st))st.log.unshift("Round "+st.round+": territory perks, gerrymanders and power cards are now unlocked.")}}while(st.players[st.turn].out);st.phase="answer";
   const q=st.turn,pl=st.players[q];
   /* income from like-minded voters in places they like */
   const got=payIncome(st,q);
@@ -344,4 +376,4 @@ function next(st){
   enforceLimit(st,q,"answer");
   draw(st)}
 
-export {UNLOCK_AFTER,unlockRound,unlocked,PLACE_CAP,placedIn,reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {resign,drawVote,winners,liveSeats,forfeit,UNLOCK_AFTER,unlockRound,unlocked,PLACE_CAP,placedIn,reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

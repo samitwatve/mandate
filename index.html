@@ -367,7 +367,9 @@ body:has(.stage.hasab) .nudge{bottom:calc(max(8px,env(safe-area-inset-bottom)) +
 .sb .bdg{margin-right:1px;width:11px!important;height:11px!important;font-size:7px!important}
 .sb .pwr{color:var(--gold)}.sb .inc{color:#8fe0a8}
 .sb .rv .t{color:#fff;opacity:1;font:700 10px/1 Archivo,sans-serif}.sb .rv .t svg{width:9px!important;height:11px!important}
-.feed{pointer-events:none;position:absolute;left:10px;top:10px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
+.recapb{position:absolute;left:10px;top:10px;z-index:4;min-height:34px;padding:4px 12px;border:0;border-radius:99px;cursor:pointer;background:rgba(15,26,36,.88);color:var(--cream);font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25),0 4px 10px rgba(0,0,0,.3)}
+.recapl{margin:4px 0 0;padding-left:22px;max-height:min(60vh,520px);overflow:auto;font-size:14px;line-height:1.45}.recapl li+li{margin-top:5px}
+.feed{pointer-events:none;position:absolute;left:10px;top:52px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
 .feed b{font:800 11px Archivo,sans-serif;color:var(--gold);margin-bottom:1px}
 .feed div{opacity:.72}.feed div:last-child{opacity:1}
 .feed div.new{color:#fff;animation:feedin .35s ease-out}
@@ -572,6 +574,14 @@ const scoreHTML=()=>{if(!S||WIDE.matches)return "";const sc=electoral();
     const inc=incomeOf(S,i),pw=(p.powers||[]).length;
     return `<div class="sr ${i===S.turn&&!S.over?"cur":""}" title="${esc(p.name)}: electoral points, policy points, voters in reserve, powers, income">${pawnIcon(p.color,12)}<b class="sc" data-sc="${i}">${sc[i]}</b>${sbMin?"":`<span class="rs">${PK.map(k=>`<span class="t ${p.res[k]?"":"z"}">${tokenSVG(k)}${p.res[k]}</span>`).join("")}</span>${reserveTotal(p)?`<span class="rv" title="Voters in reserve"><span class="t">${pawnIcon("#cfd8df",10)}${reserveTotal(p)}</span></span>`:""}${pw?`<span class="pwr" title="Sealed powers">★${pw}</span>`:""}${inc?`<span class="inc" title="Income a turn">+${inc}</span>`:""}`}</div>`}).join("")}</div>`};
 /* only the latest opponent move, so the list never covers the map */
+/* recap: what happened since your last turn, read from the game log (newest first in the log).
+   Skip your own lines from this turn, then take everything back to your previous turn. */
+let recapOpen=false;
+function recapLines(){if(!S)return[];const me=S.players[meSeat()??S.turn];if(!me)return[];const mine=l=>l.startsWith(me.name+" ");
+  let i=0;const L=S.log;while(i<L.length&&mine(L[i]))i++;const out=[];while(i<L.length&&!mine(L[i]))out.push(L[i++]);return out.reverse()}
+const recapBtn=()=>S&&!S.over&&S.log.length>1?`<button class="recapb" id="recapb" aria-label="Recap: what your opponents did since your last turn">↺ Recap</button>`:"";
+const recapHTML=()=>{if(!recapOpen)return "";const ls=recapLines();
+  return `<div class="overlay"><div class="card"><div class="who2">Since your last turn<button class="btn" id="recapx" style="margin-left:auto">Close</button></div>${ls.length?`<ol class="recapl">${ls.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`:`<p class="note">Nothing yet: your opponents haven't moved since your last turn.</p>`}</div></div>`};
 const feedHTML=()=>feed.length&&S&&!S.over?`<div class="feed" aria-live="polite"><div class="${mine()?"":"new"}">${esc(feed[feed.length-1])}</div></div>`:"";
 function scheduleBot(){
   clearTimeout(botTimer);
@@ -608,7 +618,7 @@ function boardSVG(legal,pref){
   const v=vb||FULL;
   return `<svg class="map" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of Veridia">
   <defs>${hatch}<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
-  <text x="${ROT?FULL.x+26:FULL.x+FULL.w-30}" y="${ROT?FULL.y+48:FULL.y+FULL.h-40}" text-anchor="${ROT?"start":"end"}" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
+  <text transform="translate(${FULL.x+FULL.w-20} ${FULL.y+FULL.h*.64}) rotate(-90)" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="26" fill="#0f3b47">VERIDIA</text>
   <g${ROT?' transform="rotate(90)"':""}>
   <g filter="url(#sh)"><path d="${coast.map(seg).join("")}" stroke="#f4efe2" stroke-width="16" stroke-linecap="round"/>${tiles}</g>
   <path d="${coast.map(seg).join("")}" stroke="#0f3b47" stroke-width="4" stroke-linecap="round" fill="none"/>
@@ -617,7 +627,7 @@ function boardSVG(legal,pref){
   ${pref&&pref.bloc?[...pref].map(z=>`<g class="prefz" pointer-events="none"><path d="${ZPERIM[z].map(seg).join("")}" stroke="#fff" stroke-width="11" stroke-linecap="round" fill="none" opacity=".85"/><path d="${ZPERIM[z].map(seg).join("")}" stroke="${BLOCS[pref.bloc][1]}" stroke-width="6" stroke-linecap="round" fill="none"/></g>`).join(""):""}
   ${slots}${fxLayer()}${labels}
   </g>
-  <g transform="${ROT?`translate(${FULL.x+56} ${FULL.y+112})`:`translate(${FULL.x+52} ${FULL.y+FULL.h-50})`}" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
+  <g transform="translate(${FULL.x+FULL.w-34} ${FULL.y+FULL.h-40})" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
   </svg>`;
 }
 
@@ -791,7 +801,7 @@ function deskHTML(me){
   const boardLive=S.over||!mine()||(live&&(gm!==null||pm||r>0));
   const market=S.over?"":`<div class="${buyable||canRefresh?"":"dim"}"><div class="mhead"><h3>Voter market</h3><span class="row" style="gap:6px">${live?throwBtn(me):""}${refreshBtn()}</span></div><div class="vc">${S.market.map((vc,i)=>vcardHTML(vc,i,live&&buyOK(me,vc),me,22,false)).join("")}</div>
     <p class="note" style="margin:6px 0 0">${live?"Pay with the policies shown, in any mix. Hover a card to see which territories its voters prefer.":mine()?"Choose a policy first.":"Prices shown for the player whose turn it is."}</p></div>`;
-  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
+  return `<div class="desk"><div class="boardbox ${boardLive?"":"dim"}" id="bb"><div class="tip" id="tip" hidden></div>${recapBtn()}${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,live),prefFor(me))}</div>
    <div class="side">${!S.over&&!mine()?waitCard():S.phase==="act"?actCard():overlayHTML(me)}${market}<div class="mats ${S.over?"":"quiet"}">${matsHTML()}</div>
    <div class="quiet"><details><summary>Game log</summary><ol class="log">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>${menuHTML()}</div></div></div>`;
 }
@@ -1016,7 +1026,7 @@ function render(){
   const wide=WIDE.matches;
   if(S.phase!=="act"||!mine()){pm=null;pp=null;thr=false}
   const onMap=mine()&&S.phase==="act"&&view==="map";
-  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
+  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${recapBtn()}${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
   const peekBtn=`<button class="btn" id="peek" aria-label="Show the map">Map</button>`;
   /* phone layout: the top bar only informs (who, status, Menu); actions live in a bottom bar where thumbs rest,
@@ -1072,7 +1082,7 @@ function render(){
   }
   if(wide)ab=ctx="";
   const vkey=[wide,S.over,S.turn,S.phase,view,peek,hideOv,tradeOv,!!pm,mine()].join("|"),fresh=vkey!==lastVkey;lastVkey=vkey;
-  app.innerHTML=`<div class="stage${ab?" hasab":""}"><div class="tb">${bar}</div><div class="main${fresh?" vin":""}">${main}</div>${ab?`<div class="ab">${ctx?`<div class="abc">${ctx}</div>`:""}${ab}</div>`:""}</div>${pwListHTML(me)}${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
+  app.innerHTML=`<div class="stage${ab?" hasab":""}"><div class="tb">${bar}</div><div class="main${fresh?" vin":""}">${main}</div>${ab?`<div class="ab">${ctx?`<div class="abc">${ctx}</div>`:""}${ab}</div>`:""}</div>${recapHTML()}${pwListHTML(me)}${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
   if(ON)wireCommon();
   app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
@@ -1097,7 +1107,7 @@ function render(){
   on("ppx",()=>{pp=null;render()});
   on("ppplay",()=>{const k=pp;pp=null;act({type:"power",pw:k})});
   on("ppgo",()=>{pm=pp==="appeal"?{pw:"appeal"}:{pw:pp,cells:[]};pp=null;gm=null;view="map";render()});
-  on("trayp",()=>{trayPw=!trayPw;render()});
+  on("trayp",()=>{trayPw=!trayPw;render()});on("recapb",()=>{recapOpen=true;render()});on("recapx",()=>{recapOpen=false;render()});
   app.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{view=b.dataset.nav;gm=null;trayPw=false;render()});
   on("pmx",()=>{pm=null;render()});on("undop",()=>{placeBloc=null;act({type:"undo"})});
   on("pmok",()=>{const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)});

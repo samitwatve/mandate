@@ -312,7 +312,7 @@ function apply0(prev,a){
     st.vdisc.push(vc);st.market[a.idx]=null;st.market[a.idx]=drawV(st);st.cleared=(st.cleared||0)+1;
     st.log.unshift(`${me.name} threw out a market card${free?" with Signal towers":""}.`);
   }else throw Error("Unknown move.");
-  if(st.log.length>40)st.log.length=40;
+  if(st.log.length>150)st.log.length=150;
   return st;
 }
 function payIncome(st,q){const pl=st.players[q],got={};

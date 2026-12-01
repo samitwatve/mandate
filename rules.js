@@ -191,7 +191,16 @@ function scores(st){const sc=st.players.map(()=>0);for(const z of Object.keys(ZI
 /* the mandate: more than half of all electoral points ends the game at the end of that player's turn */
 const TOTAL_POINTS=Object.keys(ZONES).reduce((s,z)=>s+ZONES[z][1],0),MANDATE=Math.floor(TOTAL_POINTS/2)+1;
 
+/* undo: the move right after a placement may take it back. The state before the placement rides along as
+   st.undo and any other move drops it, so only the latest placement can be undone, once. */
 function apply(prev,a){
+  if(a.type==="undo"){
+    if(!prev.undo||prev.over)throw Error("There's no placement to undo.");
+    const st=structuredClone(prev.undo);st.log.unshift(`${st.players[st.turn].name} took back a placement.`);return st}
+  const st=apply0(prev,a);
+  if(a.type==="place"){const snap=structuredClone(prev);delete snap.undo;st.undo=snap}else delete st.undo;
+  return st}
+function apply0(prev,a){
   const st=structuredClone(prev),p=st.turn,me=st.players[p];
   st.fx=st.fx||{};st.players.forEach(pl=>{pl.powers=pl.powers||[]});
   if(st.over)throw Error("The game is over.");

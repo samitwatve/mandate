@@ -68,12 +68,31 @@ body.play{height:100dvh;overflow:hidden}
  .overlay .card .trow{display:flex;gap:8px}.overlay .card .trow>.btn{flex:1;min-height:46px}
 }
 .stage.hasab{grid-template-rows:auto minmax(0,1fr) auto}
-.ab{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;align-items:center;padding:8px;border-radius:14px;background:linear-gradient(#174a57,var(--rim));box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),0 -4px 14px rgba(0,0,0,.3)}
-.ab .abm{grid-column:1/-1;order:-1}.ab .abm:empty{display:none}.ab .abr{justify-content:flex-end}
+.ab{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;padding:8px;border-radius:14px;background:linear-gradient(#174a57,var(--rim));box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),0 -4px 14px rgba(0,0,0,.3)}
+.ab .abm{flex-wrap:nowrap}.ab .abr{justify-content:flex-end}
+.tray{display:flex;gap:5px;align-items:flex-end;justify-content:center;overflow-x:auto;scrollbar-width:none;padding:5px 8px 9px;margin:0 -2px;border-radius:8px;
+ background:linear-gradient(#7a5434 0 72%,#5b3d24 72% 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.3),0 3px 6px rgba(0,0,0,.35)}
+.tray::-webkit-scrollbar{display:none}
+.tile{flex:none;position:relative;width:38px;height:40px;border:0;border-radius:6px;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:linear-gradient(#fff8e6,#ead9b4);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),inset 0 0 0 1.5px rgba(0,0,0,.12),0 2px 0 #3d2816;transition:transform .12s}
+.tile.v .tl{width:24px;height:24px;border-radius:50%;background:var(--b);color:#fff;font:800 13px/24px Archivo,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
+.tile.v.on{transform:translateY(-5px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 2.5px var(--gold),0 6px 8px rgba(0,0,0,.35)}
+.tile.p{width:52px;background:radial-gradient(circle at 50% 30%,#2a2a2a,#0c0e11);box-shadow:inset 0 0 0 1.5px #e0b347,inset 0 -3px 0 rgba(0,0,0,.4),0 2px 0 #3d2816}
+.tile.p .tl{color:#f6d27a;font-size:16px;line-height:1}.tile.p .tn{color:#f6d27a;font:700 9.5px/1.1 Archivo,sans-serif;margin-top:1px}
+.tile.u{width:44px;background:linear-gradient(#e9eef2,#c9d3db)}.tile.u .tl{font:900 18px/1 Archivo,sans-serif;color:#17202b}.tile.u .tn{font:700 9.5px/1.1 Archivo,sans-serif;color:#17202b;margin-top:1px}
+.tsep{flex:none;width:2px;align-self:stretch;margin:2px 3px;background:rgba(0,0,0,.25);border-radius:1px}
+.ab .abc:has(.tray){margin-bottom:2px}
+.ab .btn.endt{background:linear-gradient(#f6d27a,#e0b347);color:#17202b;box-shadow:inset 0 0 0 2px #17202b,0 3px 0 #17202b;font-weight:800}
+.ab .btn.endt.hot{animation:endglow 1.6s ease-in-out infinite}
+@keyframes endglow{50%{box-shadow:inset 0 0 0 2px #17202b,0 3px 0 #17202b,0 0 0 4px rgba(246,210,122,.45)}}
+@media(prefers-reduced-motion:reduce){.ab .btn.endt.hot{animation:none}}
+.ab .bchip .nm{display:none}.ab .abx{display:flex;gap:6px;justify-content:center}.ab .bchip{min-height:36px}.ab .abc{padding-bottom:2px}
 .ab .abc{grid-column:1/-1;order:-2;color:#fff;font-size:14px;text-align:center;min-height:0}
 .ab .abc .picker{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .ab .abl,.ab .abr{display:flex;gap:6px}.ab .abm{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.ab .btn{min-height:44px;padding:6px 12px;font-size:14px}
+.ab .btn{min-height:42px;padding:5px 10px;font-size:14px;white-space:nowrap}
+.ab .pwfab{min-height:42px;padding:5px 11px}
+@media(max-width:380px){.ab .btn,.ab .pwfab{padding:5px 8px;font-size:13px}.ab{gap:6px 5px;padding:7px 6px}}
 .tb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 8px 6px 12px;border-radius:14px;background:linear-gradient(#174a57,var(--rim));box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),0 6px 14px rgba(0,0,0,.35)}
 .who{font:400 18px/1.1 "Alfa Slab One",Georgia,serif;display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--paper)}
 .who svg{filter:drop-shadow(0 0 4px rgba(242,193,78,.8))}
@@ -621,11 +640,11 @@ const vcardHTML=(vc,i,ok,me,pw,big)=>{if(!vc)return `<div></div>`;if(isPower(vc)
 /* ---- power cards: your hand, the throw-out valve, and the play panel ---- */
 const freeThrow=()=>has(S,S.turn,"G");
 const canThrow=me=>S.phase==="act"&&mine()&&(S.cleared||0)<(freeThrow()?2:1)&&(freeThrow()||total(me.res)>=THROW_COST)&&S.market.some(Boolean);
-const throwBtn=me=>canThrow(me)||thr?`<button class="btn ${thr?"main":""}" id="throw" title="${freeThrow()?"Signal towers: throw out up to 2 market cards per turn, free":`Once per turn, pay ${THROW_COST} policy points (taken from what you hold most of) to throw out one market card`}">${thr?"Cancel":freeThrow()?`Throw out (free, ${2-(S.cleared||0)} left)`:`Throw out (${THROW_COST} pts)`}</button>`:"";
+const throwBtn=me=>canThrow(me)||thr?`<button class="btn ${thr?"main":""}" id="throw" title="${freeThrow()?"Signal towers: throw out up to 2 market cards per turn, free":`Once per turn, pay ${THROW_COST} policy points (taken from what you hold most of) to throw out one market card`}">${thr?"Cancel":freeThrow()?`Throw out free (${2-(S.cleared||0)})`:`Throw out · ${THROW_COST}`}</button>`:"";
 const fxLine=()=>{const on=Object.keys(S.fx||{}).filter(k=>S.fx[k]);return on.length?`<p class="fx">In play this turn: ${on.map(k=>`<b>${POWERS[k][0]}</b>`).join(", ")}</p>`:""};
 /* phone map: open your powers without going back to the market */
 const pwFab=()=>{const me=S.players[S.turn],n=(me.powers||[]).filter(k=>POWERS[k]).length;
-  return mine()&&S.phase==="act"&&n&&!pm&&!pp?`<button class="pwfab" id="pwfab" aria-label="Your powers">★ Powers ${n}</button>`:""};
+  return mine()&&S.phase==="act"&&n&&!pm&&!pp?`<button class="pwfab" id="pwfab" aria-label="Your powers (${n})">★ ${n}</button>`:""};
 const pwListHTML=me=>pwOpen&&!pp?`<div class="overlay"><div class="card"><div class="who2">★ Your powers<button class="btn" id="pwx" style="margin-left:auto">Close</button></div>${handHTML(me)||`<p>No powers to play right now.</p>`}<p class="note">Tap one to see what it does and play it.</p></div></div>`:"";
 const handHTML=me=>{const h=me.powers||[];if(!h.length||!mine()||S.phase!=="act")return "";
   return `<div class="hand"><span class="note">Your powers</span>${h.filter(k=>POWERS[k]).map(k=>`<button class="pchip" data-pw="${k}" ${S.fx&&S.fx[k]?"disabled":""} title="${esc(POWERS[k][1])}">★ ${POWERS[k][0]}</button>`).join("")}</div>`};
@@ -646,6 +665,13 @@ function marketScreen(me){
    ${fxLine()}${handHTML(me)}<div class="big">${S.market.map((vc,i)=>vcardHTML(vc,i,buyOK(me,vc),me,40,true)).join("")}</div>
    <div class="foot"><span class="note">${thr?"Tap the card to throw out.":`Pay with the policies shown, in any mix.${r?` ${r} in reserve.`:""}`}</span></div></div>`;
 }
+const TILE_NM={redistrict:"Redraw",persuade:"Persuade",appeal:"Swing",deport:"Deport",payday:"Payday"};
+/* the tray: one tile per voter in reserve (tap to choose who to place) and one per power card (tap to play) */
+const trayHTML=me=>{const k0=curBloc(me),pw=(me.powers||[]).filter(k=>POWERS[k]);
+  const vt=BK.flatMap(k=>Array.from({length:me.reserve[k]},(_,n)=>`<button class="tile v ${k===k0?"on":""}" data-pb="${k}" aria-pressed="${k===k0}" aria-label="${BLOCS[k][0]} voter" style="--b:${BLOCS[k][1]}"><span class="tl">${MARK[k]}</span></button>`));
+  const pt=pw.map(k=>`<button class="tile p" data-pw="${k}" aria-label="Power: ${POWERS[k][0]}"><span class="tl">★</span><span class="tn">${TILE_NM[k]||POWERS[k][0]}</span></button>`);
+  const ut=S.undo?`<span class="tsep"></span><button class="tile u" id="undop" aria-label="Undo your last placement"><span class="tl">↶</span><span class="tn">Undo</span></button>`:"";
+  return vt.length||pt.length||ut?`<div class="tray" role="group" aria-label="Your voters and powers">${vt.join("")}${pt.length&&vt.length?'<span class="tsep"></span>':""}${pt.join("")}${ut}</div>`:""};
 /* reserve picker: which bloc to place next */
 const pickerHTML=me=>{const k0=curBloc(me);return BK.filter(k=>me.reserve[k]>0).map(k=>`<button class="bchip ${k===k0?"on":""}" data-pb="${k}" aria-pressed="${k===k0}" title="${esc(homeText(k))}">${bdg(k,20)}<span class="nm">${BLOCS[k][0]}</span><b>${me.reserve[k]}</b></button>`).join("")};
 
@@ -723,7 +749,7 @@ function deskHTML(me){
     const k=curBloc(me);
     const hint=pm?`<b>${esc(pmLine())}</b>`:gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?(k==="ind"?"Choose who to place, then click a slot. Independents prefer nowhere, so place them wherever a majority needs them.":`Choose who to place, then click a slot. <b>Gold</b> slots are in territories ${BLOCS[k][0]} voters prefer.`):nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
     return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}${fxLine()}<p>${hint}</p>${pm?`<div class="row">${pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm (1 voter)</button>`:""}<button class="btn" id="pmx">Cancel</button></div>`:handHTML(me)}${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}${pollingLine()}
-    <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
+    <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}${S.undo?`<button class="btn" id="undop">↶ Undo placement</button>`:""}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
   const live=S.phase==="act"&&mine();
   const buyable=live&&gm===null&&!pm&&(thr||S.market.some(vc=>buyOK(me,vc)));
   const canRefresh=false;
@@ -961,7 +987,7 @@ function render(){
   /* phone layout: the top bar only informs (who, status, Menu); actions live in a bottom bar where thumbs rest,
      always in the same order: switch screen on the left, this screen's actions in the middle, End turn on the right */
   let ab="",ctx="";const menuBtn=`<button class="btn" id="menu">Menu</button>`;
-  const endBtn=hot=>`<button class="btn ${hot?"main":""}" id="end">End turn</button>`;
+  const endBtn=hot=>`<button class="btn endt ${hot?"hot":""}" id="end">End turn</button>`;
   const abar=(left,mid,right)=>`<div class="abl">${left||""}</div><div class="abm">${mid||""}</div><div class="abr">${right||""}</div>`;
   if(!wide&&peek&&mine()&&!S.over&&!onMap){
     /* phone: a look at the map from any screen of your turn; Back returns to it */
@@ -974,17 +1000,18 @@ function render(){
   }else if(mine()&&S.phase==="act"&&view==="market"){
     bar=`<span class="who" title="${esc(me.name)} · Round ${S.round}">${pawnIcon(me.color,22)}</span>${purse(me)}${menuBtn}`;
     const canTrade=total(me.res)>=tradeCost(S,S.turn);
+    ctx=`<span class="abx">${throwBtn(me)}${canTrade?`<button class="btn" id="tradeopen" aria-label="Trade ${tradeCost(S,S.turn)} points for 1">Trade ${tradeCost(S,S.turn)}:1</button>`:""}</span>`;if(ctx==='<span class="abx"></span>')ctx="";
     ab=abar(`<button class="btn ${r?"main":""}" id="tomap">${r?`Place ${r} →`:"Map"}</button>`,
-      `${throwBtn(me)}${canTrade?`<button class="btn" id="tradeopen">Trade ${tradeCost(S,S.turn)} for 1</button>`:""}`,
+      "",
       endBtn(!r&&!S.market.some(vc=>buyOK(me,vc))));
     main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Bank<button class="btn" id="tradex">Close</button></div><p>Give ${tradeCost(S,S.turn)} points, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
     bar=`<span class="who" title="${esc(me.name)} · Round ${S.round}">${pawnIcon(me.color,22)}</span>${purse(me)}${menuBtn}`;
     if(pm){ctx=`<b>${esc(pmLine())}</b>`;ab=abar(`<button class="btn" id="pmx">Cancel</button>`,"",pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm</button>`:"")}
     else if(gm!==null){ctx=`<b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b>`;ab=abar(`<button class="btn" id="gmx">Cancel</button>`)}
-    else{ctx=r?`<span class="picker">${pickerHTML(me)}</span>`:"";
+    else{ctx=trayHTML(me);
       ab=abar(`<button class="btn ${!r&&S.market.some(vc=>buyOK(me,vc))?"main":""}" id="tomkt">← Market</button>`,
-        `<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}">Gerrymander</button>${pwFab()}`,
+        `<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}">Gerrymander</button>`,
         endBtn(!r&&!canGerry(S,S.turn)))}
     main=board;
   }else{
@@ -1017,7 +1044,7 @@ function render(){
   on("ppx",()=>{pp=null;render()});
   on("ppplay",()=>{const k=pp;pp=null;act({type:"power",pw:k})});
   on("ppgo",()=>{pm=pp==="appeal"?{pw:"appeal"}:{pw:pp,cells:[]};pp=null;gm=null;view="map";render()});
-  on("pmx",()=>{pm=null;render()});
+  on("pmx",()=>{pm=null;render()});on("undop",()=>{placeBloc=null;act({type:"undo"})});
   on("pmok",()=>{const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)});
   on("throw",()=>{thr=!thr;render()});
   app.querySelectorAll("[data-throw]").forEach(b=>b.onclick=()=>{thr=false;act({type:"clear",idx:+b.dataset.throw,pay:PK.reduce((a,k)=>me.res[k]>me.res[a]?k:a)})});

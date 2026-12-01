@@ -24,7 +24,9 @@ const BLOCS={
   ind:["Independent","#7d8590",[],[]]
 };
 const BK=Object.keys(BLOCS);
-const IND_PRICE=3,IND_CARDS=4;
+/* Independents: the cheapest voter (1 point each, any policy) and the most common (24 voters in 12 cards,
+   against 15 for each bloc), but Swing appeal can take them all from a territory */
+const IND_PRICE=1,IND_SETS=[[1,4],[2,4],[3,4]],IND_CARDS=IND_SETS.reduce((s,[,c])=>s+c,0);
 const COLORS=[["#c62f3b","Crimson"],["#1d4fa3","Cobalt"],["#f2f2ec","Ivory"],["#2b2e35","Charcoal"]];
 /* hex island, odd rows shifted right; letters are territories, dots are sea */
 const MAP=["......ABB........","...AAAABBBBBCC...",".DAAAAABBBBBCCC..",".DAAAAAEEEBBCCCCC",".DDDAAAAEEEBCCCCC","DDDDDDEEEEGGGGG..","..DDDDDFFEGGGGGG.",".DDDDDFFFFFGGGG..","...DDDDFFFFFGG...","......FFFFF......"];
@@ -102,14 +104,16 @@ const POWERS={
   deport:["Deport","Remove 2 voters from one territory for good."],
   payday:["Double payday","Collect your income again right now."]};
 const POWER_COPIES=3,POWER_MAX=3,THROW_COST=3,POWER_PRICE=5;
+/* Swing appeal comes up twice as often, to keep Independents a gamble */
+const POWER_COPIES_OF={appeal:6};
 const isPower=vc=>!!(vc&&vc.pw);
 /* a sealed power's price is random (3 of one policy + 2 of another), so the price never gives the power away */
 /* every power costs the same (5 points of any policies), so a sealed card's price gives nothing away */
 function powerCard(st,k){return{pw:k,price:POWER_PRICE}}
 function voterDeck(st){const out=[];
   for(const k of BK){if(k==="ind")continue;for(let i=0;i<3;i++)out.push({bloc:k,n:1,price:PRICE[1]});for(let i=0;i<3;i++)out.push({bloc:k,n:2,price:PRICE[2]});for(let i=0;i<2;i++)out.push({bloc:k,n:3,price:PRICE[3]})}
-  for(let i=0;i<IND_CARDS;i++)out.push(i<3?{bloc:"ind",n:1,price:IND_PRICE}:{bloc:"ind",n:2,price:IND_PRICE*2});
-  for(const k of Object.keys(POWERS))for(let i=0;i<POWER_COPIES;i++)out.push(powerCard(st,k));
+  for(const [n,c] of IND_SETS)for(let i=0;i<c;i++)out.push({bloc:"ind",n,price:IND_PRICE*n});
+  for(const k of Object.keys(POWERS))for(let i=0;i<(POWER_COPIES_OF[k]||POWER_COPIES);i++)out.push(powerCard(st,k));
   return shuffle(st,out)}
 /* the policies a card can be paid with: the bloc's two, or any policy for Independents */
 const payWith=vc=>isPower(vc)?PK:BLOCS[vc.bloc][2].length?BLOCS[vc.bloc][2]:PK;
@@ -150,9 +154,19 @@ const legalCells=st=>st.cells.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
 /* income: every 3 voters of one bloc in a territory that bloc prefers earn 1 point a turn, no cap,
    paid in that territory's own policy (ZONE_PAY); older note:
    each point goes to whichever of that bloc's two policies the player holds fewer of */
+/* income each turn:
+   - like-minded voters: every 3 of a bloc in a territory it prefers pay 1 point of that territory's policy;
+     your Independents there act as wildcards that complete a group: each bloc group there may borrow up to 2 of them
+     to reach its next 3 (they never pay on their own)
+   - majority dividend: holding a territory's majority pays its policy by size: 1 per 6 slots, at least 1 */
+const dividend=z=>Math.max(1,Math.floor(ZI[z].length/6));
 function incomeSources(st,p){const out=[];
-  for(const z of Object.keys(ZI))for(const k of BK){if(!likes(k,z))continue; /* Independents like nowhere, so never pay */
-    const n=ZI[z].filter(i=>st.cells[i]===p&&st.blocs[i]===k).length;if(n>=3)out.push({z,k,n,pts:Math.floor(n/3)})}
+  for(const z of Object.keys(ZI)){
+    const mine=ZI[z].filter(i=>st.cells[i]===p);let wild=mine.filter(i=>st.blocs[i]==="ind").length;
+    const groups=BK.filter(k=>k!=="ind"&&likes(k,z)).map(k=>({k,n:mine.filter(i=>st.blocs[i]===k).length,w:0})).filter(g=>g.n>0);
+    for(const g of [...groups].sort((a,b)=>(3-a.n%3)%3-(3-b.n%3)%3)){const need=(3-g.n%3)%3;if(need&&need<=wild){g.w+=need;wild-=need}}
+    for(const g of groups){const pts=Math.floor((g.n+g.w)/3);if(pts)out.push({z,k:g.k,n:g.n+g.w,wild:g.w,pts})}
+    if(holderOf(st,z)===p)out.push({z,k:null,div:true,pts:dividend(z)})}
   return out}
 const incomeOf=(st,p)=>incomeSources(st,p).reduce((s,o)=>s+o.pts,0);
 const scarcest=(res,keys)=>keys.reduce((a,k)=>res[k]<res[a]?k:a,keys[0]);
@@ -315,4 +329,4 @@ function next(st){
   enforceLimit(st,q,"answer");
   draw(st)}
 
-export {POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

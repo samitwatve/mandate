@@ -410,7 +410,7 @@ addEventListener("error",e=>{if(!/import|export|SyntaxError|module/i.test(String
 addEventListener("load",()=>setTimeout(()=>sessionStorage.removeItem("mandate-reloaded"),5000));
 </script>
 <script type="module">
-import {resign,dividend,winners,liveSeats,unlocked,unlockRound,PLACE_CAP,placedIn,reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
+import {decisionGain,PORT_BONUS,resign,dividend,winners,liveSeats,unlocked,unlockRound,PLACE_CAP,placedIn,reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
 import {botMove,BOT_NAMES,randomFav} from "./bot.js";
 {
 /* ---- board geometry (drawn once) ---- */
@@ -642,8 +642,7 @@ function boardSVG(legal,pref){
 
 const purse=me=>`<span class="purse" aria-label="Your policy points">${PK.map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
 const incomeLine=me=>S.income&&S.income.who===S.turn&&Object.keys(S.income.got).length?`<div class="rv"><span>Loyal voters paid</span>${plus(S.income.got)}</div>`:"";
-const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus?`<span>(including a head start of ${S.reveal.bonus})</span>`:""}</div>`:"";
-const pollingLine=()=>{if(!has(S,S.turn,"B"))return "";const c=ON?S.peek:peekChoice(S);if(c===null||c===undefined)return "";const ch=CHOICES[c];return `<p class="note" style="color:#4f5a67"><b>Polling:</b> next choice is ${POL[ch[1][1]][0]} or ${POL[ch[2][1]][0]}.</p>`};
+const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus||S.reveal.port?`<span>(including ${[S.reveal.bonus?`a head start of ${S.reveal.bonus}`:"",S.reveal.port?`+${S.reveal.port} Port revenue`:""].filter(Boolean).join(" and ")})</span>`:""}</div>`:"";
 
 /* bank: tap a policy you hold 3 of to give 3, then tap the one you want */
 function tradeBlock(me){
@@ -666,7 +665,7 @@ function overlayHTML(me){
   }
   if(!mine())return waitCard();
   if(S.phase==="answer"){
-    const c=CHOICES[S.card],gain=PICK+(me.bonus||0);
+    const c=CHOICES[S.card],gain=decisionGain(S,S.turn);
     return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small></div>${drawBanner()}${incomeLine(me)}${feed.length&&!WIDE.matches?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}<p class="q">${esc(c[0])}</p>
     ${[1,2].map(k=>{const pk=c[k][1];return `<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span class="ot"><span>${esc(c[k][0])}</span><span class="om">${tok(pk,undefined)}<b>+${gain}</b><span class="lk">liked by ${likedBy(pk).map(b=>bdg(b,16)+BLOCS[b][0]).join(" ")}</span></span></span></button>`}).join("")}${turnActsHTML()}</div>`;
   }
@@ -836,7 +835,7 @@ function deskHTML(me){
     const nothingLeft=r===0&&!S.market.some(vc=>buyOK(me,vc))&&!canGerry(S,S.turn);
     const k=curBloc(me);
     const hint=pm?`<b>${esc(pmLine())}</b>`:gm==="from"?"<b>Gerrymander:</b> click the voter to move.":typeof gm==="number"?"<b>Gerrymander:</b> click where it goes.":k?(k==="ind"?"Choose who to place, then click a slot. Independents prefer nowhere, so place them wherever a majority needs them.":`Choose who to place, then click a slot. <b>Gold</b> slots are in territories ${BLOCS[k][0]} voters prefer.`):nothingLeft?"Nothing left to do this turn.":"Win over voters from the market below.";
-    return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}${fxLine()}<p>${hint}</p>${pm?`<div class="row">${pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm (1 voter)</button>`:""}<button class="btn" id="pmx">Cancel</button></div>`:handHTML(me)}${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}${pollingLine()}
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,22)}Your move</div>${revealHTML()}${incomeLine(me)}${fxLine()}<p>${hint}</p>${pm?`<div class="row">${pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm (1 voter)</button>`:""}<button class="btn" id="pmx">Cancel</button></div>`:handHTML(me)}${r&&gm===null?`<div class="row picker">${pickerHTML(me)}</div>`:""}${gm===null?`<p class="note" style="color:#4f5a67">${esc(gmLine())}</p>`:""}
     <div class="row">${gm!==null?`<button class="btn" id="gmx">Cancel gerrymander</button>`:`<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"}>Gerrymander</button>`}${S.undo?`<button class="btn" id="undop">↶ Undo placement</button>`:""}<button class="btn ${nothingLeft?"main":""}" id="end">End turn</button></div>${anytimeTrade(me)}</div>`};
   const live=S.phase==="act"&&mine();
   const buyable=live&&gm===null&&!pm&&(thr||S.market.some(vc=>buyOK(me,vc)));

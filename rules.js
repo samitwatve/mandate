@@ -35,7 +35,7 @@ const HAND=12,HX=34,MARKET=4,PICK=3,INCOME_CAP=Infinity,START_EACH=1;
 /* each territory's income is paid in one themed policy, liked by a bloc that calls it home */
 const ZONE_PAY={A:"c",B:"o",C:"s",D:"t",E:"f",F:"t",G:"b"};
 /* territory perks: whoever wins a territory keeps its perk for the rest of the game */
-const PERKS={A:["Power broker","Power cards cost you 3 policy points instead of 5"],B:["Polling","See next turn's policy choice in advance"],C:["Granary","Hold up to 15 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Hill farms","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
+const PERKS={A:["Power broker","Power cards cost you 3 policy points instead of 5"],B:["Port revenue","Every decision pays you 2 extra points"],C:["Granary","Hold up to 15 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Hill farms","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
 /* a territory's perk belongs to whoever holds its majority (more than half its slots), or its winner once it's full */
 const holderOf=(st,z)=>{if(z in st.won)return st.won[z];if(!ZI[z])return -1;const n=ZI[z].length;
   for(let q=0;q<st.players.length;q++)if(ZI[z].filter(i=>st.cells[i]===q).length*2>n)return q;return -1};
@@ -153,7 +153,9 @@ function newGame(names,seed){
   for(let i=0;i<MARKET;i++)st.market.push(drawV(st));draw(st);return st;
 }
 function draw(st){if(!st.deck.length){st.deck=shuffle(st,st.discard);st.discard=[];st.log.unshift("The policy deck is reshuffled.")}st.card=st.deck.pop()}
-const peekChoice=st=>st.deck.length?st.deck[st.deck.length-1]:null;
+/* Old Harbor perk (Port revenue): +2 on every decision. decisionGain is what a decision pays this player now */
+const PORT_BONUS=2;
+const decisionGain=(st,p)=>PICK+(st.players[p].bonus||0)+(has(st,p,"B")?PORT_BONUS:0);
 /* voters can go anywhere */
 /* at most PLACE_CAP voters can be placed in one territory per turn (gerrymanders and powers don't count) */
 const PLACE_CAP=3;
@@ -236,9 +238,9 @@ function apply0(prev,a){
   if(a.type==="answer"){
     if(st.phase!=="answer")throw Error("Already chose a policy.");
     const o=CHOICES[st.card][a.opt+1];if(!o)throw Error("Pick one of the two policies.");
-    const gain=PICK+(me.bonus||0);me.res[o[1]]+=gain;
+    const port=has(st,p,"B")?PORT_BONUS:0,gain=decisionGain(st,p);me.res[o[1]]+=gain;
     st.log.unshift(`${me.name} backed ${POL[o[1]][0]} (+${gain}): “${o[0]}”`);
-    st.reveal={pol:o[1],n:gain,bonus:me.bonus||0};me.bonus=0;st.discard.push(st.card);st.card=null;st.phase="act";
+    st.reveal={pol:o[1],n:gain,bonus:me.bonus||0,port};me.bonus=0;st.discard.push(st.card);st.card=null;st.phase="act";
     enforceLimit(st,p,"act");
   }else if(a.type==="buy"){
     /* buying is allowed before the decision too, with whatever you can already afford */
@@ -376,4 +378,4 @@ function next(st){
   enforceLimit(st,q,"answer");
   draw(st)}
 
-export {resign,drawVote,winners,liveSeats,forfeit,UNLOCK_AFTER,unlockRound,unlocked,PLACE_CAP,placedIn,reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {decisionGain,PORT_BONUS,resign,drawVote,winners,liveSeats,forfeit,UNLOCK_AFTER,unlockRound,unlocked,PLACE_CAP,placedIn,reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

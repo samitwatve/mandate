@@ -61,6 +61,19 @@ button{font:inherit;font-size:15px}
 /* play stage */
 body.play{height:100dvh;overflow:hidden}
 .stage{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;height:100dvh;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+@media(max-width:1099px){
+ .stage.hasab .tb{flex-wrap:nowrap}.stage.hasab .tb #menu{margin-left:auto;flex:none}
+ .stage.hasab .tb .purse{min-width:0;overflow-x:auto;scrollbar-width:none}
+ .overlay .card>.row:last-child{display:flex;gap:8px}.overlay .card>.row:last-child>.btn{flex:1;min-height:46px}
+ .overlay .card .trow{display:flex;gap:8px}.overlay .card .trow>.btn{flex:1;min-height:46px}
+}
+.stage.hasab{grid-template-rows:auto minmax(0,1fr) auto}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;align-items:center;padding:8px;border-radius:14px;background:linear-gradient(#174a57,var(--rim));box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),0 -4px 14px rgba(0,0,0,.3)}
+.ab .abm{grid-column:1/-1;order:-1}.ab .abm:empty{display:none}.ab .abr{justify-content:flex-end}
+.ab .abc{grid-column:1/-1;order:-2;color:#fff;font-size:14px;text-align:center;min-height:0}
+.ab .abc .picker{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.ab .abl,.ab .abr{display:flex;gap:6px}.ab .abm{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ab .btn{min-height:44px;padding:6px 12px;font-size:14px}
 .tb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 8px 6px 12px;border-radius:14px;background:linear-gradient(#174a57,var(--rim));box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),0 6px 14px rgba(0,0,0,.35)}
 .who{font:400 18px/1.1 "Alfa Slab One",Georgia,serif;display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--paper)}
 .who svg{filter:drop-shadow(0 0 4px rgba(242,193,78,.8))}
@@ -572,7 +585,7 @@ function tradeBlock(me){
   return `<p style="margin:0">Give: <span class="give">${give.map(k=>tokenSVG(k)).join("")||`<span class="note" style="color:#4f5a67">pick ${c} below</span>`}</span></p>
     <div class="row">${PK.map(k=>`<button class="btn sq" data-give="${k}" ${left[k]>0&&give.length<c?"":"disabled"} aria-label="Give ${POL[k][0]}" title="${POL[k][0]}">${tok(k,left[k],false)}</button>`).join("")}</div>
     <p style="margin:8px 0 0">Get:</p><div class="row">${PK.map(k=>`<button class="btn sq" data-get="${k}" style="${get===k?"border-color:#17202b;box-shadow:0 0 0 2px #17202b":""}" aria-pressed="${get===k}" aria-label="Get ${POL[k][0]}" title="${POL[k][0]}">${tokenSVG(k)}</button>`).join("")}</div>
-    <div class="row" style="margin-top:8px"><button class="btn main" id="trade" ${give.length===c&&get?"":"disabled"}>Trade</button><button class="btn" id="clear" ${give.length||get?"":"disabled"}>Clear</button></div>`;
+    <div class="row trow" style="margin-top:8px"><button class="btn" id="clear" ${give.length||get?"":"disabled"}>Clear</button><button class="btn main" id="trade" ${give.length===c&&get?"":"disabled"}>Trade</button></div>`;
 }
 const anytimeTrade=me=>total(me.res)>=tradeCost(S,S.turn)?`<details class="trade" id="tdet" ${tradeOpen?"open":""}><summary>Bank: trade ${tradeCost(S,S.turn)} points for 1</summary>${tradeBlock(me)}</details>`:"";
 const refreshBtn=()=>"";
@@ -585,7 +598,7 @@ function overlayHTML(me){
   if(!mine())return waitCard();
   if(S.phase==="answer"){
     const c=CHOICES[S.card],gain=PICK+(me.bonus||0);
-    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small>${!WIDE.matches?`<button class="btn" id="peek" style="margin-left:auto">View map</button>`:""}</div>${incomeLine(me)}${feed.length&&!WIDE.matches?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}<p class="q">${esc(c[0])}</p>
+    return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small></div>${incomeLine(me)}${feed.length&&!WIDE.matches?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}<p class="q">${esc(c[0])}</p>
     ${[1,2].map(k=>{const pk=c[k][1];return `<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span class="ot"><span>${esc(c[k][0])}</span><span class="om">${tok(pk,undefined)}<b>+${gain}</b><span class="lk">liked by ${likedBy(pk).map(b=>bdg(b,16)+BLOCS[b][0]).join(" ")}</span></span></span></button>`}).join("")}</div>`;
   }
   if(S.phase==="discard"){
@@ -623,7 +636,7 @@ const ppHTML=me=>{if(!pp)return "";const [nm,txt]=POWERS[pp];let body="";
   if(pp==="persuade"||pp==="deport"||pp==="appeal")body=any?`${pp==="appeal"?`<ul class="swl">${swingList()}</ul>`:""}<div class="row"><button class="btn main" id="ppgo">${pp==="appeal"?"Choose the territory on the map":"Choose voters on the map"}</button></div>`
     :`<p class="err">${pp==="persuade"?"There are no opponent voters on the map yet.":pp==="deport"?"There are no voters on the map yet.":"No one else has Independents on the map."}</p>`;
   else body=`<div class="row"><button class="btn main" id="ppplay">Play ${nm}</button></div>`;
-  return `<div class="overlay"><div class="card"><div class="who2">★ ${nm}<button class="btn" id="ppx">Close</button></div><p>${txt}</p>${body}<p class="note" style="color:#4f5a67">Single use. Its effect lasts until the end of this turn.</p></div></div>`};
+  return `<div class="overlay"><div class="card"><div class="who2">★ ${nm}<button class="btn" id="ppx">Close</button></div><p>${txt}</p><p class="note" style="color:#4f5a67">Single use. Its effect lasts until the end of this turn.</p>${body}</div></div>`};
 const pmLine=()=>!pm?"":pm.pw==="appeal"?"Swing appeal: tap a glowing territory"
   :!pmZone()?`${pm.pw==="persuade"?"Persuasion":"Deport"}: tap a glowing territory`
   :`${pm.pw==="persuade"?"Persuasion":"Deport"} in ${ZONES[pmZone()][0]}: tap up to 2 ${pm.pw==="persuade"?"opponent ":""}voters (${pm.cells.length} chosen)`;
@@ -631,8 +644,7 @@ function marketScreen(me){
   const r=reserveTotal(me);
   return `<div class="mscreen">${S.reveal||incomeLine(me)?`<div class="reveal">${revealHTML()}${incomeLine(me)}</div>`:""}
    ${fxLine()}${handHTML(me)}<div class="big">${S.market.map((vc,i)=>vcardHTML(vc,i,buyOK(me,vc),me,40,true)).join("")}</div>
-   <div class="foot"><span class="note">${thr?"Tap the card to throw out.":`Pay with the policies shown, in any mix.${r?` ${r} in reserve.`:""}`}</span>${throwBtn(me)}${refreshBtn()}${total(me.res)>=tradeCost(S,S.turn)?`<button class="btn" id="tradeopen">Trade ${tradeCost(S,S.turn)} for 1</button>`:""}
-     <button class="btn ${r?"main":""}" id="tomap">${r?`Place ${r} voter${r>1?"s":""} →`:"Go to the map →"}</button><button class="btn ${!r&&!S.market.some(vc=>buyOK(me,vc))?"main":""}" id="end">End turn</button></div></div>`;
+   <div class="foot"><span class="note">${thr?"Tap the card to throw out.":`Pay with the policies shown, in any mix.${r?` ${r} in reserve.`:""}`}</span></div></div>`;
 }
 /* reserve picker: which bloc to place next */
 const pickerHTML=me=>{const k0=curBloc(me);return BK.filter(k=>me.reserve[k]>0).map(k=>`<button class="bchip ${k===k0?"on":""}" data-pb="${k}" aria-pressed="${k===k0}" title="${esc(homeText(k))}">${bdg(k,20)}<span class="nm">${BLOCS[k][0]}</span><b>${me.reserve[k]}</b></button>`).join("")};
@@ -946,27 +958,43 @@ function render(){
   const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
   const peekBtn=`<button class="btn" id="peek" aria-label="Show the map">Map</button>`;
+  /* phone layout: the top bar only informs (who, status, Menu); actions live in a bottom bar where thumbs rest,
+     always in the same order: switch screen on the left, this screen's actions in the middle, End turn on the right */
+  let ab="",ctx="";const menuBtn=`<button class="btn" id="menu">Menu</button>`;
+  const endBtn=hot=>`<button class="btn ${hot?"main":""}" id="end">End turn</button>`;
+  const abar=(left,mid,right)=>`<div class="abl">${left||""}</div><div class="abm">${mid||""}</div><div class="abr">${right||""}</div>`;
   if(!wide&&peek&&mine()&&!S.over&&!onMap){
     /* phone: a look at the map from any screen of your turn; Back returns to it */
-    bar=`<span class="who">${pawnIcon(me.color,22)}Map <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}<button class="btn main" id="peekx">Back</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}Map <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}${menuBtn}`;
+    ab=abar(`<button class="btn main" id="peekx">← Back</button>`);
     main=board;
   }else if(wide){
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}${S.over?'<span style="margin-right:auto"></span>':purse(me)}<button class="btn" id="menu">Help</button>`;
     main=deskHTML(me);
   }else if(mine()&&S.phase==="act"&&view==="market"){
-    bar=`<span class="who">${pawnIcon(me.color,22)}Win voters <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}${peekBtn}<button class="btn" id="menu">Menu</button>`;
+    bar=`<span class="who" title="${esc(me.name)} · Round ${S.round}">${pawnIcon(me.color,22)}</span>${purse(me)}${menuBtn}`;
+    const canTrade=total(me.res)>=tradeCost(S,S.turn);
+    ab=abar(`<button class="btn ${r?"main":""}" id="tomap">${r?`Place ${r} →`:"Map"}</button>`,
+      `${throwBtn(me)}${canTrade?`<button class="btn" id="tradeopen">Trade ${tradeCost(S,S.turn)} for 1</button>`:""}`,
+      endBtn(!r&&!S.market.some(vc=>buyOK(me,vc))));
     main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Bank<button class="btn" id="tradex">Close</button></div><p>Give ${tradeCost(S,S.turn)} points, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(onMap){
-    bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)}</span>
-      ${pm?`<span class="gmline"><b>${esc(pmLine())}</b></span><span style="margin-right:auto"></span>${pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm</button>`:""}<button class="btn" id="pmx">Cancel</button>`:gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><span style="margin-right:auto"></span><button class="btn" id="gmx">Cancel</button>`:`<span class="picker">${r?pickerHTML(me):`<span class="gmline">No voters in reserve</span>`}</span><button class="btn ${!r&&S.market.some(vc=>buyOK(me,vc))?"main":""}" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}">Gerrymander</button>`}
-      <button class="btn ${r||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button>${pwFab()}<button class="btn" id="menu">Menu</button>`;
+    bar=`<span class="who" title="${esc(me.name)} · Round ${S.round}">${pawnIcon(me.color,22)}</span>${purse(me)}${menuBtn}`;
+    if(pm){ctx=`<b>${esc(pmLine())}</b>`;ab=abar(`<button class="btn" id="pmx">Cancel</button>`,"",pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm</button>`:"")}
+    else if(gm!==null){ctx=`<b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b>`;ab=abar(`<button class="btn" id="gmx">Cancel</button>`)}
+    else{ctx=r?`<span class="picker">${pickerHTML(me)}</span>`:"";
+      ab=abar(`<button class="btn ${!r&&S.market.some(vc=>buyOK(me,vc))?"main":""}" id="tomkt">← Market</button>`,
+        `<button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}">Gerrymander</button>${pwFab()}`,
+        endBtn(!r&&!canGerry(S,S.turn)))}
     main=board;
   }else{
-    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span>${mine()&&!S.over&&!hideOv&&S.phase!=="answer"?peekBtn:""}<button class="btn" id="menu">Menu</button>`;
+    bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span>${menuBtn}`;
+    if(mine()&&!S.over&&!hideOv)ab=abar(`<button class="btn" id="peek" aria-label="Show the map">View map</button>`);
     main=board+(hideOv||(!mine()&&!S.over)?"":`<div class="overlay">${overlayHTML(me)}</div>`);
   }
+  if(wide)ab=ctx="";
   const vkey=[wide,S.over,S.turn,S.phase,view,peek,hideOv,tradeOv,!!pm,mine()].join("|"),fresh=vkey!==lastVkey;lastVkey=vkey;
-  app.innerHTML=`<div class="stage"><div class="tb">${bar}</div><div class="main${fresh?" vin":""}">${main}</div></div>${pwListHTML(me)}${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
+  app.innerHTML=`<div class="stage${ab?" hasab":""}"><div class="tb">${bar}</div><div class="main${fresh?" vin":""}">${main}</div>${ab?`<div class="ab">${ctx?`<div class="abc">${ctx}</div>`:""}${ab}</div>`:""}</div>${pwListHTML(me)}${ppHTML(me)}${drawer?drawerHTML():""}${err?`<div class="toast" role="alert">${esc(err)}</div>`:""}${info?`<div class="toast ok">${esc(info)}</div>`:""}`;
   if(ON)wireCommon();
   app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));

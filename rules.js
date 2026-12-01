@@ -33,7 +33,7 @@ const HAND=12,HX=34,MARKET=4,PICK=3,INCOME_CAP=Infinity,START_EACH=1;
 /* each territory's income is paid in one themed policy, liked by a bloc that calls it home */
 const ZONE_PAY={A:"c",B:"o",C:"s",D:"t",E:"f",F:"t",G:"b"};
 /* territory perks: whoever wins a territory keeps its perk for the rest of the game */
-const PERKS={A:["Polling","See next turn's policy choice in advance"],B:["Power broker","Power cards cost you 3 policy points instead of 5"],C:["Granary","Hold up to 15 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Hill farms","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
+const PERKS={A:["Power broker","Power cards cost you 3 policy points instead of 5"],B:["Polling","See next turn's policy choice in advance"],C:["Granary","Hold up to 15 policy points"],D:["Industry","+1 point of your scarcest policy each turn"],E:["Seat of power","Gerrymander twice per turn"],F:["Hill farms","+1 free Conservative voter in your reserve each turn"],G:["Signal towers","Throw out up to 2 market cards per turn, free"]};
 /* a territory's perk belongs to whoever holds its majority (more than half its slots), or its winner once it's full */
 const holderOf=(st,z)=>{if(z in st.won)return st.won[z];if(!ZI[z])return -1;const n=ZI[z].length;
   for(let q=0;q<st.players.length;q++)if(ZI[z].filter(i=>st.cells[i]===q).length*2>n)return q;return -1};
@@ -115,8 +115,8 @@ function voterDeck(st){const out=[];
 const payWith=vc=>isPower(vc)?PK:BLOCS[vc.bloc][2].length?BLOCS[vc.bloc][2]:PK;
 /* a voter card's price this turn (Cut-price campaign takes 2 off) */
 const priceOf=(vc,disc=0)=>Math.max(1,vc.price-disc);
-/* power cards cost POWER_PRICE, or 3 for whoever holds Northreach (Power broker) */
-const powerPrice=(st,p)=>has(st,p,"B")?3:POWER_PRICE;
+/* power cards cost POWER_PRICE, or 3 for whoever holds Northreach (A, Power broker) */
+const powerPrice=(st,p)=>has(st,p,"A")?3:POWER_PRICE;
 const canBuy=(res,vc,disc=0,pwp=POWER_PRICE)=>!!vc&&(isPower(vc)?total(res)>=pwp:payWith(vc).reduce((s,k)=>s+res[k],0)>=priceOf(vc,disc));
 /* pay from the policy you hold most of first */
 function payFor(res,vc,disc=0,pwp=POWER_PRICE){if(isPower(vc)){for(let i=0;i<pwp;i++){const k=PK.reduce((a,b)=>res[b]>res[a]?b:a);res[k]--}return}

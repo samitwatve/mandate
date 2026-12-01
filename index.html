@@ -625,7 +625,7 @@ const RULES=`On your turn, choose one of two policies and gain ${PICK} points of
 const purse=me=>`<span class="purse" aria-label="Your policy points">${PK.map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
 const incomeLine=me=>S.income&&S.income.who===S.turn&&Object.keys(S.income.got).length?`<div class="rv"><span>Loyal voters paid</span>${plus(S.income.got)}</div>`:"";
 const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus?`<span>(including a head start of ${S.reveal.bonus})</span>`:""}</div>`:"";
-const pollingLine=()=>{if(!has(S,S.turn,"A"))return "";const c=ON?S.peek:peekChoice(S);if(c===null||c===undefined)return "";const ch=CHOICES[c];return `<p class="note" style="color:#4f5a67"><b>Polling:</b> next choice is ${POL[ch[1][1]][0]} or ${POL[ch[2][1]][0]}.</p>`};
+const pollingLine=()=>{if(!has(S,S.turn,"B"))return "";const c=ON?S.peek:peekChoice(S);if(c===null||c===undefined)return "";const ch=CHOICES[c];return `<p class="note" style="color:#4f5a67"><b>Polling:</b> next choice is ${POL[ch[1][1]][0]} or ${POL[ch[2][1]][0]}.</p>`};
 
 /* bank: tap a policy you hold 3 of to give 3, then tap the one you want */
 function tradeBlock(me){

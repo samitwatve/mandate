@@ -98,7 +98,7 @@ export class GameRoom extends DurableObject {
   view(seat) {
     const r = this.room, st = r.state ? structuredClone(r.state) : null;
     if (st) {
-      if (seat >= 0 && has(st, seat, "A")) st.peek = peekChoice(st);
+      if (seat >= 0 && has(st, seat, "B")) st.peek = peekChoice(st);
       st.deckCount = st.deck.length; st.vdeckCount = st.vdeck.length;
       delete st.seed; delete st.deck; delete st.vdeck; delete st.discard; delete st.vdisc;
       if (st.undo) st.undo = true; /* only whether a placement can be undone; the saved state holds the deck */

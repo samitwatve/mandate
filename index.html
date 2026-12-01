@@ -551,17 +551,66 @@ function flyCard(b){if(RM.matches)return;const r=b.getBoundingClientRect(),c=b.c
   requestAnimationFrame(()=>{const w=document.querySelector(".tb .who")||document.querySelector(".mat.cur")||document.body,t=w.getBoundingClientRect();
     const dx=t.left+Math.min(t.width,60)/2-(r.left+r.width/2),dy=t.top+t.height/2-(r.top+r.height/2);
     c.animate([{transform:"none",opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.18) rotate(-8deg)`,opacity:.3}],{duration:600,easing:"cubic-bezier(.5,0,.75,0)"}).onfinish=()=>c.remove()})}
+/* ---- sound effects: synthesised with Web Audio, so no files to download. Browsers only allow audio after
+   a tap, so the audio engine starts on the first tap. On iPhone the silent switch mutes it. ---- */
+const SND={on:(()=>{try{return localStorage.getItem("mandate-sound")!=="off"}catch(e){return true}})(),ctx:null,master:null};
+function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+  SND.ctx=new C();SND.master=SND.ctx.createGain();SND.master.gain.value=.55;SND.master.connect(SND.ctx.destination)}
+  if(SND.ctx.state==="suspended")SND.ctx.resume();return SND.ctx}
+addEventListener("pointerdown",()=>{if(SND.on)actx()},{passive:true});
+function tone(t,f,dur,{type="sine",to=0,vol=.2,attack=.006}={}){const c=SND.ctx,o=c.createOscillator(),g=c.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(SND.master);o.start(t);o.stop(t+dur+.05)}
+function hiss(t,dur,{from=500,to=2500,vol=.15}={}){const c=SND.ctx,n=Math.ceil(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  src.buffer=b;f.type="bandpass";f.Q.value=1.2;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.3);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(f);f.connect(g);g.connect(SND.master);src.start(t);src.stop(t+dur+.05)}
+const SFX={
+  pop:t=>tone(t,520,.1,{type:"triangle",to:900,vol:.28}),
+  drop:t=>tone(t,420,.09,{type:"triangle",to:640,vol:.13}),
+  coin:t=>{tone(t,988,.09,{type:"square",vol:.07});tone(t+.075,1319,.22,{type:"square",vol:.07})},
+  chime:t=>[660,880,1320].forEach((f,i)=>tone(t+i*.07,f,.5,{vol:.14})),
+  flip:t=>{hiss(t,.18,{from:900,to:3000,vol:.12});tone(t,300,.18,{type:"triangle",to:700,vol:.12})},
+  gone:t=>tone(t,240,.3,{type:"triangle",to:70,vol:.3}),
+  whoosh:t=>hiss(t,.35,{from:350,to:2600,vol:.2}),
+  sting:t=>{[392,494,587].forEach(f=>tone(t,f,.55,{type:"sawtooth",vol:.05}));hiss(t,.25,{from:2000,to:600,vol:.08})},
+  fanfare:t=>[523,659,784,1047].forEach((f,i)=>tone(t+i*.11,f,i===3?.7:.18,{type:"triangle",vol:.2})),
+  sad:t=>[392,330,262].forEach((f,i)=>tone(t+i*.16,f,i===2?.6:.2,{vol:.18})),
+  bell:t=>{tone(t,880,.9,{vol:.18});tone(t,1760,.5,{vol:.05});tone(t+.12,1320,.8,{vol:.1})},
+  tick:t=>tone(t,1250,.06,{type:"square",vol:.04}),
+  click:t=>tone(t,700,.04,{type:"square",vol:.05}),
+  win:t=>{[523,659,784].forEach((f,i)=>tone(t+i*.12,f,.2,{type:"triangle",vol:.2}));[523,659,784,1047].forEach(f=>tone(t+.4,f,1.1,{type:"triangle",vol:.09}))},
+  lose:t=>[440,415,392,370].forEach((f,i)=>tone(t+i*.22,f,i===3?.9:.25,{type:"triangle",vol:.16}))};
+function sfx(name,delayMs=0){if(!SND.on||!SFX[name]||document.hidden)return;const c=actx();if(!c||c.state!=="running")return;
+  try{SFX[name](c.currentTime+.01+delayMs/1000)}catch(e){}}
+/* which sounds a change of state makes. Other players' moves replay staggered, like their animations */
+function soundsFor(prev,next){const me=meSeat(),mineMove=prev.turn===me&&me!=null,news=next.log.slice(0,Math.max(0,next.log.length-prev.log.length)).join(" ");
+  if(next.over&&!prev.over){sfx(winners(next).includes(me)?"win":"lose");return}
+  if(next.turn===me&&prev.turn!==me&&!next.over){sfx("bell");if(fx&&fx.inc)fx.inc.src.forEach((_,n)=>sfx("tick",500+n*180))}
+  if(prev.phase==="answer"&&next.phase!=="answer"&&prev.turn===next.turn)sfx("chime");
+  if(/ played /.test(news))sfx("sting");
+  if(/ gerrymandered /.test(news)){sfx("whoosh");return}
+  if(/ traded /.test(news))sfx("click");
+  if(/ won over | bought a sealed /.test(news))sfx("coin");
+  let k=0;next.cells.forEach((o,i)=>{const p=prev.cells[i];if(p===o)return;const d=mineMove?k*70:Math.min(k*260,1600);k++;
+    sfx(p===null?(mineMove?"pop":"drop"):o===null?"gone":"flip",d)})}
 function announce(prev,next){
   if(!prev||!next||!next.players)return;try{fx=mkFx(prev,next)}catch(e){fx=null}
+  try{soundsFor(prev,next)}catch(e){}
   const me=meSeat(),lines=[];
   /* perks and points follow whoever holds the majority, full or not; only a change of holder is news */
   for(const z of Object.keys(ZI)){const a=holderOf(prev,z),b=holderOf(next,z),nm=ZONES[z][0];
     if(a!==b){
+      if(b>=0&&b===me){sfx("fanfare",250);}
       if(b>=0&&b===me)banner("Majority in "+nm,`You hold more than half its slots: its perk, ${PERKS[z][0]} (${PERKS[z][1].replace(/\.$/,"").toLowerCase()}), is yours while you keep it, and gerrymandering is unlocked. Its ${ZONES[z][1]} points count for you while you hold it.`,next.players[b].color);
       else if(b>=0)lines.push(`${next.players[b].name} took a majority in ${nm}.`);
+      if(a>=0&&a===me)sfx("sad",250);
       if(a>=0&&a===me)banner("Majority lost in "+nm,`You no longer hold more than half its slots, so its ${ZONES[z][1]} points and ${PERKS[z][0]} are no longer yours.`,next.players[a].color,true);
       else if(a>=0&&b<0)lines.push(`${prev.players[a].name} lost the majority in ${nm}.`)}
-    else if(b>=0&&b===me&&z in next.won&&!(z in prev.won))
+    else if(b>=0&&b===me&&z in next.won&&!(z in prev.won)){sfx("fanfare",250);}
+    if(a===b&&b>=0&&b===me&&z in next.won&&!(z in prev.won))
       banner(`${nm} is full`,`Every slot is taken and the majority is yours: its ${ZONES[z][1]} points and ${PERKS[z][0]} stay yours unless a voter is moved out and someone overtakes you.`,next.players[me].color,false,true)}
   if(lines.length)feed=[...feed,...lines].slice(-8);
 }
@@ -797,7 +846,7 @@ const endOptsHTML=()=>{const me=meSeat();if(!ON||S.over||me==null||S.players[me]
 const turnActsHTML=()=>{if(S.over)return "";if(ON)return endOptsHTML()?`<div class="row tacts">${endOptsHTML()}</div>`:"";
   return S.solo?`<div class="row tacts">${actBtn("sresign","Resign","Confirm")}${actBtn("snew","New game","Confirm")}</div>`:""};
 const gameActsHTML=()=>`<div class="row" style="margin-top:8px">${endOptsHTML()}${ON?actBtn("invite","Copy invite link"):""}${actBtn("games","← My games")}</div>`;
-const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">← My games</button></div>${endOptsHTML()?`<div class="row">${endOptsHTML()}</div><p class="note" style="margin:4px 0 0">Resigning takes you out of the game; your voters stay on the map. A draw ends the game with no winner once every player still in agrees.</p>`:""}${notifyHTML()}<p class="note" style="margin:6px 0 0">My games keeps your seat: start or play other games, then come back to this one from the list. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
+const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">← My games</button><button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button></div>${endOptsHTML()?`<div class="row">${endOptsHTML()}</div><p class="note" style="margin:4px 0 0">Resigning takes you out of the game; your voters stay on the map. A draw ends the game with no winner once every player still in agrees.</p>`:""}${notifyHTML()}<p class="note" style="margin:6px 0 0">My games keeps your seat: start or play other games, then come back to this one from the list. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button><button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button></div>`};
 function drawerHTML(){
   const wide=WIDE.matches;
   return `<div class="drawer" id="dr"><div role="dialog" aria-label="${wide?"Help":"Menu"}">
@@ -1176,6 +1225,7 @@ function render(){
   on("ppx",()=>{pp=null;render()});
   on("ppplay",()=>{const k=pp;pp=null;act({type:"power",pw:k})});
   on("ppgo",()=>{pm=pp==="appeal"?{pw:"appeal"}:{pw:pp,cells:[]};pp=null;gm=null;view="map";render()});
+  on("sndb",()=>{SND.on=!SND.on;try{localStorage.setItem("mandate-sound",SND.on?"on":"off")}catch(e){}if(SND.on){actx();sfx("chime")}render()});
   on("trayp",()=>{trayPw=!trayPw;render()});on("recapb",()=>{recapOpen=true;render()});on("recapx",()=>{recapOpen=false;render()});
   app.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{view=b.dataset.nav;gm=null;trayPw=false;render()});
   on("pmx",()=>{pm=null;render()});on("undop",()=>{placeBloc=null;act({type:"undo"})});

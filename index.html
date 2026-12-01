@@ -370,6 +370,7 @@ body:has(.stage.hasab) .nudge{bottom:calc(max(8px,env(safe-area-inset-bottom)) +
 .sb .rv .t{color:#fff;opacity:1;font:700 10px/1 Archivo,sans-serif}.sb .rv .t svg{width:9px!important;height:11px!important}
 .ab [data-act]{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;font-size:15px}.abl:has([data-act]),.abr:has([data-act]){display:flex;gap:6px;flex:1 1 auto}
 .ttab .tok{white-space:normal;align-items:flex-start}
+.tacts{margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08);justify-content:flex-end}.tacts .btn{min-height:36px;font-size:14px;padding:4px 14px}
 .mapchips{position:absolute;left:10px;top:10px;z-index:4;display:flex;gap:6px;align-items:center}.roundp{min-height:34px;display:inline-flex;align-items:center;padding:4px 12px;border-radius:99px;background:rgba(15,26,36,.88);color:var(--gold,#f2c14e);font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25),0 4px 10px rgba(0,0,0,.3)}.recapb{position:static;min-height:34px;padding:4px 12px;border:0;border-radius:99px;cursor:pointer;background:rgba(15,26,36,.88);color:var(--cream);font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25),0 4px 10px rgba(0,0,0,.3)}
 .recapl{margin:4px 0 0;padding-left:22px;max-height:min(60vh,520px);overflow:auto;font-size:14px;line-height:1.45}.recapl li+li{margin-top:5px}
 .feed{pointer-events:none;position:absolute;left:10px;top:52px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
@@ -409,7 +410,7 @@ addEventListener("error",e=>{if(!/import|export|SyntaxError|module/i.test(String
 addEventListener("load",()=>setTimeout(()=>sessionStorage.removeItem("mandate-reloaded"),5000));
 </script>
 <script type="module">
-import {dividend,winners,liveSeats,unlocked,unlockRound,PLACE_CAP,placedIn,reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
+import {resign,dividend,winners,liveSeats,unlocked,unlockRound,PLACE_CAP,placedIn,reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
 import {botMove,BOT_NAMES,randomFav} from "./bot.js";
 {
 /* ---- board geometry (drawn once) ---- */
@@ -656,18 +657,18 @@ const anytimeTrade=me=>total(me.res)>=tradeCost(S,S.turn)?`<details class="trade
 const refreshBtn=()=>"";
 /* the bank screen when you're under the limit: trade 3 for 1 */
 const bankHTML=me=>{const c=tradeCost(S,S.turn);return `<div class="card"><div class="who2">Bank</div><p>Give ${c} points of one policy, get 1 point of another. You hold ${total(me.res)} of ${limitOf(S,S.turn)}.</p>${PK.some(k=>me.res[k]>=c)?tradeBlock(me):`<p class="note">You need ${c} points of one policy to trade.</p>`}</div>`};
-const decidedHTML=me=>`<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small></div>${drawBanner()}${revealHTML()||'<p class="note">You have made this turn\'s decision.</p>'}${incomeLine(me)}${feed.length?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}</div>`;
+const decidedHTML=me=>`<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small></div>${drawBanner()}${revealHTML()||'<p class="note">You have made this turn\'s decision.</p>'}${incomeLine(me)}${feed.length?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}${turnActsHTML()}</div>`;
 function overlayHTML(me){
   if(S.phase==="over"){
     const sc=scores(S),ws=winners(S),best=ws.length?sc[ws[0]]:0,w=ws.map(i=>esc(S.players[i].name));
-    return `<div class="card"><div class="who2">Election result</div><p class="q">${S.drawn?"The players agreed to a draw. Nobody wins.":S.byForfeit?`${esc(S.players[S.winner].name)} wins: every other player resigned or forfeited.`:S.timedOut?`No moves for 24 hours, so the game ended. ${w.length>1?"Tied: "+w.join(" and "):w[0]+" leads"} with ${best} points.`:S.mandate!=null?`${esc(S.players[S.mandate].name)} wins the mandate with ${best} of ${TOTAL_POINTS} electoral points.`:w.length>1?"A tie between "+w.join(" and ")+` with ${best} points.`:w[0]+` takes the mandate with ${best} points.`}</p>
+    return `<div class="card"><div class="who2">Election result</div><p class="q">${S.solo&&S.players[S.solo.human].resigned?"You resigned. ":""}${S.drawn?"The players agreed to a draw. Nobody wins.":S.byForfeit?`${esc(S.players[S.winner].name)} wins: every other player resigned or forfeited.`:S.timedOut?`No moves for 24 hours, so the game ended. ${w.length>1?"Tied: "+w.join(" and "):w[0]+" leads"} with ${best} points.`:S.mandate!=null?`${esc(S.players[S.mandate].name)} wins the mandate with ${best} of ${TOTAL_POINTS} electoral points.`:w.length>1?"A tie between "+w.join(" and ")+` with ${best} points.`:w[0]+` takes the mandate with ${best} points.`}</p>
     <p>${S.players.map((p,i)=>`${esc(p.name)} ${sc[i]}`).join(", ")}</p><div class="row"><button class="btn main" id="new">${ON?"← My games":"New game"}</button><button class="btn" id="hide">See the map</button></div></div>`;
   }
   if(!mine())return waitCard();
   if(S.phase==="answer"){
     const c=CHOICES[S.card],gain=PICK+(me.bonus||0);
     return `<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small></div>${drawBanner()}${incomeLine(me)}${feed.length&&!WIDE.matches?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}<p class="q">${esc(c[0])}</p>
-    ${[1,2].map(k=>{const pk=c[k][1];return `<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span class="ot"><span>${esc(c[k][0])}</span><span class="om">${tok(pk,undefined)}<b>+${gain}</b><span class="lk">liked by ${likedBy(pk).map(b=>bdg(b,16)+BLOCS[b][0]).join(" ")}</span></span></span></button>`}).join("")}</div>`;
+    ${[1,2].map(k=>{const pk=c[k][1];return `<button class="opt" data-opt="${k-1}"><span class="box" aria-hidden="true"></span><span class="ot"><span>${esc(c[k][0])}</span><span class="om">${tok(pk,undefined)}<b>+${gain}</b><span class="lk">liked by ${likedBy(pk).map(b=>bdg(b,16)+BLOCS[b][0]).join(" ")}</span></span></span></button>`}).join("")}${turnActsHTML()}</div>`;
   }
   if(S.phase==="discard"){
     const c=tradeCost(S,S.turn);
@@ -793,6 +794,9 @@ let confirmQ="";
 const actBtn=(act,label,confirm,main)=>`<button class="btn${main?" main":""}" data-act="${act}" ${confirm&&confirmQ===act?'style="background:#b5542e;color:#fff"':""}>${confirm&&confirmQ===act?confirm:label}</button>`;
 const endOptsHTML=()=>{const me=meSeat();if(!ON||S.over||me==null||S.players[me].out)return "";const offered=S.draw&&S.draw[me];
   return `${offered?actBtn("drawno","Withdraw draw"):actBtn("draw",S.draw?"Agree draw":"Offer draw","Confirm")}${actBtn("resign","Resign","Confirm")}`};
+/* the Decision card is each turn's home screen, so the game actions live in its footer */
+const turnActsHTML=()=>{if(S.over)return "";if(ON)return endOptsHTML()?`<div class="row tacts">${endOptsHTML()}</div>`:"";
+  return S.solo?`<div class="row tacts">${actBtn("sresign","Resign","Confirm")}${actBtn("snew","New game","Confirm")}</div>`:""};
 const gameActsHTML=()=>`<div class="row" style="margin-top:8px">${endOptsHTML()}${ON?actBtn("invite","Copy invite link"):""}${actBtn("games","← My games")}</div>`;
 const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">← My games</button></div>${endOptsHTML()?`<div class="row">${endOptsHTML()}</div><p class="note" style="margin:4px 0 0">Resigning takes you out of the game; your voters stay on the map. A draw ends the game with no winner once every player still in agrees.</p>`:""}${notifyHTML()}<p class="note" style="margin:6px 0 0">My games keeps your seat: start or play other games, then come back to this one from the list. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button></div>`};
 function drawerHTML(){
@@ -1054,6 +1058,10 @@ function wireActs(){app.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>
   if((a==="resign"||a==="draw")&&confirmQ!==a){confirmQ=a;return render()}
   if(a==="resign")return sendAct("resign",{});if(a==="draw"||a==="drawyes")return sendAct("draw",{agree:true});if(a==="drawno")return sendAct("draw",{agree:false});
   if(a==="invite")return copy(gameURL(ON.id),"Invite link copied");
+  if(a==="sresign"||a==="snew"){if(confirmQ!==a){confirmQ=a;return render()}confirmQ="";
+    if(a==="snew"){clearTimeout(botTimer);S=null;hist=[];drawer=false;hideOv=false;save();return render()}
+    /* solo: resigning ends the game at once; the best-placed bot wins */
+    clearTimeout(botTimer);S=resign(S,S.solo.human);if(!S.over){S.over=true;S.phase="over"}hist=[];hideOv=false;save();return render()}
   if(a==="games"){if(ON)return leaveOnline();save();clearTimeout(botTimer);S=null;hist=[];drawer=false;setupView()}})}
 function waitCard(){
   const cur=S.players[S.turn];

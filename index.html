@@ -549,7 +549,7 @@ function boardSVG(legal,pref){
   ${pref&&pref.bloc?[...pref].map(z=>`<g class="prefz" pointer-events="none"><path d="${ZPERIM[z].map(seg).join("")}" stroke="#fff" stroke-width="11" stroke-linecap="round" fill="none" opacity=".85"/><path d="${ZPERIM[z].map(seg).join("")}" stroke="${BLOCS[pref.bloc][1]}" stroke-width="6" stroke-linecap="round" fill="none"/></g>`).join(""):""}
   ${slots}${fxLayer()}${labels}
   </g>
-  <g transform="${ROT?`translate(${FULL.x+56} ${FULL.y+112}) rotate(90)`:`translate(${FULL.x+52} ${FULL.y+FULL.h-50})`}" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
+  <g transform="${ROT?`translate(${FULL.x+56} ${FULL.y+112})`:`translate(${FULL.x+52} ${FULL.y+FULL.h-50})`}" opacity=".85"><circle r="22" fill="none" stroke="#0f3b47" stroke-width="2"/><path d="M0-26L5 0L0 26L-5 0Z" fill="#0f3b47"/><path d="M-26 0L0 4L26 0L0-4Z" fill="#0f3b47" opacity=".55"/><text y="-30" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" font-size="12" fill="#0f3b47">N</text></g>
   </svg>`;
 }
 

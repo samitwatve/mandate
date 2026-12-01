@@ -254,7 +254,7 @@ body.play{height:100dvh;overflow:hidden}
 details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;align-items:center}
 
 /* pop-ups, menu drawer, toast */
-.how{border-bottom:1px solid rgba(0,0,0,.1);padding:10px 0}.how summary{font-weight:700;font-size:16px;cursor:pointer;color:var(--ink)}.how p{margin:8px 0 4px;font-size:15px;line-height:1.45;color:var(--ink)}.how ul{margin:0;padding-left:20px;font-size:15px;line-height:1.45;color:var(--ink)}.how li{margin:4px 0}.how li b,.how p b{font-weight:700}
+.hh{font:400 16px/1.2 "Alfa Slab One",Georgia,serif;margin:12px 0 2px}.note.hp{margin:0;font-size:14.5px;line-height:1.5}.hp b{font-weight:700}
 .overlay{position:absolute;inset:0;z-index:3;display:flex;padding:14px;overflow:auto;background:rgba(8,14,20,.55);backdrop-filter:blur(2px);border-radius:18px}
 .overlay .card{width:min(560px,100%);margin:auto}
 @media(max-width:760px){.tb .who small{display:none}.purse .note{display:none}.purse{gap:5px;padding:4px 9px}
@@ -407,7 +407,7 @@ addEventListener("error",e=>{if(!/import|export|SyntaxError|module/i.test(String
 addEventListener("load",()=>setTimeout(()=>sessionStorage.removeItem("mandate-reloaded"),5000));
 </script>
 <script type="module">
-import {winners,liveSeats,unlocked,unlockRound,PLACE_CAP,placedIn,reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
+import {dividend,winners,liveSeats,unlocked,unlockRound,PLACE_CAP,placedIn,reprice,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,holderOf,MANDATE,TOTAL_POINTS,ZONE_PAY,THROW_COST,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck,POWERS,POWER_MAX,isPower,priceOf} from "./rules.js";
 import {botMove,BOT_NAMES,randomFav} from "./bot.js";
 {
 /* ---- board geometry (drawn once) ---- */
@@ -636,7 +636,6 @@ function boardSVG(legal,pref){
   </svg>`;
 }
 
-const RULES=`On your turn, choose one of two policies and gain ${PICK} points of it (the second player starts with 1 Independent voter in reserve, the third and fourth with 2, and the fourth also gains 2 extra points on their first pick). Then win over voters from the market: each card is one bloc and costs points in any mix of that bloc's two policies (1 voter for 2 points, 2 for 3, 3 for 4). Cards stay in the market until someone buys them; once per turn you may pay ${THROW_COST} policy points, taken from what you hold most of, to throw one out (Signal towers: up to 2 a turn, free). A few cards are sealed powers: each costs ${POWER_PRICE} points of any policies (3 with Power broker), and its power stays hidden until you buy it. Hold up to ${POWER_MAX} and play them on any of your turns; each is single use and lasts that turn. Independents are swing voters: they cost ${IND_PRICE} point each in any policy and have no home; on their own they earn nothing, but they can complete an income group (up to 2 per group). Place your voters anywhere. Every 3 voters of one bloc in a territory that bloc prefers earn you 1 point of that territory's own policy at the start of each of your turns, with no cap, and each majority you hold pays a dividend too. You may place at most 3 voters in one territory per turn. Any time in your turn you may trade 3 points of one policy to the bank for 1 of another. Once per turn, if you hold more than half of a territory's slots, you may gerrymander: move one voter (anyone's) out of that territory into any empty slot of a neighbouring territory, into it from a neighbouring territory, or between two neighbouring territories that both border it. The voter needs an empty slot to land in; if it leaves a full territory, that territory reopens and its winner loses the points and perk until it fills again. When a territory fills, whoever has the most voters there wins its majority number as points, like an electoral college, and takes its perk; a tie means nobody does. You can hold at most ${HAND} policy points (15 with Granary). The moment you go over, from a pick, income or a power, you must trade with the bank (3 of one policy for 1 of another, which lowers your total by 2) until you're back under, before doing anything else. Online, a player who makes no move for 24 hours on their turn forfeits: their voters leave the map and play continues without them; the last player left wins. Any player may resign at any time (their voters stay on the map), and the game ends in a draw if every player still in agrees to one. Opening rounds: territory perks, gerrymanders and power cards stay locked until after round 5 with 2 players, round 4 with 3 and round 2 with 4 (cards can still be bought). Win the mandate: at the end of your turn, if the territories you hold are worth ${MANDATE} or more of the ${TOTAL_POINTS} electoral points, you win at once. Otherwise the game ends when the map is full, and the most electoral points wins.`;
 const purse=me=>`<span class="purse" aria-label="Your policy points">${PK.map(k=>tok(k,me.res[k],false)).join("")}<span class="note">${total(me.res)} of ${limitOf(S,S.turn)}</span></span>`;
 const incomeLine=me=>S.income&&S.income.who===S.turn&&Object.keys(S.income.got).length?`<div class="rv"><span>Loyal voters paid</span>${plus(S.income.got)}</div>`:"";
 const revealHTML=()=>S.reveal?`<div class="rv"><span>You backed</span>${tok(S.reveal.pol,undefined)}<b>+${S.reveal.n}</b>${S.reveal.bonus?`<span>(including a head start of ${S.reveal.bonus})</span>`:""}</div>`:"";
@@ -756,73 +755,31 @@ const zoneTip=z=>{const n=ZI[z].length,open=ZI[z].filter(i=>S.cells[i]===null).l
   <div class="tr"><b>Preferred by:</b> ${prefBy(z).map(k=>`<span class="ts">${bdg(k,15)} ${BLOCS[k][0]}</span>`).join("")}</div>
   <div class="tr"><b>Income:</b> <span class="ts">${tokenSVG(ZONE_PAY[z])} ${POL[ZONE_PAY[z]][0]}</span></div>
   <div class="tr"><b>Seat totals:</b> ${seats||""}<span class="ts m">${open} open</span></div>`};
-const SCORING=`Like an electoral college, each territory is worth its majority: the number of voters that is more than half its slots. Ironvale has 25 slots, so it is worth 13 points. When a territory fills up, whoever has the most voters there scores its points and takes its perk; a tie means nobody does. Hold territories worth ${MANDATE} of the ${TOTAL_POINTS} points at the end of your turn and you win the mandate at once; otherwise, when the map is full, the most points wins. Income comes two ways each turn. Every 3 voters of one bloc in a territory it prefers earn 1 point of that territory's policy, and your Independents there can complete a group (up to 2 per group). Holding a territory's majority also pays a dividend in its policy: 1 for The Capital, 2 for Old Harbor, Southplains, Highmoor and Saltmarsh, 3 for Northreach and 4 for Ironvale.`;
 const blocTable=()=>`<table class="ttab"><thead><tr><th>Bloc</th><th>Policies they like</th><th>Territories they prefer</th></tr></thead><tbody>${BK.map(k=>`<tr><td style="white-space:nowrap">${bdg(k,16)} ${BLOCS[k][0]}</td><td>${BLOCS[k][2].length?BLOCS[k][2].map(p=>POL[p][0]).join(", "):`Any policy, ${IND_PRICE} point each (the cheapest voter)`}</td><td>${BLOCS[k][3].length?BLOCS[k][3].map(z=>ZONES[z][0]).join(", "):"None; they complete other blocs' income groups"}</td></tr>`).join("")}</tbody></table>`;
 const territoryTable=()=>`<table class="ttab"><thead><tr><th>Territory</th><th style="text-align:right">Points</th><th>Status</th><th>Perk for the winner</th></tr></thead><tbody>${Object.keys(ZONES).map(z=>`<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${ZONES[z][2]};margin-right:6px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)"></span>${ZONES[z][0]}</td><td class="n">${ZONES[z][1]}</td><td>${zoneStatus(z)}</td><td><b>${PERKS[z][0]}</b><span class="pd">${PERKS[z][1]}</span></td></tr>`).join("")}</tbody></table>`;
 const powerTable=()=>`<table class="ttab"><thead><tr><th>Power</th><th>What it does</th></tr></thead><tbody>${Object.values(POWERS).map(([n,t])=>`<tr><td style="white-space:nowrap"><b>${n}</b></td><td>${t}</td></tr>`).join("")}</tbody></table>`;
 /* plain-language guide, one tappable topic at a time, so a phone screen isn't a wall of text */
 /* How to play, written for a first-time player: the goal first, then topics in the order you meet them.
-   Every topic has the same shape: one plain sentence, then short bullets. Bold only names a button or tab. */
-const howHTML=()=>{const pn=k=>POL[k][0];
+   Same look as the reference sections: a slab-serif heading over a short plain paragraph, always open. */
+const howHTML=()=>{const pn=k=>POL[k][0],zn=z=>ZONES[z][0];
+ const byDiv={};Object.keys(ZONES).forEach(z=>(byDiv[dividend(z)]=byDiv[dividend(z)]||[]).push(zn(z)));
+ const divs=Object.keys(byDiv).sort((a,b)=>a-b).map(d=>`${d} for ${byDiv[d].join(", ").replace(/, ([^,]*)$/," and $1")}`).join("; ");
  const T=[
- ["The goal","Win territories on the map of Veridia by having the most voters in them.",[
-   "The map has 7 territories. Each is worth electoral points, shown on the map.",
-   `Hold territories worth ${MANDATE} of the ${TOTAL_POINTS} electoral points at the end of your turn and you win straight away.`,
-   "Otherwise the game ends when every slot on the map is full, and whoever has the most electoral points wins."]],
- ["Two kinds of points","There's money you spend, and a score you win.",[
-   "<b>Policy points</b> are your money. You earn them and spend them on voters.",
-   "<b>Electoral points</b> are your score. You get them by winning territories.",
-   "The coloured icons at the top of the screen are your policy points."]],
- ["Your turn",`Each turn has the same few steps. The tabs at the bottom take you between them.`,[
-   `<b>Decision</b>: answer a question by picking one of two policies. You gain ${PICK} points of that policy.`,
-   "<b>Market</b>: spend policy points on voter cards.",
-   "<b>Map</b>: place the voters you bought.",
-   "<b>Bank</b>: trade policy points if you need a different kind.",
-   "Tap <b>End turn</b> when you're done. You can visit the Market and Bank before answering the Decision."]],
- ["Policies",`There are six policies, in three opposing pairs.`,[
-   `${pn("f")} or ${pn("t")}`,`${pn("o")} or ${pn("b")}`,`${pn("s")} or ${pn("c")}`,
-   `You can hold up to ${HAND} policy points in total.`]],
- ["Buying voters","Each card in the Market is a group of voters from one bloc.",[
-   "A bloc only accepts its two favourite policies as payment. The card shows which.",
-   "1 voter costs 2 points, 2 voters cost 3, and 3 voters cost 4.",
-   `Independents cost ${IND_PRICE} point each, in any policy.`,
-   `Don't like the cards? <b>Throw out</b> one card per turn for ${THROW_COST} points.`]],
- ["Placing voters","Voters you buy wait in the tray on the Map screen until you place them.",[
-   "Tap a voter in the tray, then tap an empty slot on the map.",
-   "Territories that bloc likes glow gold. Voters there earn you income.",
-   "You can place up to 3 voters in one territory per turn.",
-   "The undo arrow in the tray takes back your last placement."]],
- ["Winning a territory","Have more than half of a territory's slots and it's yours.",[
-   "Its electoral points count for you straight away, and you get its special perk.",
-   "When the territory fills up, whoever has the most voters there keeps it. A tie means nobody does.",
-   "Each turn, you also earn a small bonus in that territory's policy."]],
- ["Income","At the start of each turn you earn policy points from loyal voters.",[
-   "Every 3 voters of one bloc in a territory they like earn you 1 point.",
-   "Independents can fill gaps: up to 2 in each group of 3.",
-   "The points are in that territory's policy."]],
- ["The Bank","Trade 3 points of one policy for 1 point of another.",[
-   "Open the <b>Bank</b> tab, tap the policy to give (3 are picked for you), then tap the one you want.",
-   `If you go over ${HAND} points, the game sends you to the Bank. Trade until you're back under before doing anything else.`]],
- ["Power cards","Gold ★ cards in the Market are one-use powers.",[
-   `Each costs ${POWER_PRICE} points in any policies. You only see which power it is after buying it.`,
-   `You can hold up to ${POWER_MAX}.`,
-   "To use one: open the Map, tap the ★ slot in the tray, choose the power, then tap the territory to aim it at.",
-   "The list of powers is further down this menu."]],
- ["Gerrymandering","Once a territory is yours, you can move voters around it.",[
-   "Tap <b>Gerry</b> on the Map, tap a voter (anyone's) in or next to your territory, then tap an empty slot in a neighbouring territory.",
-   "You get one move per turn (two if you hold the Capital).",
-   "Moving a voter out of a full territory reopens it, and its owner loses it until it fills again."]],
- ["The first few rounds","The game starts gently, so nobody can block the others early.",[
-   "Perks, Gerry and power cards are locked at first. You can still buy power cards.",
-   "They unlock in round 6 with 2 players, round 5 with 3, and round 3 with 4.",
-   "Winning territories still scores from the start."]],
- ["Playing online","Online games run at your own pace, but each turn has a time limit.",[
-   "You have 24 hours to make a move on your turn. Miss it and you're out, and your voters leave the map.",
-   "<b>Resign</b> (in this menu) takes you out of the game. Your voters stay on the map.",
-   "<b>Offer a draw</b> (in this menu) ends the game with no winner if everyone still playing agrees.",
-   "<b>My games</b> takes you back to your list of games. Your seat is kept."]]];
- return T.map(([h,lead,pts],i)=>`<details class="how"${i?"":" open"}><summary>${h}</summary><p>${lead}</p><ul>${pts.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")};
-const helpHTML=()=>`<h2 style="margin:6px 0 0">How to play</h2>${howHTML()}<h2 style="margin:6px 0 0">Scoring</h2><p class="note" style="margin:0">${SCORING}</p><h2 style="margin:6px 0 0">Voter blocs</h2>${blocTable()}<h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<h2 style="margin:6px 0 0">Power cards</h2><p class="note" style="margin:0">Three copies of each are shuffled into the voter deck (six of Swing appeal), and at most two show in the market at a time.</p>${powerTable()}<details><summary>Full rules</summary><p class="note" style="margin-top:0">${RULES}</p></details>`;
+ ["The goal",`Win territories on the map of Veridia by having the most voters in them. Each territory is worth electoral points, shown on the map. Hold territories worth ${MANDATE} of the ${TOTAL_POINTS} points at the end of your turn and you win straight away. Otherwise the game ends when every slot on the map is full, and whoever has the most points wins.`],
+ ["Two kinds of points",`Policy points are your money: you earn them and spend them on voters. They're the coloured icons at the top of the screen. Electoral points are your score: you get them by winning territories.`],
+ ["Your turn",`Use the tabs at the bottom of the screen. On <b>Decision</b>, answer a question by picking one of two policies, and you gain ${PICK} points of it. On <b>Market</b>, spend points on voters. On <b>Map</b>, place the voters you bought. On <b>Bank</b>, trade points for a different kind. Then tap <b>End turn</b>. You can shop and trade before you answer the decision.`],
+ ["Policies",`There are six, in three opposing pairs: ${pn("f")} or ${pn("t")}, ${pn("o")} or ${pn("b")}, and ${pn("s")} or ${pn("c")}. You can hold up to ${HAND} policy points in total.`],
+ ["Buying voters",`Each Market card is a group of voters from one bloc. A bloc only accepts its two favourite policies as payment; the card shows which. One voter costs 2 points, two cost 3 and three cost 4. Independents cost ${IND_PRICE} point each, in any policy. If you don't like the cards, you can throw one out each turn for ${THROW_COST} points.`],
+ ["Placing voters",`The voters you buy wait in the tray on the Map screen. Tap one, then tap an empty slot. Territories that bloc likes glow gold, and voters placed there earn you income. You can place up to 3 voters in one territory per turn, and the undo arrow in the tray takes back your last placement.`],
+ ["Winning a territory",`It works like an electoral college. A territory is worth its majority, the number of voters that is more than half its slots: Ironvale has 25 slots, so it's worth 13 points. Hold more than half its slots and its points count for you, and you get its perk. When it fills up, whoever has the most voters there keeps it; a tie means nobody does.`],
+ ["Income",`You earn policy points at the start of every turn, in two ways. Every 3 voters of one bloc in a territory they like earn 1 point of that territory's policy; Independents there can fill up to 2 places in each group of 3. And every territory whose majority you hold pays a dividend in its policy: ${divs}.`],
+ ["The Bank",`Trade 3 points of one policy for 1 point of another. Open the <b>Bank</b> tab, tap the policy to give (3 are picked for you), then tap the one you want. If you go over ${HAND} points, the game sends you to the Bank, and you trade until you're back under before doing anything else.`],
+ ["Power cards",`Gold ★ cards in the Market are one-use powers. Each costs ${POWER_PRICE} points in any policies, you only see which power it is after you buy it, and you can hold up to ${POWER_MAX}. To use one, open the Map, tap the ★ slot in the tray, choose the power, then tap the territory to aim it at. Every power is listed below.`],
+ ["Gerrymandering",`Once a territory is yours, you can move voters around it. Tap <b>Gerry</b> on the Map, tap a voter (anyone's) in or next to your territory, then tap an empty slot in a neighbouring territory. You get one move per turn, two if you hold the Capital. Moving a voter out of a full territory reopens it, and its owner loses it until it fills again.`],
+ ["The first few rounds",`So nobody can block the others early, perks, gerrymandering and playing power cards are locked at first. They unlock in round 6 with 2 players, round 5 with 3 and round 3 with 4. You can still buy power cards, and winning territories scores from the start.`],
+ ["Playing online",`Online games go at your own pace, but you have 24 hours to make a move on your turn. Miss it and you're out of the game, and your voters leave the map. You can also resign, which takes you out but leaves your voters where they are, or offer a draw, which ends the game with no winner if everyone still playing agrees. The last player left in a game wins.`]];
+ return T.map(([h,t])=>`<h3 class="hh">${h}</h3><p class="note hp">${t}</p>`).join("")};
+const helpHTML=()=>`<h2 style="margin:6px 0 0">How to play</h2>${howHTML()}<h2 style="margin:6px 0 0">Voter blocs</h2>${blocTable()}<h2 style="margin:6px 0 0">Territories</h2>${territoryTable()}<h2 style="margin:6px 0 0">Power cards</h2><p class="note" style="margin:0">Three copies of each are shuffled into the voter deck (six of Swing appeal), and at most two show in the market at a time.</p>${powerTable()}`;
 /* online: resign or agree a draw. Each needs a second tap, since neither can be undone */
 let confirmQ="";
 const endOptsHTML=()=>{const me=meSeat();if(!ON||S.over||me==null||S.players[me].out)return "";const offered=S.draw&&S.draw[me];

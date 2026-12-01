@@ -58,7 +58,7 @@ export class GameRoom extends DurableObject {
     if (r.state && !r.state.over) {        /* the idle player forfeits; the others play on with a fresh clock */
       const prev = { turn: r.state.turn, over: false }, out = r.state.turn;
       r.state = forfeit(r.state);
-      r.version++; await this.touch(); this.broadcast(); this.notify(prev, -1, out);
+      r.version++; await this.touch(); this.broadcast(); this.notify(prev, -1, out, `${r.seats[out].name} made no move for 24 hours and forfeited.`);
     }
   }
 
@@ -74,7 +74,9 @@ export class GameRoom extends DurableObject {
     return (this.keys = await r.json());
   }
   /* tell players about the game without blocking the move: next player on a turn change, everyone at the end */
-  notify(prev, actor, gone = -1) {
+  /* news: a line every other player should hear ("Ana resigned."), added to their turn or game-over push,
+     or sent on its own to anyone who isn't getting one */
+  notify(prev, actor, gone = -1, news = "") {
     const r = this.room, st = r.state; if (!st) return;
     const host = r.seats[r.host] ? r.seats[r.host].name : "the host", url = `${APP_URL}?game=${r.id}`, tag = `mandate-${r.id}`;
     const out = [];
@@ -83,7 +85,12 @@ export class GameRoom extends DurableObject {
       r.seats.forEach((s, q) => { if (q !== actor) out.push([q, { title: "Mandate: game over", body: st.timedOut ? `${host}'s game ended after 24 hours without a move.` : st.drawn ? `${host}'s game ended in an agreed draw.` : st.byForfeit ? `${r.seats[st.winner].name} won ${host}'s game: every other player is out.` : st.mandate != null ? `${r.seats[st.mandate].name} won the mandate in ${host}'s game.` : `The map of ${host}'s game is full. See who took the mandate.`, url, tag }]); });
     } else if (!prev || st.turn !== prev.turn) {
       const q = st.turn;
-      if (q !== actor) out.push([q, { title: "Your turn in Mandate", body: `${r.seats[actor] ? r.seats[actor].name + " has played. " : gone >= 0 ? r.seats[gone].name + " forfeited. " : ""}It's your move in ${host}'s game (round ${st.round}).`, url, tag }]);
+      if (q !== actor) out.push([q, { title: "Your turn in Mandate", body: `${news ? "" : r.seats[actor] ? r.seats[actor].name + " has played. " : ""}It's your move in ${host}'s game (round ${st.round}).`, url, tag }]);
+    }
+    if (news) {
+      for (const o of out) if (o[0] !== gone) o[1] = { ...o[1], body: news + " " + o[1].body };
+      r.seats.forEach((s, q) => { if (q !== actor && q !== gone && !out.some(o => o[0] === q) && !(st.players[q] && st.players[q].out))
+        out.push([q, { title: "Mandate: " + news.replace(/\.$/, ""), body: `${news} ${host}'s game carries on without them.`, url, tag }]); });
     }
     const jobs = out.filter(([q]) => r.seats[q] && r.seats[q].push).map(async ([q, data]) => {
       const res = await sendPush(await this.signingKeys(), r.seats[q].push, data);
@@ -218,7 +225,8 @@ export class GameRoom extends DurableObject {
       r.state = action === "resign" ? resign(r.state, seat) : drawVote(r.state, seat, !!body.agree);
       r.version++;
       if (r.state.turn !== prev.turn || r.state.over) await this.touch(); else await this.save();
-      this.broadcast(); this.notify(prev, seat);
+      this.broadcast();
+      this.notify(prev, seat, -1, action === "resign" ? `${r.seats[seat].name} resigned.` : "");
       if (action === "draw" && body.agree && !r.state.over) {   /* ask the others who haven't agreed yet */
         const host = r.seats[r.host] ? r.seats[r.host].name : "the host";
         this.ctx.waitUntil((async () => { const keys = await this.signingKeys();

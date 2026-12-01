@@ -96,6 +96,9 @@ body.play{height:100dvh;overflow:hidden}
 .seg button.on{background:linear-gradient(#174a57,var(--rim));color:#fff}
 .seg .dot{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e0b347;color:#17202b;font:800 10px/16px Archivo,sans-serif}
 .ab .abl{min-width:0}
+.ab .abn{grid-column:1/-1;display:flex;gap:6px;align-items:stretch}
+.ab .abn .seg{flex:1;min-width:0}.ab .abn .seg button{flex:1;min-width:0;padding:0 4px}
+.seg .dot.warn{background:#d9534f;color:#fff}
 @media(max-width:380px){.seg button{padding:0 8px;font-size:12.5px}.tile{width:33px}.tile.v .tl{width:22px;height:22px;line-height:22px}.gerry,.undo{width:40px}.trayrow{gap:5px}}
 .undo{flex:none;width:44px;height:44px;border:0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
  background:linear-gradient(#fdf1d4,#f1d48c);color:#5b3d24;box-shadow:inset 0 0 0 2px #5b3d24,0 3px 0 #5b3d24;animation:popin .22s cubic-bezier(.3,1.4,.6,1) both}
@@ -321,6 +324,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 @media(prefers-reduced-motion:reduce){.banner,.banner.out{animation:none}}
 .overlay .hand>.note{display:none}
 .nudge{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:50;transform:translateX(-50%);max-width:min(440px,90vw);padding:10px 16px;border-radius:12px;background:#17202b;color:#fff;font:700 14px/1.35 Archivo,sans-serif;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.4);pointer-events:none;animation:nudge 2.6s ease both;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.4)}
+body:has(.stage.hasab) .nudge{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--abh,130px) + 8px)}
 @keyframes nudge{0%{opacity:0;transform:translate(-50%,12px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.nudge{animation:none}}
 .fxl .gone,.fxl .flash,.fxl .zp{opacity:0}
@@ -422,7 +426,7 @@ const homeText=k=>BLOCS[k][3].length?`Prefers: ${BLOCS[k][3].map(z=>ZONES[z][0].
 const disc=()=>S&&S.fx&&S.fx.discount?2:0;
 /* why a market card can't be bought right now */
 function buyWhy(idx){const vc=S.market[idx],me=S.players[S.turn];
-  if(S.over)return "The game is over.";if(!mine())return "Wait for your turn.";if(S.phase!=="act"&&S.phase!=="answer")return "Finish this step first, then you can buy.";
+  if(S.over)return "The game is over.";if(!mine())return "Wait for your turn.";if(S.phase==="discard")return "You're over the points limit: use the Bank tab first.";if(S.phase!=="act"&&S.phase!=="answer")return "Finish this step first, then you can buy.";
   if(isPower(vc)){if((me.powers||[]).length>=POWER_MAX)return `You can hold at most ${POWER_MAX} powers. Play one first.`;
     const n=powerPrice(S,S.turn)-total(me.res);return `You need ${n} more policy point${n>1?"s":""} of any kind.`}
   const ks=payWith(vc),n=priceOf(vc,disc())-ks.reduce((a,k)=>a+me.res[k],0);
@@ -435,7 +439,7 @@ const priceStrip=vc=>isPower(vc)?`<b>${myPwPrice()}</b><i>any policy</i>`:BLOCS[
 const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
-const KEY="mandate-draft-v7";let lastNav="",fx=null,pwOpen=false,lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
+const KEY="mandate-draft-v7";let lastNav="",lastDisc="",fx=null,pwOpen=false,lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
 /* Veridia is a vertical, north-up country. The hex grid in rules.js is laid out sideways, so the map is drawn
    turned 90°: rotate(90) sends (x,y) to (-y,x), spanning x in [-maxY,-minY] and y in [minX,maxX]. */
 const ROT=true,FULL={x:-maxY,y:minX,w:maxY-minY,h:maxX-minX};
@@ -628,6 +632,8 @@ function tradeBlock(me){
 }
 const anytimeTrade=me=>total(me.res)>=tradeCost(S,S.turn)?`<details class="trade" id="tdet" ${tradeOpen?"open":""}><summary>Bank: trade ${tradeCost(S,S.turn)} points for 1</summary>${tradeBlock(me)}</details>`:"";
 const refreshBtn=()=>"";
+/* the bank screen when you're under the limit: trade 3 for 1 */
+const bankHTML=me=>{const c=tradeCost(S,S.turn);return `<div class="card"><div class="who2">Bank</div><p>Give ${c} points of any policies, get 1 point of your choice. You hold ${total(me.res)} of ${limitOf(S,S.turn)}.</p>${total(me.res)>=c?tradeBlock(me):`<p class="note">You need at least ${c} points to trade.</p>`}</div>`};
 const decidedHTML=me=>`<div class="card"><div class="who2">${pawnIcon(me.color,26)}Decision<small class="whosub">${esc(me.name)}</small></div>${revealHTML()||'<p class="note">You have made this turn\'s decision.</p>'}${incomeLine(me)}${feed.length?`<details class="recap"><summary>See what your opponents did (${feed.length})</summary><ol>${feed.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>`:""}</div>`;
 function overlayHTML(me){
   if(S.phase==="over"){
@@ -763,7 +769,7 @@ function mapWhy(i){if(!mine()||S.phase!=="act")return "";const z=CELLZ[i],nm=ZON
   if(typeof gm==="number")return S.cells[i]!==null?"That hex is taken. Pick a glowing hex.":"It can only move to a glowing hex.";
   if(curBloc(me))return S.cells[i]!==null?"That hex is taken.":z in S.won?`${nm} is decided: no more voters can go there.`:"You can't place a voter there.";
   return ""}
-function toast(msg){document.querySelectorAll(".nudge").forEach(t=>t.remove());const t=document.createElement("div");t.className="nudge";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function toast(msg){const ab=document.querySelector(".stage.hasab .ab");if(ab)document.body.style.setProperty("--abh",ab.offsetHeight+"px");document.querySelectorAll(".nudge").forEach(t=>t.remove());const t=document.createElement("div");t.className="nudge";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 const legalFor=(me,active)=>new Set(!active||!mine()?[]:pm?pmLegal():gm==="from"?S.cells.map((v,i)=>gerryTargets(S,i,S.turn).length?i:-1).filter(i=>i>=0):typeof gm==="number"?gerryTargets(S,gm,S.turn):curBloc(me)?legalCells(S):[]);
 const prefFor=me=>{const k=curBloc(me);if(pm||gm!==null||!k||!BLOCS[k][3].length)return null;const s=new Set(BLOCS[k][3]);s.bloc=k;return s};
 
@@ -1015,10 +1021,13 @@ function render(){
   const endBtn=hot=>`<button class="btn endt ${hot?"hot":""}" id="end">End turn</button>`;
   const abar=(left,mid,right)=>`<div class="abl">${left||""}</div><div class="abm">${mid||""}</div><div class="abr">${right||""}</div>`;
   /* three screens, Decision, Map and Market, reachable from each other through tabs in the bottom bar */
-  const navOn=!wide&&mine()&&!S.over&&(S.phase==="answer"||S.phase==="act");
+  const navOn=!wide&&mine()&&!S.over&&(S.phase==="answer"||S.phase==="act"||S.phase==="discard");
   const navKey=S.round+":"+S.turn;if(navKey!==lastNav){lastNav=navKey;if(mine())view=S.phase==="answer"?"decision":"market"}
-  if(navOn&&!["decision","map","market"].includes(view))view=S.phase==="answer"?"decision":"market";
-  const nav=()=>`<div class="seg" role="tablist" aria-label="Screens">${[["decision","Decision"],["map","Map"],["market","Market"]].map(([v,l])=>`<button role="tab" aria-selected="${view===v}" class="${view===v?"on":""}" data-nav="${v}">${l}${v==="map"&&r&&S.phase==="act"&&view!=="map"?`<span class="dot">${r}</span>`:""}</button>`).join("")}</div>`;
+  /* going over the limit sends you to the bank once; you can still look around from there */
+  if(S.phase==="discard"&&lastDisc!==navKey+":"+S.log.length){lastDisc=navKey+":"+S.log.length;if(mine())view="bank"}
+  if(navOn&&!["decision","map","market","bank"].includes(view))view=S.phase==="answer"?"decision":"market";
+  const nav=()=>`<div class="seg" role="tablist" aria-label="Screens">${[["decision","Decision"],["map","Map"],["market","Market"],["bank","Bank"]].map(([v,l])=>`<button role="tab" aria-selected="${view===v}" class="${view===v?"on":""}" data-nav="${v}">${l}${v==="map"&&r&&S.phase==="act"&&view!=="map"?`<span class="dot">${r}</span>`:v==="bank"&&S.phase==="discard"&&view!=="bank"?`<span class="dot warn">!</span>`:""}</button>`).join("")}</div>`;
+  const abNav=end=>`<div class="abn">${nav()}${end||""}</div>`;
   const buyable=S.market.some(vc=>vc&&buyOK(me,vc));
   const endR=hot=>S.phase==="act"?endBtn(hot):"";
   const meBar=`<span class="who" title="${esc(me.name)} · Round ${S.round}">${pawnIcon(me.color,22)}</span>${purse(me)}${menuBtn}`;
@@ -1032,20 +1041,22 @@ function render(){
     main=deskHTML(me);
   }else if(navOn&&view==="market"){
     bar=meBar;
-    if(S.phase==="act"){const canTrade=total(me.res)>=tradeCost(S,S.turn);
-      ctx=`<span class="abx">${throwBtn(me)}${canTrade?`<button class="btn" id="tradeopen" aria-label="Trade ${tradeCost(S,S.turn)} points for 1">Trade ${tradeCost(S,S.turn)}:1</button>`:""}</span>`;if(ctx==='<span class="abx"></span>')ctx=""}
-    ab=abar(nav(),"",endR(!r&&!buyable));
+    if(S.phase==="act"){ctx=throwBtn(me)?`<span class="abx">${throwBtn(me)}</span>`:""}
+    ab=abNav(endR(!r&&!buyable));
     main=marketScreen(me)+(tradeOv?`<div class="overlay"><div class="card"><div class="who2">Bank<button class="btn" id="tradex">Close</button></div><p>Give ${tradeCost(S,S.turn)} points, get 1 of your choice.</p>${tradeBlock(me)}</div></div>`:"");
   }else if(navOn&&view==="map"){
     bar=meBar;
     if(pm){ctx=`<b>${esc(pmLine())}</b>`;ab=abar(`<button class="btn" id="pmx">Cancel</button>`,"",pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm</button>`:"")}
     else if(gm!==null){ctx=`<b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b>`;ab=abar(`<button class="btn" id="gmx">Cancel</button>`)}
-    else{if(S.phase==="act")ctx=trayHTML(me);ab=abar(nav(),"",endR(!r&&!canGerry(S,S.turn)))}
+    else{if(S.phase==="act")ctx=trayHTML(me);ab=abNav(endR(!r&&!canGerry(S,S.turn)))}
     main=board;
+  }else if(navOn&&view==="bank"){
+    bar=meBar;ab=abNav(endR(false));
+    main=board+`<div class="overlay">${S.phase==="discard"?overlayHTML(me):bankHTML(me)}</div>`;
   }else if(navOn){
     bar=meBar;
-    ab=abar(nav(),"",endR(!r&&!buyable));
-    main=board+`<div class="overlay">${S.phase==="answer"?overlayHTML(me):decidedHTML(me)}</div>`;
+    ab=abNav(endR(!r&&!buyable));
+    main=board+`<div class="overlay">${S.phase==="answer"?overlayHTML(me):S.phase==="discard"?decidedHTML(me):decidedHTML(me)}</div>`;
   }else{
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span>${menuBtn}`;
     if(mine()&&!S.over&&!hideOv)ab=abar(`<button class="btn" id="peek" aria-label="Show the map">View map</button>`);

@@ -246,7 +246,7 @@ function apply0(prev,a){
     next(st);
   }else if(a.type==="trade"){
     const cost=tradeCost(st,p);
-    if(!(st.phase==="discard"||st.phase==="act"))throw Error("Choose a policy first.");
+    if(!(st.phase==="discard"||st.phase==="act"||st.phase==="answer"))throw Error("You can't trade right now.");
     if(!Array.isArray(a.give)||a.give.length!==cost||!POL[a.get])throw Error(`Trade ${cost} points for 1.`);
     if(a.give.some(k=>!POL[k])||!affordable(me.res,a.give.join("")))throw Error("You don't have those points.");
     for(const k of a.give)me.res[k]--;me.res[a.get]++;

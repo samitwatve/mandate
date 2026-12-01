@@ -272,8 +272,8 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
 @keyframes dealin{from{opacity:0;transform:translateY(14px) rotate(-1.5deg)}}
 @keyframes slidein{from{transform:translateX(24px);opacity:0}}
 .drawer{position:fixed;inset:0;z-index:8;display:flex;justify-content:flex-end;background:rgba(8,14,20,.5)}
-.drawer>div{width:min(460px,94vw);height:100%;overflow:auto;background:var(--paper);padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:-10px 0 30px rgba(0,0,0,.45)}
-.drawer>div>.row:first-child{margin:0 -16px;padding:10px 16px;background:linear-gradient(#174a57,var(--rim))}
+.drawer>div{width:min(460px,94vw);height:100%;overflow:auto;background:var(--paper);padding:0 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;box-shadow:-10px 0 30px rgba(0,0,0,.45)}
+.drawer>div>.row:first-child{position:sticky;top:0;z-index:2;margin:0 -16px;padding:max(10px,calc(env(safe-area-inset-top) + 6px)) 16px 10px;background:linear-gradient(#174a57,var(--rim))}
 .drawer>div>.row:first-child h2{color:var(--paper)}
 .drawer h2{color:var(--ink)}
 .ttab{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--ink)}
@@ -423,7 +423,7 @@ const priceStrip=vc=>isPower(vc)?`<b>${POWER_PRICE}</b><i>any policy</i>`:BLOCS[
 const prefBy=z=>BK.filter(k=>likes(k,z));
 
 /* ---- local draft shell: state + undo + saved in this browser ---- */
-const KEY="mandate-draft-v7";let fx=null,pwOpen=false,lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
+const KEY="mandate-draft-v7";let peekMkt=false,fx=null,pwOpen=false,lastVkey="",pm=null,pp=null,thr=false,peek=false,ON=null,busy=false,homeMsg="",info="",placeBloc=null,tradeOpen=false,tradeOv=false,prevCells=null,S=null,hist=[],err="",gm=null,give=[],get=null,vb=null,dragged=false,view="market",drawer=false,hideOv=false;
 /* Veridia is a vertical, north-up country. The hex grid in rules.js is laid out sideways, so the map is drawn
    turned 90°: rotate(90) sends (x,y) to (-y,x), spanning x in [-maxY,-minY] and y in [minX,maxX]. */
 const ROT=true,FULL={x:-maxY,y:minX,w:maxY-minY,h:maxX-minX};
@@ -443,7 +443,7 @@ const upright=(x,y,html)=>ROT?`<g transform="rotate(-90 ${x} ${y})">${html}</g>`
 const labT=(x,y,sc)=>`translate(${x} ${y})${ROT?" rotate(-90)":""}${sc?` scale(${sc})`:""}`;
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 const save=()=>{if(ON)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function act(a){feed=[];peek=false;pwOpen=false;trayPw=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
+function act(a){feed=[];peek=false;peekMkt=false;pwOpen=false;trayPw=false;if(ON)return sendMove(a);try{const n=apply(S,a);if(S.solo)pushFeed(S,n);announce(S,n);hist.push(S);if(hist.length>120)hist.shift();S=n;err="";save()}catch(e){err=e.message}gm=null;pm=null;give=[];get=null;render()}
 const app=document.getElementById("app");
 
 /* the bloc to place next: keep the player's pick while they still hold it */
@@ -999,7 +999,12 @@ function render(){
   let ab="",ctx="";const menuBtn=`<button class="btn" id="menu">Menu</button>`;
   const endBtn=hot=>`<button class="btn endt ${hot?"hot":""}" id="end">End turn</button>`;
   const abar=(left,mid,right)=>`<div class="abl">${left||""}</div><div class="abm">${mid||""}</div><div class="abr">${right||""}</div>`;
-  if(!wide&&peek&&mine()&&!S.over&&!onMap){
+  if(!wide&&peekMkt&&mine()&&!S.over&&S.phase==="answer"){
+    /* phone: the market as it stands, before you choose; buying waits until you've backed a policy */
+    bar=`<span class="who">${pawnIcon(me.color,22)}Market <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}${menuBtn}`;
+    ab=abar(`<button class="btn main" id="mktx">← Back</button>`);
+    main=marketScreen(me);
+  }else if(!wide&&peek&&mine()&&!S.over&&!onMap){
     /* phone: a look at the map from any screen of your turn; Back returns to it */
     bar=`<span class="who">${pawnIcon(me.color,22)}Map <small>${esc(me.name)} · Round ${S.round}</small></span>${purse(me)}${menuBtn}`;
     ab=abar(`<button class="btn main" id="peekx">← Back</button>`);
@@ -1026,7 +1031,7 @@ function render(){
     main=board;
   }else{
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span>${menuBtn}`;
-    if(mine()&&!S.over&&!hideOv)ab=abar(`<button class="btn" id="peek" aria-label="Show the map">View map</button>`);
+    if(mine()&&!S.over&&!hideOv)ab=abar(`<button class="btn" id="peek" aria-label="Show the map">View map</button>`,"",S.phase==="answer"?`<button class="btn" id="mktv">View market</button>`:"");
     main=board+(hideOv||(!mine()&&!S.over)?"":`<div class="overlay">${overlayHTML(me)}</div>`);
   }
   if(wide)ab=ctx="";
@@ -1035,7 +1040,7 @@ function render(){
   if(ON)wireCommon();
   app.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{view="market";act({type:"answer",opt:+b.dataset.opt})});
   app.querySelectorAll("[data-dis]").forEach(b=>b.onclick=()=>act({type:"discard",res:b.dataset.dis}));
-  app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{if(b.dataset.no)return toast(buyWhy(+b.dataset.buy));flyCard(b);act({type:"buy",idx:+b.dataset.buy})});
+  app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{if(b.dataset.no||S.phase!=="act"||!mine())return toast(buyWhy(+b.dataset.buy));flyCard(b);act({type:"buy",idx:+b.dataset.buy})});
   app.querySelectorAll("[data-pb]").forEach(b=>b.onclick=()=>{placeBloc=b.dataset.pb;render()});
   app.querySelectorAll(".slot.legal").forEach(g=>{const go=()=>{if(dragged)return;const i=+g.dataset.i;if(pm){if(pm.pw==="appeal"){pm=null;act({type:"power",pw:"appeal",zone:CELLZ[i]})}else if(!pmZone()&&!pmCand(CELLZ[i]).includes(i)){pm.zone=CELLZ[i];render()}else{pm.cells.push(i);if(pm.cells.length>=2){const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)}else render()}return}if(gm==="from"){gm=i;render()}else if(typeof gm==="number")act({type:"gerry",from:gm,to:i});else act({type:"place",cell:i,bloc:curBloc(me)})};g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
@@ -1054,7 +1059,7 @@ function render(){
   on("ppx",()=>{pp=null;render()});
   on("ppplay",()=>{const k=pp;pp=null;act({type:"power",pw:k})});
   on("ppgo",()=>{pm=pp==="appeal"?{pw:"appeal"}:{pw:pp,cells:[]};pp=null;gm=null;view="map";render()});
-  on("trayp",()=>{trayPw=!trayPw;render()});
+  on("trayp",()=>{trayPw=!trayPw;render()});on("mktv",()=>{peekMkt=true;render()});on("mktx",()=>{peekMkt=false;render()});
   on("pmx",()=>{pm=null;render()});on("undop",()=>{placeBloc=null;act({type:"undo"})});
   on("pmok",()=>{const a={type:"power",pw:pm.pw,cells:pm.cells};pm=null;act(a)});
   on("throw",()=>{thr=!thr;render()});

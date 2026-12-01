@@ -1,6 +1,6 @@
 /* Mandate bots: choose one action at a time for the player whose turn it is.
    Hard bots look one move ahead with a position score; Easy bots play loosely. */
-import {powerPrice,persuadable,appealZones,deportable,holderOf,BK,BLOCS,CHOICES,PK,ZI,ZONES,CELLZ,ZONE_PAY,POWER_MAX,THROW_COST,
+import {unlocked,powerPrice,persuadable,appealZones,deportable,holderOf,BK,BLOCS,CHOICES,PK,ZI,ZONES,CELLZ,ZONE_PAY,POWER_MAX,THROW_COST,
   apply,canBuy,canGerry,gerryTargets,incomeOf,isPower,legalCells,limitOf,likes,  reserveTotal,scores,total,tradeCost} from "./rules.js";
 
 const R=Math.random;
@@ -59,7 +59,7 @@ function bestBoardMove(st,p,fav,hard){
     const seen=new Set();for(const i of legalCells(st)){const z=CELLZ[i];if(seen.has(z))continue;seen.add(z);moves.push({type:"place",cell:i,bloc:k})}
   }
   if(canGerry(st,p))st.cells.forEach((v,i)=>{if(v===null)return;const seen=new Set();for(const t of gerryTargets(st,i,p)){if(seen.has(CELLZ[t]))continue;seen.add(CELLZ[t]);moves.push({type:"gerry",from:i,to:t})}});
-  for(const k of me.powers){if(st.fx[k])continue;
+  for(const k of unlocked(st)?me.powers:[]){if(st.fx[k])continue;
     if(k==="persuade"||k==="deport"){
       /* the two strongest rival voters in each territory: the current leader's first */
       for(const z of Object.keys(ZI)){const lead=holderOf(st,z);

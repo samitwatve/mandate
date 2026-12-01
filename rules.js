@@ -39,7 +39,12 @@ const PERKS={A:["Power broker","Power cards cost you 3 policy points instead of 
 /* a territory's perk belongs to whoever holds its majority (more than half its slots), or its winner once it's full */
 const holderOf=(st,z)=>{if(z in st.won)return st.won[z];if(!ZI[z])return -1;const n=ZI[z].length;
   for(let q=0;q<st.players.length;q++)if(ZI[z].filter(i=>st.cells[i]===q).length*2>n)return q;return -1};
-const has=(st,p,z)=>holderOf(st,z)===p;
+/* opening rounds: perks, gerrymanders and power cards stay locked until after this round, so nobody
+   (above all an early Capital holder) can block everyone else before the map takes shape */
+const UNLOCK_AFTER={2:5,3:4,4:2};
+const unlockRound=st=>(UNLOCK_AFTER[st.players.length]||2)+1;
+const unlocked=st=>st.round>=unlockRound(st);
+const has=(st,p,z)=>unlocked(st)&&holderOf(st,z)===p;
 const SALT_LIMIT=15;
 const limitOf=(st,p)=>has(st,p,"C")?SALT_LIMIT:HAND;
 const tradeCost=()=>3;
@@ -192,7 +197,7 @@ const appealZones=(st,p)=>Object.keys(ZI).filter(z=>ZI[z].some(i=>st.cells[i]!==
 const deportable=(st,z)=>!ZI[z]?[]:ZI[z].filter(i=>st.cells[i]!==null);
 /* after voters change hands in a full territory, decide it again */
 function resettle(st,z){if(z in st.won){delete st.won[z];settle(st,z)}}
-const canGerry=(st,p)=>st.phase==="act"&&st.gerried<gerryMax(st,p)&&st.cells.some((_,i)=>gerryTargets(st,i,p).length>0);
+const canGerry=(st,p)=>unlocked(st)&&st.phase==="act"&&st.gerried<gerryMax(st,p)&&st.cells.some((_,i)=>gerryTargets(st,i,p).length>0);
 function settle(st,z){
   if(!ZI[z].every(i=>st.cells[i]!==null))return;
   const cnt=st.players.map((_,q)=>ZI[z].filter(i=>st.cells[i]===q).length),top=Math.max(...cnt);
@@ -255,6 +260,7 @@ function apply0(prev,a){
     st.log.unshift(`${me.name} placed a ${BLOCS[a.bloc][0]} voter in ${ZONES[CELLZ[a.cell]][0]}.`);settle(st,CELLZ[a.cell]);
   }else if(a.type==="gerry"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
+    if(!unlocked(st))throw Error(`Gerrymandering unlocks in round ${unlockRound(st)}.`);
     if(st.gerried>=gerryMax(st,p))throw Error("No gerrymanders left this turn.");
     if(!st.fx.redistrict&&!majorityZones(st,p).length)throw Error("You need more than half of a territory to gerrymander.");
     if(!gerryTargets(st,a.from,p).includes(a.to))throw Error("That voter can't move there.");
@@ -280,6 +286,7 @@ function apply0(prev,a){
     if(st.phase==="discard"){st.need-=cost-1;if(st.need<=0)backFromDiscard(st)}
   }else if(a.type==="power"){
     if(st.phase!=="act")throw Error("Choose a policy first.");
+    if(!unlocked(st))throw Error(`Power cards can be played from round ${unlockRound(st)}.`);
     const k=a.pw,i=me.powers.indexOf(k);if(i<0)throw Error("You don't hold that power.");
     if(st.fx[k])throw Error("That power is already in play this turn.");
     const name=POWERS[k][0];
@@ -324,7 +331,7 @@ function next(st){
    if(sc[p]>=MANDATE){st.over=true;st.phase="over";st.mandate=p;st.log.unshift(`${st.players[p].name} wins the mandate with ${sc[p]} of ${TOTAL_POINTS} electoral points.`);return}}
   st.reveal=null;st.gerried=0;st.cleared=0;st.fx={};st.placed={};
   /* the market persists: unbought cards wait for the next player */
-  st.turn=(st.turn+1)%st.players.length;if(st.turn===0)st.round++;st.phase="answer";
+  st.turn=(st.turn+1)%st.players.length;if(st.turn===0){st.round++;if(st.round===unlockRound(st))st.log.unshift("Round "+st.round+": territory perks, gerrymanders and power cards are now unlocked.")}st.phase="answer";
   const q=st.turn,pl=st.players[q];
   /* income from like-minded voters in places they like */
   const got=payIncome(st,q);
@@ -337,4 +344,4 @@ function next(st){
   enforceLimit(st,q,"answer");
   draw(st)}
 
-export {PLACE_CAP,placedIn,reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};
+export {UNLOCK_AFTER,unlockRound,unlocked,PLACE_CAP,placedIn,reprice,dividend,POWER_PRICE,powerPrice,persuadable,appealZones,deportable,MANDATE,TOTAL_POINTS,holderOf,ZONE_PAY,THROW_COST,POWERS,POWER_MAX,isPower,priceOf,payIncome,BK,BLOCS,CELLS,CELLZ,CHOICES,COLORS,HAND,HX,INCOME_CAP,IND_CARDS,IND_PRICE,MAP,MARKET,NB,PERKS,PICK,PK,POL,PRICE,START_EACH,ZADJ,ZI,ZONES,affordable,apply,at,canBuy,canGerry,costOf,draw,drawV,esc,gerryMax,gerryTargets,has,incomeOf,incomeSources,legalCells,likes,limitOf,majorityZones,newGame,next,payFor,payWith,peekChoice,rand,reserveTotal,scarcest,scores,settle,shuffle,total,tradeCost,voterDeck};

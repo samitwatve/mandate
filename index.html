@@ -286,7 +286,7 @@ details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;alig
  [data-sc].bump{display:inline-block;animation:bump .6s ease-out}
  @keyframes bump{40%{transform:scale(1.45);color:#f2c14e}}
 }
-.pwfab{position:absolute;right:10px;bottom:10px;z-index:4;min-height:40px;padding:6px 14px;border:0;border-radius:99px;background:#0c0e11;color:#e0b347;font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px #e0b347,0 6px 16px rgba(0,0,0,.4);cursor:pointer}
+.pwfab{min-height:40px;padding:6px 14px;border:0;border-radius:99px;background:#0c0e11;color:#e0b347;font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px #e0b347,0 6px 16px rgba(0,0,0,.4);cursor:pointer}
 .sb{pointer-events:none;position:absolute;left:8px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:1px;padding:3px 5px;border-radius:8px;background:rgba(15,26,36,.8);backdrop-filter:blur(4px);color:var(--cream);font:700 10px/1 Archivo,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:calc(100% - 100px)}
 .sb .sbt{pointer-events:auto;position:absolute;right:-22px;bottom:0;width:20px;height:24px;border:0;border-radius:0 6px 6px 0;background:rgba(15,26,36,.8);color:var(--gold);font:800 10px Archivo,sans-serif;cursor:pointer}
 .sb .sbh{font:800 9px Archivo,sans-serif;color:var(--gold);padding:1px 3px 2px;opacity:.9}
@@ -925,7 +925,7 @@ function render(){
   const wide=WIDE.matches;
   if(S.phase!=="act"||!mine()){pm=null;pp=null;thr=false}
   const onMap=mine()&&S.phase==="act"&&view==="map";
-  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}${pwFab()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
+  const board=`<div class="boardbox" id="bb"><div class="tip" id="tip" hidden></div>${feedHTML()}${scoreHTML()}<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>${boardSVG(legalFor(me,onMap),onMap?prefFor(me):null)}</div>`;
   let bar="",main="";
   const peekBtn=`<button class="btn" id="peek" aria-label="Show the map">Map</button>`;
   if(!wide&&peek&&mine()&&!S.over&&!onMap){
@@ -941,7 +941,7 @@ function render(){
   }else if(onMap){
     bar=`<span class="who">${pawnIcon(me.color,22)}${esc(me.name)}</span>
       ${pm?`<span class="gmline"><b>${esc(pmLine())}</b></span><span style="margin-right:auto"></span>${pm.cells&&pm.cells.length?`<button class="btn main" id="pmok">Confirm</button>`:""}<button class="btn" id="pmx">Cancel</button>`:gm!==null?`<span class="gmline"><b>${gm==="from"?"Tap the voter to move":"Tap where it goes"}</b></span><span style="margin-right:auto"></span><button class="btn" id="gmx">Cancel</button>`:`<span class="picker">${r?pickerHTML(me):`<span class="gmline">No voters in reserve</span>`}</span><button class="btn ${!r&&S.market.some(vc=>buyOK(me,vc))?"main":""}" id="tomkt">← Market</button><button class="btn" id="gm" ${canGerry(S,S.turn)?"":"disabled"} title="${esc(gmLine())}">Gerrymander</button>`}
-      <button class="btn ${r||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button><button class="btn" id="menu">Menu</button>`;
+      <button class="btn ${r||canGerry(S,S.turn)?"":"main"}" id="end">End turn</button>${pwFab()}<button class="btn" id="menu">Menu</button>`;
     main=board;
   }else{
     bar=`<span class="who">${pawnIcon(me.color,22)}${S.over?"Final map":turnLabel(me)} <small>Round ${S.round}</small></span>${statusPill()}<span style="margin-right:auto"></span>${mine()&&!S.over&&!hideOv&&S.phase!=="answer"?peekBtn:""}<button class="btn" id="menu">Menu</button>`;

@@ -371,6 +371,7 @@ body:has(.stage.hasab) .nudge{bottom:calc(max(8px,env(safe-area-inset-bottom)) +
 .ab [data-act]{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;font-size:15px}.abl:has([data-act]),.abr:has([data-act]){display:flex;gap:6px;flex:1 1 auto}
 .ttab .tok{white-space:normal;align-items:flex-start}
 .tacts{margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08);justify-content:flex-end}.tacts .btn{min-height:36px;font-size:14px;padding:4px 14px}
+.mlist{display:grid;gap:8px;margin:12px 0}.mlist .btn{width:100%;justify-content:center;min-height:48px;font-size:16px}.howto{margin:4px 0 10px;border-top:1px solid rgba(0,0,0,.1);border-bottom:1px solid rgba(0,0,0,.1)}.howto>summary{font:400 20px/1.2 "Alfa Slab One",Georgia,serif;padding:14px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}.howto>summary::-webkit-details-marker{display:none}.howto>summary::after{content:"+";font:700 22px Archivo,sans-serif}.howto[open]>summary::after{content:"−"}.howto .hh{margin:20px 0 6px}.howto>h3.hh:first-of-type{margin-top:2px}
 .mapchips{position:absolute;left:10px;top:10px;z-index:4;display:flex;gap:6px;align-items:center}.roundp{min-height:34px;display:inline-flex;align-items:center;padding:4px 12px;border-radius:99px;background:rgba(15,26,36,.88);color:var(--gold,#f2c14e);font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25),0 4px 10px rgba(0,0,0,.3)}.recapb{position:static;min-height:34px;padding:4px 12px;border:0;border-radius:99px;cursor:pointer;background:rgba(15,26,36,.88);color:var(--cream);font:800 13px Archivo,sans-serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25),0 4px 10px rgba(0,0,0,.3)}
 .recapl{margin:4px 0 0;padding-left:22px;max-height:min(60vh,520px);overflow:auto;font-size:14px;line-height:1.45}.recapl li+li{margin-top:5px}
 .feed{pointer-events:none;position:absolute;left:10px;top:52px;z-index:3;max-width:min(360px,60%);display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:rgba(15,26,36,.82);backdrop-filter:blur(4px);color:var(--cream);font:600 12.5px/1.35 Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
@@ -855,7 +856,7 @@ const howHTML=()=>{const pn=k=>POL[k][0],zn=z=>ZONES[z][0];
  ["The first few rounds",`So nobody can block the others early, perks, gerrymandering and playing power cards are locked at first. They unlock in round 6 with 2 players, round 5 with 3 and round 3 with 4. You can still buy power cards, and winning territories scores from the start.`],
  ["Playing online",`Online games go at your own pace, but you have 24 hours to make a move on your turn. Miss it and you're out of the game, and your voters leave the map. You can also resign, which takes you out but leaves your voters where they are, or offer a draw, which ends the game with no winner if everyone still playing agrees. The last player left in a game wins.`]];
  return T.map(([h,t,tab])=>`<h3 class="hh">${h}</h3><p class="note hp">${t}</p>${tab||""}`).join("")};
-const helpHTML=()=>`<h2 style="margin:6px 0 0">How to play</h2>${howHTML()}`;
+const helpHTML=()=>howHTML();
 /* game actions shown where they're needed (waiting screen, menu). data-act lets the same button appear twice.
    Resign and offering a draw need a second tap, since neither can be undone */
 let confirmQ="";
@@ -867,13 +868,15 @@ const turnActsHTML=()=>{if(S.over)return "";if(ON)return endOptsHTML()?`<div cla
   return S.solo?`<div class="row tacts">${actBtn("sresign","Resign","Confirm")}${actBtn("snew","New game","Confirm")}</div>`:""};
 const gameActsHTML=()=>`<div class="row" style="margin-top:8px">${endOptsHTML()}${ON?actBtn("invite","Copy invite link"):""}${actBtn("games","← My games")}</div>`;
 const menuHTML=()=>{const fsOK=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled;return ON?`<div class="row"><button class="btn" id="copyinv">Copy invite link</button><button class="btn" id="copykey">Copy my rejoin link</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="leave">← My games</button><button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button><button class="btn" id="musb" aria-pressed="${MUS.on}">Music: ${MUS.on?"on":"off"}</button></div>${endOptsHTML()?`<div class="row">${endOptsHTML()}</div><p class="note" style="margin:4px 0 0">Resigning takes you out of the game; your voters stay on the map. A draw ends the game with no winner once every player still in agrees.</p>`:""}${notifyHTML()}<p class="note" style="margin:6px 0 0">My games keeps your seat: start or play other games, then come back to this one from the list. Your rejoin link opens your seat on any device, so keep it private.${IOS&&!STANDALONE?" To move this seat into the Home Screen app, copy your rejoin link, open the app and paste it into Join a game.":""}</p>`:`<div class="row"><button class="btn" id="undo" ${hist.length?"":"disabled"}>Undo last move</button>${fsOK?`<button class="btn" id="fs">${document.fullscreenElement?"Exit full screen":"Full screen"}</button>`:""}<button class="btn" id="reset">New game</button><button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button><button class="btn" id="musb" aria-pressed="${MUS.on}">Music: ${MUS.on?"on":"off"}</button></div>`};
+/* the Menu: New game (or My games online), Sound, Music, then How to play tucked away until tapped */
 function drawerHTML(){
-  const wide=WIDE.matches;
-  return `<div class="drawer" id="dr"><div role="dialog" aria-label="${wide?"Help":"Menu"}">
-   <div class="row" style="justify-content:space-between"><h2 style="margin:0">${wide?"Help":"Players"}</h2><span class="row" style="gap:6px">${ON||S.solo?`<button class="btn" id="togames" title="${ON?"Back to your games list. Your seat is kept.":"Back to the start screen. This game is saved."}">← My games</button>`:""}<button class="btn" id="drx">Close</button></span></div>
-   ${wide?"":matsHTML()}
-   ${helpHTML()}
-   ${wide?"":`<h2 style="margin:6px 0 0">Log</h2><ol class="log" style="margin:0">${S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join("")}</ol>${menuHTML()}`}
+  const sb=`<button class="btn" id="sndb" aria-pressed="${SND.on}">Sound: ${SND.on?"on":"off"}</button>`,mb=`<button class="btn" id="musb" aria-pressed="${MUS.on}">Music: ${MUS.on?"on":"off"}</button>`;
+  const first=ON?actBtn("games","← My games"):actBtn("snew","New game","Tap again to start a new game");
+  return `<div class="drawer" id="dr"><div role="dialog" aria-label="Menu">
+   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Menu</h2><button class="btn" id="drx">Close</button></div>
+   <div class="mlist">${first}${sb}${mb}</div>
+   ${ON?`<div class="mlist">${actBtn("invite","Copy invite link")}<button class="btn" id="copykey">Copy my rejoin link</button></div>${notifyHTML()}`:""}
+   <details class="howto"><summary>How to play</summary>${helpHTML()}</details>
    <p class="note" id="appver" style="margin:4px 0 0;color:var(--pmute)">App version: checking…</p>
   </div></div>`;
 }
